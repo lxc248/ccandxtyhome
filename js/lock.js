@@ -57,20 +57,30 @@ const Lock = (() => {
     els.input.focus();
   }
 
-  /* 统一取哈希：crypto 不可用（file:// 打开）时返回特殊值 */
+  /* 统一取哈希：https 下用 SHA-256；http 下降级为简易哈希（保证正式域名 http 也能登录） */
   async function tryHash(text) {
-    try { return await sha256(text); }
-    catch { return 'unavailable'; }
+    if (window.crypto && crypto.subtle) {
+      try { return await sha256(text); } catch {}
+    }
+    // 简易 FNV-1a 降级哈希（http 环境下的兼容方案）
+    let h = 0x811c9dc5;
+    const s = 'cc-love-salt::' + text;
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = (h * 0x01000193) >>> 0;
+    }
+    return 'fnv:' + h.toString(16);
   }
 
   async function tryUnlock(onUnlock) {
     const val = els.input.value.trim();
     if (!val) { shake(); return; }
 
+    const h = await tryHash(val);
+    if (h === 'unavailable') { shake('加密功能不可用，请刷新页面重试'); return; }
+
     if (mode === 'change-verify') {
       // 第一步：先验证当前暗号
-      const h = await tryHash(val);
-      if (h === 'unavailable') { shake('请通过 http(s) 地址访问本站（双击打开的文件不支持加密）'); return; }
       if (h !== savedHash()) { shake('当前暗号不对哦，改不了密码 ˃̣̣̥᷄⌓˂̣̣̥᷅'); els.input.select(); return; }
       mode = 'change';
       els.input.value = '';
@@ -90,8 +100,6 @@ const Lock = (() => {
       return;
     }
 
-    const h = await tryHash(val);
-    if (h === 'unavailable') { shake('请通过 http(s) 地址访问本站（双击打开的文件不支持加密）'); return; }
     if (h === savedHash()) {
       sessionStorage.setItem('cc_unlocked', '1');
       toast('欢迎回家 ♡');
