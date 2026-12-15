@@ -73,12 +73,25 @@ function renderHome() {
   } else {
     progEl.style.display = 'none';
   }
-  // 语录随机
+  // 语录随机（点一下卡片可以换一句）
   const q = [...CC_QUOTES].sort(() => Math.random() - .5);
-  document.getElementById('quoteText').textContent  = q[0][0];
-  document.getElementById('quoteText').closest('.quote-card').querySelector('.qc-from').textContent = '— ' + q[0][1];
-  document.getElementById('quoteText2').textContent = q[1][0];
-  document.getElementById('quoteText2').closest('.quote-card').querySelector('.qc-from').textContent = '— ' + q[1][1];
+  const setQuote = (card, item) => {
+    card.querySelector('.qc-text').textContent = item[0];
+    card.querySelector('.qc-from').textContent = '— ' + item[1];
+  };
+  const qc1 = document.getElementById('quoteText').closest('.quote-card');
+  const qc2 = document.getElementById('quoteText2').closest('.quote-card');
+  setQuote(qc1, q[0]);
+  setQuote(qc2, q[1]);
+  [qc1, qc2].forEach(card => {
+    card.style.cursor = 'pointer';
+    card.title = '点一下换一句';
+    card.onclick = () => {
+      setQuote(card, [...CC_QUOTES].sort(() => Math.random() - .5)[0]);
+      card.style.transform = 'rotate(-1deg) scale(.98)';
+      setTimeout(() => (card.style.transform = ''), 180);
+    };
+  });
 }
 
 /* 修改"在一起的日子"（首页 ✎） */
@@ -463,6 +476,56 @@ document.getElementById('lbNext').onclick = lbNext;
 document.getElementById('lightbox').addEventListener('click', e => {
   if (e.target.id === 'lightbox') closeLightbox();
 });
+
+/* ---------- 数据备份 / 恢复（v1.0.3） ---------- */
+const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_start_date'];
+
+function exportBackup() {
+  const data = {
+    app: 'cc-love-site',
+    version: '1.0.3',
+    exportedAt: new Date().toISOString(),
+    data: {},
+  };
+  BACKUP_KEYS.forEach(k => { data.data[k] = Store.get(k); });
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `cc-xty-备份-${todayStr()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(a.href);
+  toast('备份文件已下载 ♡');
+}
+
+function importBackupFile(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const obj = JSON.parse(reader.result);
+      const d = obj && obj.data ? obj.data : obj;        // 兼容直接导出的原始对象
+      if (!d || (!d.cc_daily && !d.cc_wishes)) throw new Error('格式不对');
+      const nDaily = (d.cc_daily || []).length, nWish = (d.cc_wishes || []).length;
+      if (!confirm(`确认用备份恢复吗？\n\n备份里有：日常 ${nDaily} 条 · 心愿 ${nWish} 条\n（会覆盖当前设备上的数据）`)) return;
+      BACKUP_KEYS.forEach(k => { if (d[k] !== undefined) Store.set(k, d[k]); });
+      toast('恢复成功，正在重新载入 ♡');
+      setTimeout(() => location.reload(), 700);
+    } catch (err) {
+      toast('这个文件不是本站的备份哦 ˃̣̣̥᷄⌓˂̣̣̥᷅');
+    }
+  };
+  reader.onerror = () => toast('文件读取失败');
+  reader.readAsText(file);
+}
+
+document.getElementById('btnExport').onclick = exportBackup;
+document.getElementById('btnImport').onclick = () => document.getElementById('importFile').click();
+document.getElementById('importFile').onchange = e => {
+  const f = e.target.files[0];
+  if (f) importBackupFile(f);
+  e.target.value = '';
+};
 
 /* ---------- 转义 ---------- */
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({

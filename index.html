@@ -193,7 +193,13 @@
 
   <footer class="footer">
     <p>Made with <span class="f-heart">♥</span> by CC &amp; 小汤圆 · <span id="footerDays"></span></p>
-    <p class="footer-ver">v1.0.2 · ccandxtyhome.info</p>
+    <p class="footer-ops">
+      <button class="footer-link" id="btnExport" title="把记录导出成一个备份文件存起来">导出备份</button>
+      <span class="footer-dot">·</span>
+      <button class="footer-link" id="btnImport" title="用备份文件恢复记录">恢复备份</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </p>
+    <p class="footer-ver">v1.0.3 · ccandxtyhome.info</p>
   </footer>
 </div>
 
