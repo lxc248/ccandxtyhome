@@ -1,10 +1,8 @@
 /* ============================================================
-   config.js · 站点配置（Supabase 可选）
-   开启云端同步：把下面两个值换成你 Supabase 项目的
-   Settings → API 里的 URL 和 anon key。
-   保持空字符串 = 纯本地模式（也完全可用）。
+   config.js · 站点配置（Supabase 云端同步）
+   已接好 —— 数据互通：电脑/手机看到同一份记录
    ============================================================ */
 const CONFIG = {
-  SUPABASE_URL: '',
-  SUPABASE_ANON_KEY: '',
+  SUPABASE_URL: 'https://gpgfzfujmwkohuzjypdv.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_TdLTWyiOlWn0ZowtN8G06g_m_5AVsRN',
 };
