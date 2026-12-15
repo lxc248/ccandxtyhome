@@ -132,6 +132,9 @@
         <div class="stat-item"><b id="statTotal">0</b><span>总记录</span></div>
         <div class="stat-item"><b id="statDays">0</b><span>相恋天数</span></div>
       </div>
+      <div class="search-row">
+        <input class="search-input" id="dailySearch" type="search" placeholder="🔍 搜索记录：标题 / 地点 / 内容…" autocomplete="off">
+      </div>
       <div class="filter-row" id="dailyFilter"></div>
       <div class="timeline" id="dailyTimeline"></div>
       <div class="empty" id="dailyEmpty" hidden>
@@ -184,6 +187,7 @@
         <p class="page-sub">所有被快门抓住的瞬间，都在这里发光</p>
       </div>
       <div class="mem-grid" id="memGrid"></div>
+      <p class="mem-count" id="memCount"></p>
       <div class="empty" id="memEmpty" hidden>
         <svg viewBox="0 0 120 96" class="empty-svg"><rect x="16" y="24" width="88" height="64" rx="10" fill="#FFF3E0" stroke="#5D4037" stroke-width="3"/><circle cx="60" cy="56" r="16" fill="#FFE082" stroke="#5D4037" stroke-width="3"/><path d="M16 40l30-22 20 16 20-16 18 22" fill="#fff" stroke="#5D4037" stroke-width="3" stroke-linejoin="round"/></svg>
         <p>相册还是空的，快去日常记录里添加带照片的记录吧 ✨</p>
@@ -199,7 +203,7 @@
       <button class="footer-link" id="btnImport" title="用备份文件恢复记录">恢复备份</button>
       <input type="file" id="importFile" accept=".json,application/json" hidden>
     </p>
-    <p class="footer-ver">v1.0.3 · ccandxtyhome.info</p>
+    <p class="footer-ver">v1.0.4 · ccandxtyhome.info</p>
   </footer>
 </div>
 

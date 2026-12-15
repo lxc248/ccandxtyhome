@@ -115,6 +115,7 @@ function editStartDate() {
 
 /* ---------- 日常记录 ---------- */
 let dailyFilterYM = 'all';
+let dailyKeyword = '';
 
 function renderDaily() {
   const list = Store.get('cc_daily', []);
@@ -125,12 +126,16 @@ function renderDaily() {
 
   // 年月筛选 chips
   const yms = [...new Set(list.map(r => r.date.slice(0, 7)))].sort().reverse();
+  // 如果选中的月份已经没记录了（比如被删光了）→ 自动回退到"全部"
+  if (dailyFilterYM !== 'all' && !yms.includes(dailyFilterYM)) dailyFilterYM = 'all';
   const fBox = document.getElementById('dailyFilter');
   fBox.innerHTML = `<button class="chip ${dailyFilterYM==='all'?'active':''}" data-ym="all">全部</button>` +
     yms.map(ym => `<button class="chip ${dailyFilterYM===ym?'active':''}" data-ym="${ym}">${ym.split('-')[0]}年${+ym.split('-')[1]}月</button>`).join('');
   fBox.querySelectorAll('.chip').forEach(c => c.onclick = () => { dailyFilterYM = c.dataset.ym; renderDaily(); });
 
+  const kw = dailyKeyword.toLowerCase();
   const show = (dailyFilterYM === 'all' ? list : list.filter(r => r.date.startsWith(dailyFilterYM)))
+    .filter(r => !kw || [r.title, r.text, r.place, r.date].join(' ').toLowerCase().includes(kw))
     .sort((a, b) => b.date.localeCompare(a.date));
 
   const tl = document.getElementById('dailyTimeline');
@@ -340,6 +345,12 @@ function renderMemories() {
   const photos = allPhotos();
   const grid = document.getElementById('memGrid');
   document.getElementById('memEmpty').hidden = photos.length > 0;
+  const mc = document.getElementById('memCount');
+  if (mc) {
+    mc.innerHTML = photos.length
+      ? `一共 <b>${photos.length}</b> 张照片，都是我们的小美好 ♡`
+      : '';
+  }
   grid.innerHTML = photos.map((p, i) => `
     <div class="mem-item reveal" data-i="${i}">
       <img src="${p.src}" alt="${escAttr(p.cap)}" loading="lazy">
@@ -470,6 +481,7 @@ document.getElementById('modalMask').addEventListener('click', e => {
 });
 document.getElementById('addDailyBtn').onclick = () => openDailyModal();
 document.getElementById('addWishBtn').onclick = () => openWishModal();
+document.getElementById('dailySearch').oninput = e => { dailyKeyword = e.target.value.trim(); renderDaily(); };
 document.getElementById('lbClose').onclick = closeLightbox;
 document.getElementById('lbPrev').onclick = lbPrev;
 document.getElementById('lbNext').onclick = lbNext;

@@ -245,6 +245,17 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .stat-item span{font-size:13px;color:var(--ink-soft)}
 
 .filter-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+/* 搜索框（v1.0.4） */
+.search-row{margin-bottom:12px}
+.search-input{
+  width:100%;padding:11px 18px;font-size:15px;font-family:inherit;color:var(--ink);
+  border:2px solid var(--ink);border-radius:999px;background:#fff;outline:none;
+  box-shadow:var(--shadow-sm);transition:box-shadow .2s;
+}
+.search-input:focus{box-shadow:3px 3px 0 var(--pink)}
+.search-input::placeholder{color:var(--ink-soft);opacity:.7}
+.mem-count{text-align:center;font-size:13px;color:var(--ink-soft);margin-bottom:12px}
+.mem-count b{font-family:"Baloo 2",sans-serif;color:var(--primary);font-size:16px;margin:0 2px}
 .chip{
   padding:7px 16px;border-radius:999px;border:2px solid var(--ink);
   background:#fff;font-size:14px;color:var(--ink-soft);
