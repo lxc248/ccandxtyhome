@@ -7,6 +7,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   seedData();
   await Sync.init();
   await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_photos']);
+  // 首屏把本地已有数据也推上去（首次启用云同步 / 换设备时很有用）
+  if (Sync.enabled()) {
+    ['cc_daily', 'cc_wishes'].forEach(k => {
+      const v = Store.get(k);
+      if (Array.isArray(v) && v.length) Sync.push(k, v);
+    });
+  }
   await Lock.init(boot);
 
   function boot() {
