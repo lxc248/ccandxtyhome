@@ -55,6 +55,12 @@ function renderDays() {
 
 /* ---------- 首页 ---------- */
 function renderHome() {
+  // 在一起的日子（可点 ✎ 修改）
+  const sb = document.getElementById('sinceLine');
+  if (sb) {
+    sb.innerHTML = `从 ${fmtDate(startDate())} 开始 <span class="pencil" id="editStartBtn" title="点这里可以改在一起的日子">✎</span>`;
+    document.getElementById('editStartBtn').onclick = editStartDate;
+  }
   const na = nextAnniv();
   const progEl = document.querySelector('.na-progress');
   if (na) {
@@ -73,6 +79,25 @@ function renderHome() {
   document.getElementById('quoteText').closest('.quote-card').querySelector('.qc-from').textContent = '— ' + q[0][1];
   document.getElementById('quoteText2').textContent = q[1][0];
   document.getElementById('quoteText2').closest('.quote-card').querySelector('.qc-from').textContent = '— ' + q[1][1];
+}
+
+/* 修改"在一起的日子"（首页 ✎） */
+function editStartDate() {
+  openModal('在一起的日子 📅', `
+    <div class="f-field"><label class="f-label">我们是从这一天开始的</label>
+      <input class="f-input" id="f_start" type="date" value="${startDate()}" max="${todayStr()}"></div>
+    <p style="font-size:13px;color:var(--ink-soft);line-height:1.7">
+      · 改完首页天数和纪念日倒计时都会自动重算<br>
+      · 只是改显示用的日期，不会动已有的日常记录</p>
+  `, () => {
+    const v = document.getElementById('f_start').value;
+    if (!v || !/^\d{4}-\d{2}-\d{2}$/.test(v)) { toast('选一个日期呀 ˙ᗜ˙'); return false; }
+    if (v > todayStr()) { toast('日子不能选未来的哦~'); return false; }
+    Store.set('cc_start_date', v);
+    render('home');
+    toast('改好啦 ♡');
+    return true;
+  });
 }
 
 /* ---------- 日常记录 ---------- */
@@ -192,8 +217,10 @@ function allPhotos() {
 
 /* ---------- 纪念日 ---------- */
 function renderAnniv() {
-  const d = daysUntil('2027-08-19');
+  const d = daysUntil(firstAnnivDate());
   const mainLabel = document.querySelector('#annivMain .ab-label');
+  const mainDateEl = document.querySelector('#annivMain .ab-date');
+  if (mainDateEl) mainDateEl.textContent = fmtDate(firstAnnivDate());
   if (d === null) {
     // 一周年已过：改文案庆祝
     document.getElementById('annivDays').textContent = '🎉';

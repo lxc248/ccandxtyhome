@@ -48,11 +48,22 @@ function todayStr(d = new Date()) {
   const p = n => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
+/* 在一起的日子（可在首页点 ✎ 修改，存 localStorage；默认用常量） */
+function startDate() {
+  const s = Store.get('cc_start_date');
+  return (typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s)) ? s : CC.START_DATE;
+}
 /* 相恋天数（开始日 = 第 1 天） */
 function loveDays(dateStr = null) {
-  const start = new Date(CC.START_DATE + 'T00:00:00');
+  const start = new Date(startDate() + 'T00:00:00');
   const now = dateStr ? new Date(dateStr + 'T00:00:00') : new Date(todayStr() + 'T00:00:00');
   return Math.floor((now - start) / 86400000) + 1;
+}
+/* 一周年日期（start + 1 年） */
+function firstAnnivDate() {
+  const d = new Date(startDate() + 'T00:00:00');
+  d.setFullYear(d.getFullYear() + 1);
+  return todayStr(d);
 }
 /* 日期格式化：2026-03-15 -> 2026年3月15日 */
 function fmtDate(str) {
@@ -76,23 +87,24 @@ function daysUntil(target, from = new Date()) {
 
 /* 纪念日清单（自动算） */
 function annivList() {
+  const sd = startDate();
   const list = [];
   // 一周年
-  list.push({ name: '我们的一周年', emoji: '🎉', date: '2027-08-19',
-    note: '从盛夏到盛夏，整整一年啦' });
+  list.push({ name: '我们的一周年', emoji: '🎉', date: firstAnnivDate(),
+    note: '从盛夏到盛夏，整整一年啦', kind: 'anniv' });
   // 生日
   list.push({ name: `CC 的生日`, emoji: '🐻', date: nextBDay(CC.BOY.birthday),
-    note: '要给他准备神秘礼物' });
+    note: '要给他准备神秘礼物', kind: 'birthday' });
   list.push({ name: `小汤圆的生日`, emoji: '🍡', date: nextBDay(CC.GIRL.birthday),
-    note: '蛋糕要草莓味的' });
+    note: '蛋糕要草莓味的', kind: 'birthday' });
   // 里程碑（第 365 天与一周年同日，跳过避免重复卡片）
   [[100,'百日'],[520,'520天'],[777,'777天'],[1000,'1000天'],[1314,'1314天'],[2000,'2000天']]
     .forEach(([n, label]) => {
-      const d = new Date(CC.START_DATE + 'T00:00:00');
+      const d = new Date(sd + 'T00:00:00');
       d.setDate(d.getDate() + n - 1);           // 第100天 = 开始日+99
       if (d >= new Date(todayStr() + 'T00:00:00'))
         list.push({ name: `在一起 ${label}`, emoji: n === 1314 ? '💍' : '🌟',
-          date: todayStr(d), note: `第 ${n} 天的小庆典` });
+          date: todayStr(d), note: `第 ${n} 天的小庆典`, kind: 'milestone' });
     });
   return list;
 }
@@ -114,14 +126,14 @@ function nextAnniv() {
   return list[0] || null;
 }
 
-/* 进度条：上一次同款纪念日 -> 下一次（生日=365天周期，周年/里程碑=起止自然日） */
+/* 进度条：上一次同款纪念日 -> 下一次（生日=365天周期，周年=开始日至今） */
 function annivProgress(item) {
   const next = new Date(item.date + 'T00:00:00');
   let prev;
-  if (item.name.includes('生日')) {
+  if (item.kind === 'birthday' || item.name.includes('生日')) {
     prev = new Date(next); prev.setFullYear(prev.getFullYear() - 1);
-  } else if (item.date === '2027-08-19') {
-    prev = new Date(CC.START_DATE + 'T00:00:00');
+  } else if (item.kind === 'anniv') {
+    prev = new Date(startDate() + 'T00:00:00');
   } else {
     return null; // 里程碑不做进度条
   }
