@@ -68,6 +68,17 @@ const Lock = (() => {
     els.input.addEventListener('keydown', e => { if (e.key === 'Enter') tryUnlock(onUnlock); });
     els.btn.addEventListener('click', () => tryUnlock(onUnlock));
 
+    // 忘记暗号 → 一键重置回 1314
+    const resetBtn = document.getElementById('lockResetBtn');
+    if (resetBtn) resetBtn.onclick = async () => {
+      if (!confirm('确定把暗号重置成默认的 1314 吗？')) return;
+      await setPwd(CC.DEFAULT_PWD);
+      els.input.value = '';
+      els.hint.textContent = '已重置 ✓ 暗号是 1314，开门吧';
+      els.input.focus();
+      if (typeof toast === 'function') toast('暗号已重置为 1314');
+    };
+
     // 长按爱心 -> 改密模式
     let pressTimer;
     const heart = els.card.querySelector('.lock-hsvg');
