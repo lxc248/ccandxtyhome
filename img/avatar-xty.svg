@@ -1,0 +1,58 @@
+<!--
+  小汤圆（女生）头像：粉白汤圆团子 + 樱桃发夹
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <defs>
+    <radialGradient id="bg2" cx="50%" cy="42%" r="75%">
+      <stop offset="0%" stop-color="#FFFDF7"/>
+      <stop offset="100%" stop-color="#FFE3EC"/>
+    </radialGradient>
+    <radialGradient id="mochi" cx="45%" cy="38%" r="70%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#FFEDF3"/>
+    </radialGradient>
+  </defs>
+
+  <circle cx="120" cy="120" r="118" fill="url(#bg2)"/>
+  <circle cx="120" cy="120" r="118" fill="none" stroke="#5D4037" stroke-width="4"/>
+
+  <!-- 角落装饰：云朵 & 爱心 -->
+  <path d="M30 52a12 12 0 0 1 23-4 13 13 0 0 1 20 8H32a10 10 0 0 1-2-4z" fill="#fff" stroke="#5D4037" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M205 74c4-6 12-4 12 3 0 6-8 10-12 13-4-3-12-7-12-13 0-7 8-9 12-3z" fill="#FF8FAB" stroke="#5D4037" stroke-width="2" stroke-linejoin="round"/>
+
+  <g stroke="#5D4037" stroke-width="4" stroke-linejoin="round">
+    <!-- 碗：让汤圆坐在一个小碗里 -->
+    <path d="M44 168h152c-6 32-36 48-76 48s-70-16-76-48z" fill="#B2DFDB"/>
+    <path d="M44 168h152" stroke-linecap="round"/>
+    <!-- 碗上小波浪 -->
+    <path d="M60 186c8 8 16 8 24 0s16-8 24 0 16 8 24 0 16-8 24 0 16 8 24 0" fill="none" stroke="#80C7C1" stroke-width="4" stroke-linecap="round"/>
+  </g>
+
+  <g stroke="#5D4037" stroke-width="4" stroke-linejoin="round">
+    <!-- 汤圆身体 -->
+    <path d="M120 62c-46 0-72 34-72 68 0 26 30 42 72 42s72-16 72-42c0-34-26-68-72-68z" fill="url(#mochi)"/>
+    <!-- 头顶樱桃发夹 -->
+    <path d="M120 60c-2-10 4-18 12-20" fill="none" stroke-linecap="round" stroke-width="3.5"/>
+    <circle cx="136" cy="38" r="10" fill="#FF6B81"/>
+    <path d="M132 40c-1-5 1-8 4-9" fill="none" stroke="#7CB342" stroke-width="3" stroke-linecap="round"/>
+    <!-- 叶子 -->
+    <path d="M137 30c6-6 13-4 15 1-6 4-12 3-15-1z" fill="#A5D6A7" stroke-width="2.5"/>
+    <!-- 眼睛：闪亮大眼 -->
+    <circle cx="98" cy="118" r="9" fill="#5D4037"/>
+    <circle cx="101" cy="115" r="3" fill="#fff" stroke="none"/>
+    <circle cx="142" cy="118" r="9" fill="#5D4037"/>
+    <circle cx="145" cy="115" r="3" fill="#fff" stroke="none"/>
+    <!-- 睫毛 -->
+    <path d="M86 110l-7-5M110 106l4-7M134 106l-4-7M154 110l7-5" stroke-linecap="round" stroke-width="3.5"/>
+    <!-- 腮红 -->
+    <ellipse cx="86" cy="136" rx="12" ry="8" fill="#FFB5C2" opacity=".9" stroke="none"/>
+    <ellipse cx="154" cy="136" rx="12" ry="8" fill="#FFB5C2" opacity=".9" stroke="none"/>
+    <!-- 小嘴：开心 -->
+    <path d="M112 138c4 6 12 6 16 0" fill="none" stroke-linecap="round" stroke-width="4.5"/>
+    <!-- 小手（趴在碗沿） -->
+    <path d="M62 158c-8 2-12 8-10 14" fill="none" stroke-linecap="round"/>
+    <path d="M178 158c8 2 12 8 10 14" fill="none" stroke-linecap="round"/>
+    <!-- 手上的小爱心（给CC的） -->
+    <path d="M186 176c3-4 8-3 8 2 0 4-5 7-8 9-3-2-8-5-8-9 0-5 5-6 8-2z" fill="#FF8FAB" stroke-width="2.5"/>
+  </g>
+</svg>

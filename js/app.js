@@ -1,0 +1,449 @@
+/* ============================================================
+   app.js · 主程序：路由 / 渲染 / 弹窗 / 灯箱
+   ============================================================ */
+
+/* ---------- 首次进入 ---------- */
+document.addEventListener('DOMContentLoaded', async () => {
+  seedData();
+  await Sync.init();
+  await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_photos']);
+  await Lock.init(boot);
+
+  function boot() {
+    if (!Store.get('cc_pwd_hash')) Lock.setPwd(CC.DEFAULT_PWD);
+    route();
+    window.addEventListener('hashchange', route);
+  }
+});
+
+/* ---------- 路由 ---------- */
+function route() {
+  const hash = location.hash.replace('#', '') || 'home';
+  const valid = ['home', 'daily', 'anniversary', 'wishes', 'memories'];
+  const page = valid.includes(hash) ? hash : 'home';
+
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+
+  document.querySelectorAll('.nav-link').forEach(a =>
+    a.classList.toggle('active', a.dataset.nav === page));
+  document.getElementById('nav').classList.remove('open');
+
+  render(page);
+  window.scrollTo({ top: 0 });
+}
+
+/* ---------- 渲染总入口 ---------- */
+function render(page) {
+  renderDays();
+  if (page === 'home')        renderHome();
+  if (page === 'daily')       renderDaily();
+  if (page === 'anniversary') renderAnniv();
+  if (page === 'wishes')      renderWishes();
+  if (page === 'memories')    renderMemories();
+  observeReveal();
+}
+
+/* ---------- 相恋天数 ---------- */
+function renderDays() {
+  const d = loveDays();
+  document.getElementById('daysBadge').textContent = d;
+  document.getElementById('daysBig').textContent = d;
+  document.getElementById('footerDays').textContent = `今天是我们在一起的第 ${d} 天`;
+  document.getElementById('statDays') && (document.getElementById('statDays').textContent = d);
+}
+
+/* ---------- 首页 ---------- */
+function renderHome() {
+  const na = nextAnniv();
+  const progEl = document.querySelector('.na-progress');
+  if (na) {
+    document.getElementById('naName').textContent = na.name;
+    document.getElementById('naDate').textContent = fmtDate(na.date);
+    document.getElementById('naCount').innerHTML = `还有 <b>${na.remain}</b> 天`;
+    const bar = annivProgress(na);
+    progEl.style.display = bar === null ? 'none' : 'block';
+    document.getElementById('naBar').style.width = (bar ?? 0) + '%';
+  } else {
+    progEl.style.display = 'none';
+  }
+  // 语录随机
+  const q = [...CC_QUOTES].sort(() => Math.random() - .5);
+  document.getElementById('quoteText').textContent  = q[0][0];
+  document.getElementById('quoteText').closest('.quote-card').querySelector('.qc-from').textContent = '— ' + q[0][1];
+  document.getElementById('quoteText2').textContent = q[1][0];
+  document.getElementById('quoteText2').closest('.quote-card').querySelector('.qc-from').textContent = '— ' + q[1][1];
+}
+
+/* ---------- 日常记录 ---------- */
+let dailyFilterYM = 'all';
+
+function renderDaily() {
+  const list = Store.get('cc_daily', []);
+  // 统计
+  const nowYM = todayStr().slice(0, 7);
+  document.getElementById('statMonth').textContent = list.filter(r => r.date.startsWith(nowYM)).length;
+  document.getElementById('statTotal').textContent = list.length;
+
+  // 年月筛选 chips
+  const yms = [...new Set(list.map(r => r.date.slice(0, 7)))].sort().reverse();
+  const fBox = document.getElementById('dailyFilter');
+  fBox.innerHTML = `<button class="chip ${dailyFilterYM==='all'?'active':''}" data-ym="all">全部</button>` +
+    yms.map(ym => `<button class="chip ${dailyFilterYM===ym?'active':''}" data-ym="${ym}">${ym.split('-')[0]}年${+ym.split('-')[1]}月</button>`).join('');
+  fBox.querySelectorAll('.chip').forEach(c => c.onclick = () => { dailyFilterYM = c.dataset.ym; renderDaily(); });
+
+  const show = (dailyFilterYM === 'all' ? list : list.filter(r => r.date.startsWith(dailyFilterYM)))
+    .sort((a, b) => b.date.localeCompare(a.date));
+
+  const tl = document.getElementById('dailyTimeline');
+  tl.innerHTML = show.map(r => {
+    const [y, m, d] = r.date.split('-');
+    return `
+    <div class="tl-item reveal">
+      <div class="tl-date"><div class="tl-day">${+d}</div><div class="tl-ym">${y}年${+m}月</div></div>
+      <div class="tl-card card">
+        <div class="tl-head">
+          <span class="tl-emoji">${r.emoji || '✨'}</span>
+          <span class="tl-title">${esc(r.title)}</span>
+          ${r.place ? `<span class="tl-place">📍 ${esc(r.place)}</span>` : ''}
+        </div>
+        ${r.text ? `<p class="tl-text">${esc(r.text).replace(/\n/g, '<br>')}</p>` : ''}
+        ${r.img ? `<img class="tl-img" src="${escAttr(r.img)}" alt="${esc(r.title)}" data-lb="${esc(r.title)} - ${fmtDate(r.date)}">` : ''}
+        <div class="tl-foot">
+          <span class="tl-daynum">相恋第 ${Math.max(1, loveDays(r.date))} 天</span>
+          <span class="tl-ops">
+            <button class="tl-op" onclick="editDaily('${escAttr(r.id)}')">编辑</button>
+            <button class="tl-op" onclick="delRecord('cc_daily','${escAttr(r.id)}')">删除</button>
+          </span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('dailyEmpty').hidden = show.length > 0;
+}
+
+/* 通用：本地写入的配额兜底（localStorage 满 / crypto 不可用） */
+function safeStoreSet(key, val) {
+  try {
+    Store.set(key, val);
+    return true;
+  } catch {
+    toast('本地存储满了，删几条带照片的旧记录吧 ˃̣̣̥᷄⌓˂̣̣̥᷅');
+    return false;
+  }
+}
+
+/* 日常：添加/编辑弹窗 */
+function openDailyModal(id = null) {
+  const r = id ? Store.get('cc_daily', []).find(x => x.id === id) : null;
+  const emojis = ['✨','🎡','🍜','🎬','🌊','🎂','🧋','🌸','🎮','✈️','🛍️','⚽','🍰','🐼'];
+  openModal(r ? '编辑记录' : '添加记录 ✏️', `
+    <div class="f-field"><label class="f-label">日期</label>
+      <input class="f-input" id="f_date" type="date" value="${r ? r.date : todayStr()}"></div>
+    <div class="f-field"><label class="f-label">今天的心情/主题</label>
+      <div class="f-emoji-row" id="f_emojis">
+        ${emojis.map(e => `<button class="f-emoji ${(r?r.emoji:'✨')===e?'on':''}" data-e="${e}">${e}</button>`).join('')}
+      </div></div>
+    <div class="f-field"><label class="f-label">标题</label>
+      <input class="f-input" id="f_title" maxlength="30" placeholder="比如：好天气春游" value="${r ? escAttr(r.title) : ''}"></div>
+    <div class="f-field"><label class="f-label">📍 地点（可以不填）</label>
+      <input class="f-input" id="f_place" maxlength="20" placeholder="比如：武汉·江滩" value="${r ? escAttr(r.place || '') : ''}"></div>
+    <div class="f-field"><label class="f-label">写点什么</label>
+      <textarea class="f-textarea" id="f_text" maxlength="600" placeholder="今天发生了什么开心的事呀…">${r ? esc(r.text || '') : ''}</textarea></div>
+    <div class="f-field"><label class="f-label">配一张照片（可以不填）</label>
+      <label class="f-img-btn" for="f_img">📷 选择照片<input id="f_img" type="file" accept="image/*" hidden></label>
+      <img id="f_preview" class="f-preview" ${r && r.img ? `src="${r.img}"` : 'hidden'}>
+    </div>
+  `, async () => {
+    const title = document.getElementById('f_title').value.trim();
+    if (!title) { toast('给今天起个标题吧 ˙ᗜ˙'); return false; }
+    const rec = {
+      id: r ? r.id : uid(),
+      date: document.getElementById('f_date').value || todayStr(),
+      emoji: modalState.emoji || '✨',
+      title, place: document.getElementById('f_place').value.trim(),
+      text: document.getElementById('f_text').value.trim(),
+      img: modalState.img || (r ? r.img : null),
+    };
+    const arr = Store.get('cc_daily', []);
+    const i = arr.findIndex(x => x.id === rec.id);
+    if (i >= 0) arr[i] = rec; else arr.unshift(rec);
+    if (!safeStoreSet('cc_daily', arr)) return false;
+    Sync.push('cc_daily', arr);
+    syncPhotos();
+    renderDaily();
+    toast(r ? '改好啦 ♡' : '记录成功 ♡');
+    return true;
+  });
+  modalState.emoji = r ? (r.emoji || '✨') : '✨';
+  modalState.img = r && r.img ? r.img : null;
+  bindEmojiPicker();
+  bindImgPicker();
+}
+function editDaily(id) { openDailyModal(id); }
+
+/* 照片库 = 日常记录里所有带图记录的映射 */
+function allPhotos() {
+  return Store.get('cc_daily', [])
+    .filter(r => r.img)
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .map(r => ({ src: r.img, cap: `${r.emoji || '✨'} ${r.title} · ${fmtDate(r.date)}` }));
+}
+
+/* ---------- 纪念日 ---------- */
+function renderAnniv() {
+  const d = daysUntil('2027-08-19');
+  const mainLabel = document.querySelector('#annivMain .ab-label');
+  if (d === null) {
+    // 一周年已过：改文案庆祝
+    document.getElementById('annivDays').textContent = '🎉';
+    mainLabel.textContent = '我们的一周年 · 已经过啦';
+    document.querySelector('#annivMain .ab-note').textContent = '一周年快乐！接下来还有 10 周年等着我们 ♡';
+  } else {
+    document.getElementById('annivDays').textContent = d;
+    mainLabel.textContent = '我们的一周年';
+  }
+  const box = document.getElementById('annivList');
+  box.innerHTML = annivList().map(a => {
+    const remain = daysUntil(a.date);
+    const passed = remain === null;
+    return `
+    <div class="anniv-item card reveal">
+      <div class="ai-top">
+        <div class="ai-emoji">${a.emoji}</div>
+        <div>
+          <div class="ai-name">${esc(a.name)}</div>
+          <div class="ai-when">${fmtDate(a.date)}</div>
+        </div>
+      </div>
+      <div class="ai-count ${passed ? 'ai-passed' : ''}">
+        ${passed ? `已经过啦 <b>✓</b>` : `还有 <b>${remain}</b> 天`}
+      </div>
+      <div class="ai-note">${esc(a.note || '')}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ---------- 心愿清单 ---------- */
+let wishFilter = 'all';
+
+function renderWishes() {
+  const list = Store.get('cc_wishes', []);
+  document.getElementById('wishAll').textContent  = list.length;
+  document.getElementById('wishOpen').textContent = list.filter(w => !w.done).length;
+  document.getElementById('wishDone').textContent = list.filter(w => w.done).length;
+
+  document.querySelectorAll('#wishFilter .chip').forEach(c =>
+    c.classList.toggle('active', c.dataset.f === wishFilter));
+
+  const show = list.filter(w =>
+    wishFilter === 'all' ? true : wishFilter === 'done' ? w.done : !w.done)
+    .sort((a, b) => (a.done - b.done) || b.created.localeCompare(a.created));
+
+  document.getElementById('wishList').innerHTML = show.map(w => `
+    <div class="wish-item card reveal ${w.done ? 'done' : ''}">
+      <button class="wish-check" onclick="toggleWish('${escAttr(w.id)}')" title="${w.done ? '点一下标记为未完成' : '实现啦？点一下！'}">${w.done ? '✓' : ''}</button>
+      <div class="wish-body">
+        <div class="wish-title">${esc(w.title)}</div>
+        ${w.note ? `<div class="wish-note">${esc(w.note)}</div>` : ''}
+        <div class="wish-date">许愿于 ${fmtDate(w.created)}${w.done && w.doneAt ? ` · 实现于 ${fmtDate(w.doneAt)} 🎉` : ''}</div>
+      </div>
+      <span class="wish-ops">
+        <button class="tl-op" onclick="editWish('${escAttr(w.id)}')">编辑</button>
+        <button class="tl-op" onclick="delRecord('cc_wishes','${escAttr(w.id)}')">删除</button>
+      </span>
+    </div>`).join('') ||
+    `<div class="empty"><p>这里空空的，许一个心愿吧 ✨</p></div>`;
+}
+
+function toggleWish(id) {
+  const list = Store.get('cc_wishes', []);
+  const w = list.find(x => x.id === id);
+  if (!w) return;
+  w.done = !w.done;
+  w.doneAt = w.done ? todayStr() : null;
+  if (!safeStoreSet('cc_wishes', list)) return;
+  Sync.push('cc_wishes', list);
+  if (w.done) toast('恭喜！又实现一个心愿 🎉');
+  renderWishes();
+}
+
+function openWishModal(id = null) {
+  const w = id ? Store.get('cc_wishes', []).find(x => x.id === id) : null;
+  openModal(w ? '编辑心愿' : '许一个新心愿 🌠', `
+    <div class="f-field"><label class="f-label">心愿</label>
+      <input class="f-input" id="f_title" maxlength="40" placeholder="比如：一起去看一次海边日出" value="${w ? escAttr(w.title) : ''}"></div>
+    <div class="f-field"><label class="f-label">补充小期待（可以不填）</label>
+      <textarea class="f-textarea" id="f_text" maxlength="300" placeholder="想怎么实现、想和谁、想吃啥…">${w ? esc(w.note || '') : ''}</textarea></div>
+  `, () => {
+    const title = document.getElementById('f_title').value.trim();
+    if (!title) { toast('先写下心愿本身呀 ˙ᗜ˙'); return false; }
+    const note = document.getElementById('f_text').value.trim();
+    const list = Store.get('cc_wishes', []);
+    if (w) {
+      w.title = title; w.note = note;
+      const i = list.findIndex(x => x.id === w.id); list[i] = w;
+    } else {
+      list.push({ id: uid(), title, note, done: false, created: todayStr() });
+    }
+    if (!safeStoreSet('cc_wishes', list)) return false;
+    Sync.push('cc_wishes', list);
+    renderWishes();
+    toast(w ? '改好啦 ♡' : '心愿已挂上星空 ✨');
+    return true;
+  });
+}
+function editWish(id) { openWishModal(id); }
+
+/* ---------- 回忆相册 ---------- */
+function renderMemories() {
+  const photos = allPhotos();
+  const grid = document.getElementById('memGrid');
+  document.getElementById('memEmpty').hidden = photos.length > 0;
+  grid.innerHTML = photos.map((p, i) => `
+    <div class="mem-item reveal" data-i="${i}">
+      <img src="${p.src}" alt="${escAttr(p.cap)}" loading="lazy">
+      <div class="mem-cap">${esc(p.cap)}</div>
+    </div>`).join('');
+  grid.querySelectorAll('.mem-item').forEach(el =>
+    el.onclick = () => openLightbox(+el.dataset.i));
+}
+
+/* ---------- 通用：删除 ---------- */
+function delRecord(key, id) {
+  if (!confirm('确定删除这一条吗？（删掉就找不回来啦）')) return;
+  let arr = Store.get(key, []).filter(x => x.id !== id);
+  if (!safeStoreSet(key, arr)) return;
+  Sync.push(key, arr);
+  toast('已删除');
+  render(location.hash.replace('#', '') || 'home');
+}
+
+/* ---------- 弹窗骨架 ---------- */
+const modalState = { emoji: null, img: null };
+
+function openModal(title, bodyHTML, onOk) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = bodyHTML;
+  document.getElementById('modalMask').hidden = false;
+  document.getElementById('modalOk').onclick = async () => {
+    const done = await onOk();
+    if (done) closeModal();
+  };
+  setTimeout(() => document.getElementById('modalBody').querySelector('input,textarea')?.focus(), 60);
+}
+function closeModal() { document.getElementById('modalMask').hidden = true; }
+
+/* emoji 选择 */
+function bindEmojiPicker() {
+  document.querySelectorAll('#f_emojis .f-emoji').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#f_emojis .f-emoji').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    modalState.emoji = b.dataset.e;
+  });
+}
+
+/* 图片选择（compress） */
+function bindImgPicker() {
+  const input = document.getElementById('f_img');
+  if (!input) return;
+  input.onchange = async () => {
+    const f = input.files[0];
+    if (!f) return;
+    if (f.size > 12 * 1024 * 1024) { toast('照片有点大（>12MB），换一张试试'); return; }
+    toast('处理照片中…');
+    try {
+      modalState.img = await compressImage(f);
+      const prev = document.getElementById('f_preview');
+      prev.src = modalState.img; prev.hidden = false;
+      toast('照片准备好啦 ✓');
+    } catch { toast('这张照片读不出来，换一张试试'); }
+  };
+}
+
+/* ---------- 灯箱 ---------- */
+let lbList = [], lbIdx = 0;
+function openLightbox(i) {
+  lbList = allPhotos();
+  lbIdx = i;
+  showLb();
+  document.getElementById('lightbox').hidden = false;
+  document.addEventListener('keydown', lbKeys);
+}
+function showLb() {
+  const p = lbList[lbIdx];
+  if (!p) return;
+  document.getElementById('lbImg').src = p.src;
+  document.getElementById('lbCap').textContent = p.cap;
+}
+function lbKeys(e) {
+  if (e.key === 'Escape') closeLightbox();
+  if (e.key === 'ArrowLeft') lbPrev();
+  if (e.key === 'ArrowRight') lbNext();
+}
+function lbPrev() { lbIdx = (lbIdx - 1 + lbList.length) % lbList.length; showLb(); }
+function lbNext() { lbIdx = (lbIdx + 1) % lbList.length; showLb(); }
+function closeLightbox() {
+  document.getElementById('lightbox').hidden = true;
+  document.removeEventListener('keydown', lbKeys);
+}
+/* 时间线图片直接点开灯箱（单张模式） */
+document.addEventListener('click', e => {
+  const img = e.target.closest('.tl-img');
+  if (img) {
+    lbList = [{ src: img.src, cap: img.dataset.lb || '' }];
+    lbIdx = 0; showLb();
+    document.getElementById('lightbox').hidden = false;
+    document.addEventListener('keydown', lbKeys);
+  }
+});
+
+/* ---------- Toast ---------- */
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.hidden = true, 2200);
+}
+
+/* ---------- 滚动淡入 ---------- */
+let io;
+function observeReveal() {
+  io && io.disconnect();
+  io = new IntersectionObserver(es => es.forEach(x => {
+    if (x.isIntersecting) { x.target.classList.add('in'); io.unobserve(x.target); }
+  }), { threshold: .12 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+}
+
+/* ---------- 顶栏交互 ---------- */
+document.getElementById('navToggle').onclick = () =>
+  document.getElementById('nav').classList.toggle('open');
+document.querySelectorAll('.nav-link').forEach(a =>
+  a.addEventListener('click', () => document.getElementById('nav').classList.remove('open')));
+document.getElementById('modalClose').onclick = closeModal;
+document.getElementById('modalCancel').onclick = closeModal;
+document.getElementById('modalMask').addEventListener('click', e => {
+  if (e.target.id === 'modalMask') closeModal();
+});
+document.getElementById('addDailyBtn').onclick = () => openDailyModal();
+document.getElementById('addWishBtn').onclick = () => openWishModal();
+document.getElementById('lbClose').onclick = closeLightbox;
+document.getElementById('lbPrev').onclick = lbPrev;
+document.getElementById('lbNext').onclick = lbNext;
+document.getElementById('lightbox').addEventListener('click', e => {
+  if (e.target.id === 'lightbox') closeLightbox();
+});
+
+/* ---------- 转义 ---------- */
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function escAttr(s) { return esc(s); }
+
+/* 照片数据同步给 cc_photos key（方便跨设备照片墙） */
+function syncPhotos() {
+  Store.set('cc_photos', allPhotos());
+  Sync.push('cc_photos', allPhotos());
+}

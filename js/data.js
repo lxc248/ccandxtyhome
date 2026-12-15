@@ -1,0 +1,156 @@
+/* ============================================================
+   data.js · 数据层 + 工具函数
+   ============================================================ */
+
+/* ---------- 站点常量 ---------- */
+const CC = {
+  START_DATE: '2026-08-19',              // 在一起的日子
+  BOY:  { name: 'CC',     birthday: '03-24', avatar: 'img/avatar-cc.svg'  },
+  GIRL: { name: '小汤圆', birthday: '11-08', avatar: 'img/avatar-xty.svg' },
+  DEFAULT_PWD: '1314',                    // 默认暗号（SHA-256 后比对）
+};
+
+/* 语录池：首页每次随机换一条 */
+const CC_QUOTES = [
+  ['和你一起看过的风景，都是我见过最美的画面。', '写给我们的小日常'],
+  ['慢慢来，反正有一整个未来等着我们。', '小汤圆 & CC'],
+  ['世界奇奇怪怪，还好有你可可爱爱。', '来自每一天'],
+  ['今天的快乐由你承包，明天的也是。', 'CC 说的'],
+  ['想把每一个平凡的日子，都过成我们的纪念日。', '小汤圆说的'],
+  ['你是我翘首以盼的惊喜，也是我细水长流的日常。', '我们俩'],
+];
+
+/* ---------- localStorage 封装 ---------- */
+const Store = {
+  get(key, def = null) {
+    try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; }
+    catch { return def; }
+  },
+  set(key, val) { localStorage.setItem(key, JSON.stringify(val)); },
+  del(key) { localStorage.removeItem(key); },
+};
+
+/* 初始数据 */
+function seedData() {
+  if (!Store.get('cc_wishes')) {
+    Store.set('cc_wishes', [{
+      id: uid(), title: '一起去重庆玩一次 🌶️🌶️🌶️', note: '吃九宫格火锅、看洪崖洞夜景、坐长江索道，穿情侣衫在解放碑拍照！',
+      done: false, created: todayStr(),
+    }]);
+  }
+  if (!Store.get('cc_daily'))  Store.set('cc_daily', []);
+  if (!Store.get('cc_photos')) Store.set('cc_photos', []);
+}
+
+/* ---------- 小工具 ---------- */
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function todayStr(d = new Date()) {
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+/* 相恋天数（开始日 = 第 1 天） */
+function loveDays(dateStr = null) {
+  const start = new Date(CC.START_DATE + 'T00:00:00');
+  const now = dateStr ? new Date(dateStr + 'T00:00:00') : new Date(todayStr() + 'T00:00:00');
+  return Math.floor((now - start) / 86400000) + 1;
+}
+/* 日期格式化：2026-03-15 -> 2026年3月15日 */
+function fmtDate(str) {
+  const [y, m, d] = str.split('-').map(Number);
+  return `${y}年${m}月${d}日`;
+}
+/* 距离 target(MM-DD 或 YYYY-MM-DD) 最近一次未来的天数与日期 */
+function daysUntil(target, from = new Date()) {
+  let y = from.getFullYear();
+  const isFull = target.includes('-') && target.split('-').length === 3;
+  let t;
+  if (isFull) {
+    t = new Date(target + 'T00:00:00');
+    if (t < new Date(todayStr(from) + 'T00:00:00')) t = null; // 已过
+    return t ? Math.round((t - new Date(todayStr(from) + 'T00:00:00')) / 86400000) : null;
+  }
+  t = new Date(`${y}-${target}T00:00:00`);
+  if (t < new Date(todayStr(from) + 'T00:00:00')) t = new Date(`${y + 1}-${target}T00:00:00`);
+  return Math.round((t - new Date(todayStr(from) + 'T00:00:00')) / 86400000);
+}
+
+/* 纪念日清单（自动算） */
+function annivList() {
+  const list = [];
+  // 一周年
+  list.push({ name: '我们的一周年', emoji: '🎉', date: '2027-08-19',
+    note: '从盛夏到盛夏，整整一年啦' });
+  // 生日
+  list.push({ name: `CC 的生日`, emoji: '🐻', date: nextBDay(CC.BOY.birthday),
+    note: '要给他准备神秘礼物' });
+  list.push({ name: `小汤圆的生日`, emoji: '🍡', date: nextBDay(CC.GIRL.birthday),
+    note: '蛋糕要草莓味的' });
+  // 里程碑（第 365 天与一周年同日，跳过避免重复卡片）
+  [[100,'百日'],[520,'520天'],[777,'777天'],[1000,'1000天'],[1314,'1314天'],[2000,'2000天']]
+    .forEach(([n, label]) => {
+      const d = new Date(CC.START_DATE + 'T00:00:00');
+      d.setDate(d.getDate() + n - 1);           // 第100天 = 开始日+99
+      if (d >= new Date(todayStr() + 'T00:00:00'))
+        list.push({ name: `在一起 ${label}`, emoji: n === 1314 ? '💍' : '🌟',
+          date: todayStr(d), note: `第 ${n} 天的小庆典` });
+    });
+  return list;
+}
+/* 生日 -> 下一个公历完整日期 */
+function nextBDay(mmdd) {
+  const now = new Date();
+  let y = now.getFullYear();
+  const thisYear = new Date(`${y}-${mmdd}T00:00:00`);
+  if (thisYear < new Date(todayStr() + 'T00:00:00')) y += 1;
+  return `${y}-${mmdd}`;
+}
+
+/* 即将到来的纪念日（首页大卡） */
+function nextAnniv() {
+  const list = annivList().map(a => ({
+    ...a,
+    remain: daysUntil(a.date),
+  })).filter(a => a.remain !== null).sort((a, b) => a.remain - b.remain);
+  return list[0] || null;
+}
+
+/* 进度条：上一次同款纪念日 -> 下一次（生日=365天周期，周年/里程碑=起止自然日） */
+function annivProgress(item) {
+  const next = new Date(item.date + 'T00:00:00');
+  let prev;
+  if (item.name.includes('生日')) {
+    prev = new Date(next); prev.setFullYear(prev.getFullYear() - 1);
+  } else if (item.date === '2027-08-19') {
+    prev = new Date(CC.START_DATE + 'T00:00:00');
+  } else {
+    return null; // 里程碑不做进度条
+  }
+  const total = (next - prev) / 86400000;
+  const passed = (new Date(todayStr() + 'T00:00:00') - prev) / 86400000;
+  return Math.max(2, Math.min(100, Math.round(passed / total * 100)));
+}
+
+/* ---------- 图片压缩（前端 canvas，最长边 1280 / q .85，节省 localStorage） ---------- */
+function compressImage(file, maxSide = 1280, quality = 0.85) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        let { width: w, height: h } = img;
+        if (Math.max(w, h) > maxSide) {
+          const r = maxSide / Math.max(w, h);
+          w = Math.round(w * r); h = Math.round(h * r);
+        }
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(c.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
