@@ -170,6 +170,11 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 }
 .hd-unit{font-size:clamp(18px,3vw,24px);color:var(--ink-soft);margin-left:6px}
 .hd-since{font-size:14.5px;color:var(--ink-soft)}
+/* 在一起的实时计时（v1.2.1） */
+.hd-timer{margin-top:10px;font-family:"Baloo 2",sans-serif;font-size:13px;color:var(--ink-soft);
+  letter-spacing:.4px;display:inline-flex;align-items:baseline;gap:2px;
+  background:var(--card-cream);border:2px dashed var(--line);border-radius:999px;padding:4px 14px}
+.hd-timer b{color:var(--primary-deep);font-size:15.5px;font-variant-numeric:tabular-nums;margin:0 2px}
 .pencil{color:var(--ink-soft);opacity:.7}
 
 /* 即将到来的纪念日 */

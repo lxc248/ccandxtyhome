@@ -63,8 +63,30 @@ function renderDays() {
   document.getElementById('statDays') && (document.getElementById('statDays').textContent = d);
 }
 
+/* ---------- 在一起的实时计时（v1.2.1）每秒跳一次 ---------- */
+let heroTimerId = null;
+function startHeroTimer() {
+  const el = document.getElementById('heroTimer');
+  if (!el) return;
+  const p = n => String(n).padStart(2, '0');
+  const tick = () => {
+    const start = new Date(startDate() + 'T00:00:00').getTime();
+    let diff = Date.now() - start;
+    if (diff < 0) diff = 0;
+    const d = Math.floor(diff / 86400000);
+    const h = Math.floor(diff / 3600000) % 24;
+    const m = Math.floor(diff / 60000) % 60;
+    const s = Math.floor(diff / 1000) % 60;
+    el.innerHTML = `已相伴 <b>${d}</b> 天 <b>${p(h)}</b> 时 <b>${p(m)}</b> 分 <b>${p(s)}</b> 秒`;
+  };
+  tick();
+  if (heroTimerId) clearInterval(heroTimerId);
+  heroTimerId = setInterval(tick, 1000);
+}
+
 /* ---------- 首页 ---------- */
 function renderHome() {
+  startHeroTimer();
   // 在一起的日子（可点 ✎ 修改）
   const sb = document.getElementById('sinceLine');
   if (sb) {
