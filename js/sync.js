@@ -112,14 +112,26 @@ const Sync = (() => {
       if (!t || typeof t !== 'object') return;
       Object.keys(t).forEach(k => {
         const list = Array.isArray(t[k]) ? t[k] : [];
-        out[k] = Array.from(new Set([...(out[k] || []), ...list]));
+        out[k] = Array.from(new Set([...(out[k] || []), ...list])).slice(-300);   // 上限 300，防无限增长
       });
+    });
+    return out;
+  }
+
+  /* 对象型数据合并：远端优先，但本地独有的键保留（v1.4.5） */
+  function isObj(v) { return v && typeof v === 'object' && !Array.isArray(v); }
+  function deepMerge(a, b) {
+    if (!isObj(a) || !isObj(b)) return (b === undefined ? a : b);
+    const out = { ...a };
+    Object.keys(b).forEach(k => {
+      out[k] = (isObj(out[k]) && isObj(b[k])) ? deepMerge(out[k], b[k]) : b[k];
     });
     return out;
   }
 
   /* 拉取：启动时同步所有 key
      · 数组类 → 按 id 求并集（本地缺的补上、删过的去掉），有差异就回写云端
+     · 对象型 → 深合并（远端优先，本地独有的键保留）有差异就回写云端
      · 其它   → 远端较新才覆盖本地 */
   async function pullAll(keys) {
     const ok = await ready;
@@ -155,6 +167,11 @@ const Sync = (() => {
             merged.every(x => remoteArr.some(y => y.id === x.id));
           Store.set(key, merged);
           if (!sameIds) push(key, merged);      // 本地有多的 / 有删掉的 → 回写云端
+        } else if (isObj(row.value)) {
+          const merged = deepMerge(local, row.value);
+          const changed = JSON.stringify(merged) !== JSON.stringify(row.value);
+          if (changed) { Store.set(key, merged); push(key, merged); }
+          else if (remoteTime > localTime) Store.set(key, row.value);
         } else if (remoteTime > localTime) {
           Store.set(key, row.value);
         }

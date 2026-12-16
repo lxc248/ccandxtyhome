@@ -21,7 +21,7 @@ const Festival = (() => {
 
   /* ---------- 画布状态 ---------- */
   let cv = null, ctx = null, W = 0, H = 0, dpr = 1;
-  let raf = null, running = false, mode = 'tree';
+  let raf = null, running = false, mode = 'tree', reduceMotion = false;
   let tree = [], snow = [], bursts = [], floaters = [], stars = [];
   let lastT = 0;
 
@@ -225,6 +225,7 @@ const Festival = (() => {
       if (p.y < -30) floaters.splice(i, 1);
     }
 
+    if (reduceMotion) { running = false; return; }   // 系统「减少动效」→ 只画一帧静态图
     raf = requestAnimationFrame(frame);
   }
 
@@ -234,6 +235,7 @@ const Festival = (() => {
     else resize();                        // 每次进页面按当前尺寸重新量
     mode = m || 'tree';
     bursts = []; floaters = [];
+    reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     if (!running) {
       running = true; lastT = 0;
       raf = requestAnimationFrame(frame);

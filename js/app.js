@@ -10,7 +10,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   async function onUnlocked() {
     if (Sync.enabled() && Sync.dataKey()) {
       await Sync.init();
-      await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_photos', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_tomb']);
+      await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_tomb']);
       seedData();     // ★ v1.4.2：拉完云端再决定要不要播种（以前每台新设备都补一条 → 云端 5 条重复）
       // 首屏把本地已有数据也推上去（首次启用云同步 / 换设备时很有用）
       ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice'].forEach(k => {
@@ -48,6 +48,7 @@ function route() {
 function render(page) {
   renderDays();
   if (page !== 'festival' && typeof Festival !== 'undefined') Festival.stop();
+  if (page !== 'home' && heroTimerId) { clearInterval(heroTimerId); heroTimerId = null; }   // v1.4.5：离开首页就停掉秒表
   if (page === 'home')        renderHome();
   if (page === 'daily')       renderDaily();
   if (page === 'anniversary') renderAnniv();
@@ -280,7 +281,7 @@ function renderDaily() {
           ${r.place ? `<span class="tl-place">📍 ${esc(r.place)}</span>` : ''}
         </div>
         ${r.text ? `<p class="tl-text">${esc(r.text).replace(/\n/g, '<br>')}</p>` : ''}
-        ${r.img ? `<img class="tl-img" src="${escAttr(r.img)}" alt="${esc(r.title)}" data-lb="${esc(r.title)} - ${fmtDate(r.date)}">` : ''}
+        ${r.img ? `<img class="tl-img" src="${escAttr(r.img)}" alt="${esc(r.title)}" loading="lazy" data-lb="${esc(r.title)} - ${fmtDate(r.date)}">` : ''}
         <div class="tl-foot">
           <span class="tl-daynum">相恋第 ${Math.max(1, loveDays(r.date))} 天</span>
           <span class="tl-ops">
@@ -422,7 +423,6 @@ function openDailyModal(id = null) {
     if (i >= 0) arr[i] = rec; else arr.unshift(rec);
     if (!safeStoreSet('cc_daily', arr)) return false;
     Sync.push('cc_daily', arr);
-    syncPhotos();
     renderDaily();
     toast(r ? '改好啦 ♡' : '记录成功 ♡');
     return true;
@@ -1530,11 +1530,6 @@ function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function escAttr(s) { return esc(s); }
 
-/* 照片数据同步给 cc_photos key（方便跨设备照片墙） */
-function syncPhotos() {
-  Store.set('cc_photos', allPhotos());
-  Sync.push('cc_photos', allPhotos());
-}
 
 /* ---------- Service Worker：离线 + 可装到桌面（v1.3.0，仅 https 生效） ---------- */
 if ('serviceWorker' in navigator) {

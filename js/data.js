@@ -123,7 +123,6 @@ function seedData() {
     }]);
   }
   if (!Store.get('cc_daily'))  Store.set('cc_daily', []);
-  if (!Store.get('cc_photos')) Store.set('cc_photos', []);
 }
 
 /* ---------- 小工具 ---------- */
