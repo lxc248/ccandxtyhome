@@ -106,7 +106,30 @@ function annivList() {
         list.push({ name: `在一起 ${label}`, emoji: n === 1314 ? '💍' : '🌟',
           date: todayStr(d), note: `第 ${n} 天的小庆典`, kind: 'milestone' });
     });
+  // 自定义纪念日（每年重复）—— v1.3.1
+  (Store.get('cc_anniv', []) || []).forEach(c => {
+    if (!c || !c.date) return;
+    list.push({
+      name: c.name || '我们的纪念日',
+      emoji: c.emoji || '💞',
+      date: nextYearlyDate(c.date),
+      note: c.note || '',
+      kind: 'custom',
+      cid: c.id,
+      orig: c.date,
+    });
+  });
   return list;
+}
+
+/* 自定义纪念日：下一次的日期（每年重复） */
+function nextYearlyDate(dateStr) {
+  const md = dateStr.slice(5);
+  const today = new Date(todayStr() + 'T00:00:00');
+  let y = today.getFullYear();
+  let d = new Date(`${y}-${md}T00:00:00`);
+  if (d < today) { y += 1; d = new Date(`${y}-${md}T00:00:00`); }
+  return todayStr(d);
 }
 /* 生日 -> 下一个公历完整日期 */
 function nextBDay(mmdd) {

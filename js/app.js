@@ -11,9 +11,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   async function onUnlocked() {
     if (Sync.enabled() && Sync.dataKey()) {
       await Sync.init();
-      await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_photos', 'cc_capsules', 'cc_moods', 'cc_notes']);
+      await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_photos', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv']);
       // 首屏把本地已有数据也推上去（首次启用云同步 / 换设备时很有用）
-      ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes'].forEach(k => {
+      ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv'].forEach(k => {
         const v = Store.get(k);
         const hasData = v && (Array.isArray(v) ? v.length : Object.keys(v).length);
         if (hasData) Sync.push(k, v);
@@ -421,9 +421,60 @@ function renderAnniv() {
         ${passed ? `已经过啦 <b>✓</b>` : `还有 <b>${remain}</b> 天`}
       </div>
       <div class="ai-note">${esc(a.note || '')}</div>
+      ${a.kind === 'custom' ? `
+      <div class="ai-since">始于 ${fmtDate(a.orig)} · 每年都过 ♡</div>
+      <div class="ai-ops">
+        <button class="tl-op" onclick="editCustomAnniv('${escAttr(a.cid)}')">编辑</button>
+        <button class="tl-op" onclick="delRecord('cc_anniv','${escAttr(a.cid)}')">删除</button>
+      </div>` : ''}
     </div>`;
   }).join('');
 }
+
+/* 自定义纪念日（v1.3.1） */
+function openCustomAnnivModal(id = null) {
+  const list = Store.get('cc_anniv', []);
+  const c = id ? list.find(x => x.id === id) : null;
+  const emojis = ['💞', '🎢', '✈️', '🍜', '🎂', '🌸', '🎬', '🏝️'];
+  modalState.annivEmoji = c ? (c.emoji || '💞') : '💞';
+  openModal(c ? '编辑纪念日' : '添加我们的纪念日 ✨', `
+    <div class="f-field"><label class="f-label">纪念日名字</label>
+      <input class="f-input" id="f_title" maxlength="20" placeholder="比如：第一次见面" value="${c ? escAttr(c.name) : ''}"></div>
+    <div class="f-field"><label class="f-label">那天的日期</label>
+      <input class="f-input" id="f_date" type="date" value="${c ? c.date : ''}" max="${todayStr()}"></div>
+    <div class="f-field"><label class="f-label">配个表情</label>
+      <div class="f-emoji-row" id="f_an_emojis">
+        ${emojis.map(e => `<button class="f-emoji ${modalState.annivEmoji === e ? 'on' : ''}" data-e="${e}">${e}</button>`).join('')}
+      </div></div>
+    <div class="f-field"><label class="f-label">一句话（可以不填）</label>
+      <input class="f-input" id="f_note" maxlength="30" placeholder="比如：那天下着小雨" value="${c ? escAttr(c.note || '') : ''}"></div>
+  `, () => {
+    const name = document.getElementById('f_title').value.trim();
+    const date = document.getElementById('f_date').value;
+    if (!name) { toast('给它起个名字吧 ˙ᗜ˙'); return false; }
+    if (!date) { toast('选一个日期呀'); return false; }
+    const rec = {
+      id: c ? c.id : uid(),
+      name, date,
+      emoji: modalState.annivEmoji || '💞',
+      note: document.getElementById('f_note').value.trim(),
+    };
+    const arr = Store.get('cc_anniv', []);
+    const i = arr.findIndex(x => x.id === rec.id);
+    if (i >= 0) arr[i] = rec; else arr.push(rec);
+    if (!safeStoreSet('cc_anniv', arr)) return false;
+    Sync.push('cc_anniv', arr);
+    renderAnniv();
+    toast(c ? '改好啦 ♡' : '纪念日记下啦 ♡');
+    return true;
+  });
+  document.querySelectorAll('#f_an_emojis .f-emoji').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#f_an_emojis .f-emoji').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    modalState.annivEmoji = b.dataset.e;
+  });
+}
+function editCustomAnniv(id) { openCustomAnnivModal(id); }
 
 /* ---------- 心愿清单 ---------- */
 let wishFilter = 'all';
@@ -663,7 +714,7 @@ function delRecord(key, id) {
 }
 
 /* ---------- 弹窗骨架 ---------- */
-const modalState = { emoji: null, img: null, mood: null, noteFrom: null, noteTo: null };
+const modalState = { emoji: null, img: null, mood: null, noteFrom: null, noteTo: null, annivEmoji: null };
 
 function openModal(title, bodyHTML, onOk) {
   document.getElementById('modalTitle').textContent = title;
@@ -775,6 +826,7 @@ document.getElementById('addDailyBtn').onclick = () => openDailyModal();
 document.getElementById('addWishBtn').onclick = () => openWishModal();
 document.getElementById('addCapBtn').onclick = () => openCapsuleModal();
 document.getElementById('addNoteBtn').onclick = () => openNoteModal();
+document.getElementById('addAnnivBtn').onclick = () => openCustomAnnivModal();
 document.getElementById('blindBtn').onclick = () => showRandomMemory();
 
 /* 添加到手机主屏幕 引导（PWA） */
@@ -798,7 +850,7 @@ document.getElementById('lightbox').addEventListener('click', e => {
 });
 
 /* ---------- 数据备份 / 恢复（v1.0.3） ---------- */
-const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_start_date'];
+const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_start_date'];
 
 function exportBackup() {
   const data = {
