@@ -15,6 +15,29 @@
   --bounce:cubic-bezier(.34,1.56,.64,1);
 }
 
+/* ---- v1.5.7：四套皮肤（只在浅色模式下生效；和夜间模式互不干扰） ---- */
+html[data-theme="light"][data-skin="sakura"]{
+  --cream-bg:#FFF4F8; --card-cream:#FFE9F1;
+  --primary:#FF7BA9; --primary-deep:#EE4E88;
+  --pink:#FFC2DA; --pink-deep:#FF92B8;
+  --butter:#FFE3F0; --mint:#F7D6E6;
+  --ink:#5D3A48; --ink-soft:#8D6274; --line:#FFD3E4;
+}
+html[data-theme="light"][data-skin="forest"]{
+  --cream-bg:#F4FAF2; --card-cream:#EAF5E6;
+  --primary:#5BA86F; --primary-deep:#3F8F58;
+  --pink:#BFE3B6; --pink-deep:#8AC97F;
+  --butter:#F0EFC8; --mint:#CDE9C8;
+  --ink:#33503A; --ink-soft:#5C7A63; --line:#CDE6C2;
+}
+html[data-theme="light"][data-skin="ocean"]{
+  --cream-bg:#F2F8FD; --card-cream:#E4F1FA;
+  --primary:#4E9FD1; --primary-deep:#2F80B6;
+  --pink:#B9DDF2; --pink-deep:#7DBDE3;
+  --butter:#F5EFC9; --mint:#CBE7F5;
+  --ink:#2F4658; --ink-soft:#5D7A8C; --line:#C6E1F2;
+}
+
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 /* v1.0.5 修复：.modal-mask / .lightbox 写了 display:flex，会盖过 HTML 的 hidden 属性
    → 一进站就看到空的「添加」弹窗。这条规则保证 hidden 永远生效 */
@@ -625,6 +648,20 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .ms-item:nth-child(4) b{color:#E0A800}
 .ms-item:nth-child(5) b{color:#9C87D6}
 .ms-item span{font-size:12px;color:var(--ink-soft)}
+
+/* ------------------------------------------------------------
+   皮肤选择卡（v1.5.7）
+   ------------------------------------------------------------ */
+.skin-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.skin-card{display:flex;flex-direction:column;align-items:flex-start;gap:2px;
+  padding:14px 16px;border:2px solid var(--ink);border-radius:16px;background:var(--card-cream);
+  text-align:left;box-shadow:var(--shadow-sm);transition:transform .2s var(--bounce)}
+.skin-card:hover{transform:translateY(-2px)}
+.skin-card.on{border-color:var(--primary-deep);box-shadow:0 0 0 3px rgba(255,138,101,.25)}
+.skin-dot{width:26px;height:26px;border-radius:50%;border:2px solid var(--ink);margin-bottom:6px}
+.skin-name{font-size:15px}
+.skin-sub{font-size:12px;color:var(--ink-soft)}
+.skin-tip{margin-top:14px;font-size:12.5px;color:var(--ink-soft);line-height:1.7}
 
 /* ============================================================
    我们的数据（v1.5.6）

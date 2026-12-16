@@ -1682,6 +1682,40 @@ function renderCapBanner() {
   el.innerHTML = `⏳ 有 <b>${due.length}</b> 封时光胶囊可以拆了 —— 去看看里面写了什么 →`;
 }
 
+/* ---------- 主题皮肤（v1.5.7） ---------- */
+const SKINS = [
+  { id: 'cream',  name: '奶油',  sub: '默认 · 暖暖的奶油色', c1: '#FFF9F0', c2: '#FF8A65' },
+  { id: 'sakura', name: '樱花',  sub: '粉粉的春天',         c1: '#FFF4F8', c2: '#FF7BA9' },
+  { id: 'forest', name: '森林',  sub: '清清淡淡的绿',       c1: '#F4FAF2', c2: '#5BA86F' },
+  { id: 'ocean',  name: '海洋',  sub: '安静的海边',         c1: '#F2F8FD', c2: '#4E9FD1' },
+];
+
+function applySkin(id) {
+  const ok = SKINS.some(s => s.id === id) ? id : 'cream';
+  document.documentElement.setAttribute('data-skin', ok);
+  try { localStorage.setItem('cc_skin', ok); } catch (e) {}
+}
+
+function openSkinPicker() {
+  const cur = document.documentElement.getAttribute('data-skin') || 'cream';
+  openModal('🎨 换一套皮肤', `
+    <div class="skin-grid">
+      ${SKINS.map(s => `
+        <button class="skin-card ${cur === s.id ? 'on' : ''}" data-skin="${s.id}">
+          <span class="skin-dot" style="background:${s.c2}"></span>
+          <span class="skin-name">${s.name}</span>
+          <span class="skin-sub">${s.sub}</span>
+        </button>`).join('')}
+    </div>
+    <p class="skin-tip">皮肤只管浅色模式的配色；夜间模式还是 🌙 那个开关。</p>
+  `, () => true);
+  document.querySelectorAll('.skin-card').forEach(b => b.onclick = () => {
+    applySkin(b.dataset.skin);
+    document.querySelectorAll('.skin-card').forEach(x => x.classList.toggle('on', x === b));
+    toast(`换成「${(SKINS.find(s => s.id === b.dataset.skin) || {}).name}」啦 ♡`);
+  });
+}
+
 /* ---------- 我们的数据（v1.5.6） ---------- */
 function renderStats() {
   const daily = Store.get('cc_daily', []) || [];
@@ -2043,4 +2077,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const ov = document.getElementById('searchOv');
   if (ov) ov.addEventListener('click', e => { if (e.target === ov) closeSearch(); });
   runSearch('');
+  // v1.5.7：皮肤
+  try { applySkin(localStorage.getItem('cc_skin') || 'cream'); } catch (e) {}
+  const sk = document.getElementById('skinBtn');
+  if (sk) sk.onclick = () => openSkinPicker();
 });
