@@ -87,6 +87,8 @@ function startHeroTimer() {
 /* ---------- 首页 ---------- */
 function renderHome() {
   startHeroTimer();
+  renderHomeStats();
+  renderBlind();
   // 在一起的日子（可点 ✎ 修改）
   const sb = document.getElementById('sinceLine');
   if (sb) {
@@ -143,6 +145,48 @@ function editStartDate() {
     toast('改好啦 ♡');
     return true;
   });
+}
+
+/* ---------- 首页：我们的小账本 + 回忆盲盒（v1.2.2） ---------- */
+function renderHomeStats() {
+  const daily = Store.get('cc_daily', []);
+  const wishes = Store.get('cc_wishes', []);
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  set('msDaily', daily.length);
+  set('msPhotos', daily.filter(r => r.img).length);
+  set('msWish', `${wishes.filter(w => w.done).length}/${wishes.length}`);
+  set('msCapsule', Store.get('cc_capsules', []).length);
+  set('msNote', Store.get('cc_notes', []).length);
+}
+
+function renderBlind() {
+  const body = document.getElementById('blindBody');
+  if (!body) return;
+  const list = Store.get('cc_daily', []);
+  if (!list.length) {
+    body.innerHTML = `<div class="blind-emoji">🎁</div>
+      <div><div class="blind-title-txt">盲盒还是空的</div>
+      <div class="blind-date">先去「日常」写一条，这里就会随机翻出我们的回忆啦</div></div>`;
+    return;
+  }
+  showRandomMemory();
+}
+
+function showRandomMemory() {
+  const body = document.getElementById('blindBody');
+  if (!body) return;
+  const list = Store.get('cc_daily', []);
+  if (!list.length) { renderBlind(); return; }
+  const r = list[Math.floor(Math.random() * list.length)];
+  const full = r.text || '';
+  const txt = full.slice(0, 70);
+  body.innerHTML = `
+    <div class="blind-emoji">${r.emoji || '✨'}</div>
+    <div>
+      <div class="blind-title-txt">${esc(r.title)}</div>
+      <div class="blind-date">${fmtDate(r.date)} · 相恋第 ${Math.max(1, loveDays(r.date))} 天${r.author ? ' · ' + esc(r.author) : ''}</div>
+      ${txt ? `<div class="blind-text">${esc(txt)}${full.length > 70 ? '…' : ''}</div>` : ''}
+    </div>`;
 }
 
 /* ---------- 日常记录 ---------- */
@@ -731,6 +775,7 @@ document.getElementById('addDailyBtn').onclick = () => openDailyModal();
 document.getElementById('addWishBtn').onclick = () => openWishModal();
 document.getElementById('addCapBtn').onclick = () => openCapsuleModal();
 document.getElementById('addNoteBtn').onclick = () => openNoteModal();
+document.getElementById('blindBtn').onclick = () => showRandomMemory();
 document.getElementById('dailySearch').oninput = e => { dailyKeyword = e.target.value.trim(); renderDaily(); };
 document.getElementById('moodPrev').onclick = () => shiftMoodMonth(-1);
 document.getElementById('moodNext').onclick = () => shiftMoodMonth(1);

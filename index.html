@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="css/style.css?v=1.2.1">
+<link rel="stylesheet" href="css/style.css?v=1.2.2">
 </head>
 <body>
 
@@ -100,6 +100,24 @@
         <a href="#memories" class="quick-item qi-orange">
           <div class="qi-icon">📸</div><div class="qi-t">回忆库</div><div class="qi-s">翻翻老照片</div>
         </a>
+      </div>
+
+      <!-- 回忆盲盒 -->
+      <div class="blind card" id="blindCard">
+        <div class="blind-head">
+          <span class="blind-title">🎞 回忆盲盒</span>
+          <button class="blind-btn" id="blindBtn">再翻一条 🎲</button>
+        </div>
+        <div class="blind-body" id="blindBody">—</div>
+      </div>
+
+      <!-- 我们的小账本 -->
+      <div class="ms-row" id="homeStats">
+        <div class="ms-item"><b id="msDaily">0</b><span>条日常</span></div>
+        <div class="ms-item"><b id="msPhotos">0</b><span>张照片</span></div>
+        <div class="ms-item"><b id="msWish">0/0</b><span>心愿完成</span></div>
+        <div class="ms-item"><b id="msCapsule">0</b><span>封胶囊</span></div>
+        <div class="ms-item"><b id="msNote">0</b><span>句悄悄话</span></div>
       </div>
 
       <!-- 语录卡 -->
@@ -245,7 +263,7 @@
       <button class="footer-link" id="btnImport" title="用备份文件恢复记录">恢复备份</button>
       <input type="file" id="importFile" accept=".json,application/json" hidden>
     </p>
-    <p class="footer-ver">v1.2.1 · ccandxtyhome.info · 🔒 云端数据已上锁</p>
+    <p class="footer-ver">v1.2.2 · ccandxtyhome.info · 🔒 云端数据已上锁</p>
   </footer>
 </div>
 
@@ -275,10 +293,10 @@
 <!-- 小吐司提示 -->
 <div class="toast" id="toast" hidden></div>
 
-<script src="js/data.js?v=1.2.1"></script>
-<script src="js/config.js?v=1.2.1"></script>
-<script src="js/sync.js?v=1.2.1"></script>
-<script src="js/lock.js?v=1.2.1"></script>
-<script src="js/app.js?v=1.2.1"></script>
+<script src="js/data.js?v=1.2.2"></script>
+<script src="js/config.js?v=1.2.2"></script>
+<script src="js/sync.js?v=1.2.2"></script>
+<script src="js/lock.js?v=1.2.2"></script>
+<script src="js/app.js?v=1.2.2"></script>
 </body>
 </html>
