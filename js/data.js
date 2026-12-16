@@ -7,7 +7,7 @@ const CC = {
   START_DATE: '2026-08-19',              // 在一起的日子
   BOY:  { name: 'CC',     birthday: '03-24', avatar: 'img/avatar-cc.svg'  },
   GIRL: { name: '小汤圆', birthday: '11-08', avatar: 'img/avatar-xty.svg' },
-  DEFAULT_PWD: '1314',                    // 默认暗号（SHA-256 后比对）
+  // 暗号不写在代码里（v1.2.0）：由云端 RLS 校验，只有你们俩知道
 };
 
 /* 语录池：首页每次随机换一条 */

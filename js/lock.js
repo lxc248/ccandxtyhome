@@ -1,138 +1,83 @@
 /* ============================================================
-   lock.js · 密码门
-   · https: SHA-256 加盐哈希；http: 自动降级 FNV-1a（同一个暗号两种环境都能过）
-   · 首次进站自动写入默认暗号 1314（v1.0.4 修复：以前默认暗号从没被写进去，
-     所以"1314"永远对不上 —— 这就是"暗号不对"的原因）
-   · 长按锁页两颗心 1.2s → 改密（先验旧暗号）
+   lock.js · 暗号门（云端校验 · v1.2.0）
+   · 暗号：****（只有你们俩知道；不写在代码里）
+   · 验证方式：直接问 Supabase —— 请求头 x-cc-key = 暗号
+     数据库 RLS 只放行「带对暗号」的请求 → 对=能查到 __check 行，错=返回空
+   · 通过后暗号存本机 localStorage.cc_data_key（下次本机直接比对，不用联网）
+   · 连续输错 5 次 → 锁 10 分钟
+   · 没有「忘记暗号 / 重置」入口（谁都不能把暗号改回默认）
    ============================================================ */
 
 const Lock = (() => {
   const els = {};
-  const SALT = 'cc-love-salt::';
 
-  /* ---- 两种哈希 ---- */
-  async function sha256(text) {
-    if (!window.crypto || !crypto.subtle) return null;   // http / file:// 下不可用
-    try {
-      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(SALT + text));
-      return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
-    } catch { return null; }
-  }
-  function fnv1a(text) {
-    let h = 0x811c9dc5;
-    const s = SALT + text;
-    for (let i = 0; i < s.length; i++) {
-      h ^= s.charCodeAt(i);
-      h = (h * 0x01000193) >>> 0;
-    }
-    return 'fnv:' + h.toString(16);
-  }
-  /* 写入用：优先 SHA-256，不行就 FNV */
-  async function tryHash(text) {
-    const s = await sha256(text);
-    return s || fnv1a(text);
-  }
-  /* 校验用：把两种哈希都算出来，只要有一个对上就算过 */
-  async function candidates(text) {
-    const out = [fnv1a(text)];
-    const s = await sha256(text);
-    if (s) out.push(s);
-    return out;
-  }
+  /* ---- 失败限流：5 次错 → 锁 10 分钟 ---- */
+  const FAIL_KEY = 'cc_lock_fails';
+  const LOCK_MS = 10 * 60 * 1000;
+  const MAX_FAIL = 5;
 
-  function savedHash() { return Store.get('cc_pwd_hash'); }
-  async function setPwd(plain) { Store.set('cc_pwd_hash', await tryHash(plain)); }
-
-  async function verify(val) {
-    const saved = savedHash();
-    if (!saved) return false;
-    const hs = await candidates(val);
-    return hs.includes(saved);
+  function fails() { return Store.get(FAIL_KEY, { n: 0, until: 0 }) || { n: 0, until: 0 }; }
+  function lockLeftMin() {
+    const f = fails();
+    return (f.until && Date.now() < f.until) ? Math.ceil((f.until - Date.now()) / 60000) : 0;
   }
+  function addFail() {
+    const f = fails();
+    const n = (f.n || 0) + 1;
+    if (n >= MAX_FAIL) Store.set(FAIL_KEY, { n: 0, until: Date.now() + LOCK_MS });
+    else Store.set(FAIL_KEY, { n, until: 0 });
+  }
+  function clearFail() { Store.set(FAIL_KEY, { n: 0, until: 0 }); }
 
-  /* ---- 初始化 ---- */
-  async function init(onUnlock) {
+  function init(onUnlock) {
     els.screen = document.getElementById('lock-screen');
     els.card   = document.getElementById('lockCard');
     els.input  = document.getElementById('lock-input');
     els.btn    = document.getElementById('lock-btn');
     els.hint   = document.getElementById('lock-hint');
 
-    // ★ 关键：还没设过暗号 → 先把默认暗号 1314 的哈希写进去（以前漏了这步）
-    if (!savedHash()) await setPwd(CC.DEFAULT_PWD);
+    // 本会话已解锁 且 本机存着暗号 → 直接进
+    if (sessionStorage.getItem('cc_unlocked') === '1' && Store.get('cc_data_key')) {
+      open(onUnlock);
+      return;
+    }
+    sessionStorage.removeItem('cc_unlocked');
 
-    // 已在本会话解锁过 -> 直接进
-    if (sessionStorage.getItem('cc_unlocked') === '1') { open(onUnlock); return; }
-
-    // 回车提交
     els.input.addEventListener('keydown', e => { if (e.key === 'Enter') tryUnlock(onUnlock); });
     els.btn.addEventListener('click', () => tryUnlock(onUnlock));
-
-    // 忘记暗号 → 一键重置回 1314
-    const resetBtn = document.getElementById('lockResetBtn');
-    if (resetBtn) resetBtn.onclick = async () => {
-      if (!confirm('确定把暗号重置成默认的 1314 吗？')) return;
-      await setPwd(CC.DEFAULT_PWD);
-      els.input.value = '';
-      els.hint.textContent = '已重置 ✓ 暗号是 1314，开门吧';
-      els.input.focus();
-      if (typeof toast === 'function') toast('暗号已重置为 1314');
-    };
-
-    // 长按爱心 -> 改密模式
-    let pressTimer;
-    const heart = els.card.querySelector('.lock-hsvg');
-    heart.addEventListener('pointerdown', () => {
-      pressTimer = setTimeout(() => changePwdMode(), 1200);
-    });
-    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev =>
-      heart.addEventListener(ev, () => clearTimeout(pressTimer)));
-
-    els.input.focus();
-  }
-
-  let mode = 'verify'; // verify | change-verify | change
-
-  function changePwdMode() {
-    mode = 'change-verify';   // 先验旧暗号，再允许改
-    els.input.value = '';
-    els.input.placeholder = '输入当前暗号';
-    els.hint.textContent = '改密模式：请先输入当前暗号';
-    els.btn.textContent = '验证当前暗号 ✓';
     els.input.focus();
   }
 
   async function tryUnlock(onUnlock) {
     const val = els.input.value.trim();
     if (!val) { shake(); return; }
-    const ok = await verify(val);
 
-    if (mode === 'change-verify') {
-      if (!ok) { shake('当前暗号不对哦，改不了密码 ˃̣̣̥᷄⌓˂̣̣̥᷅'); els.input.select(); return; }
-      mode = 'change';
-      els.input.value = '';
-      els.input.placeholder = '输入新暗号，然后按按钮';
-      els.hint.textContent = '当前暗号正确 ✓ 现在输入新暗号（两人都要记住哦）';
-      els.btn.textContent = '设置新暗号 ✎';
-      els.input.focus();
-      return;
-    }
+    const left = lockLeftMin();
+    if (left) { shake(`试错太多次啦，${left} 分钟后再试 ⏳`); return; }
 
-    if (mode === 'change') {
-      if (val.length < 3) { shake('新暗号太短啦，至少 3 位'); return; }
-      await setPwd(val);
-      sessionStorage.setItem('cc_unlocked', '1');
-      toast('新暗号设置成功 ♡');
-      open(onUnlock);
+    const saved = Store.get('cc_data_key');
+    let ok;
+
+    if (saved && val === saved) {
+      ok = true;                                    // 本机已存过这个暗号 → 直接过
+    } else if (!Sync.enabled()) {
+      shake('云端没配置，暂时进不去');
       return;
+    } else {
+      ok = await Sync.checkKey(val);                // 直接问云端：暗号对不对
+      if (ok === null) { shake('连不上云端，检查一下网络再试'); return; }
     }
 
     if (ok) {
+      Store.set('cc_data_key', val);
       sessionStorage.setItem('cc_unlocked', '1');
+      clearFail();
       toast('欢迎回家 ♡');
       open(onUnlock);
     } else {
-      shake('暗号不对哦，再想想 ˃̣̣̥᷄⌓˂̣̣̥᷅');
+      addFail();
+      const l = lockLeftMin();
+      shake(l ? `暗号不对…试错太多，${l} 分钟后再试` : '暗号不对哦，再想想 ˃̣̣̥᷄⌓˂̣̣̥᷅');
       els.input.select();
     }
   }
@@ -151,5 +96,5 @@ const Lock = (() => {
     onUnlock && onUnlock();
   }
 
-  return { init, setPwd };
+  return { init };
 })();

@@ -2,23 +2,23 @@
    app.js · 主程序：路由 / 渲染 / 弹窗 / 灯箱
    ============================================================ */
 
-/* ---------- 首次进入 ---------- */
+/* ---------- 首次进入（v1.2.0：先过暗号门，再同步云端） ---------- */
 document.addEventListener('DOMContentLoaded', async () => {
   seedData();
-  await Sync.init();
-  await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_photos', 'cc_capsules', 'cc_moods', 'cc_notes']);
-  // 首屏把本地已有数据也推上去（首次启用云同步 / 换设备时很有用）
-  if (Sync.enabled()) {
-    ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes'].forEach(k => {
-      const v = Store.get(k);
-      const hasData = v && (Array.isArray(v) ? v.length : Object.keys(v).length);
-      if (hasData) Sync.push(k, v);
-    });
-  }
-  await Lock.init(boot);
+  await Lock.init(onUnlocked);
 
-  function boot() {
-    if (!Store.get('cc_pwd_hash')) Lock.setPwd(CC.DEFAULT_PWD);
+  /* 解锁之后：先拉云端（请求自动带暗号头），再渲染 */
+  async function onUnlocked() {
+    if (Sync.enabled() && Sync.dataKey()) {
+      await Sync.init();
+      await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_photos', 'cc_capsules', 'cc_moods', 'cc_notes']);
+      // 首屏把本地已有数据也推上去（首次启用云同步 / 换设备时很有用）
+      ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes'].forEach(k => {
+        const v = Store.get(k);
+        const hasData = v && (Array.isArray(v) ? v.length : Object.keys(v).length);
+        if (hasData) Sync.push(k, v);
+      });
+    }
     route();
     window.addEventListener('hashchange', route);
   }

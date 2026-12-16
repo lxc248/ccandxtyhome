@@ -1,10 +1,10 @@
 /* ============================================================
-   sync.js · Supabase 在线同步（可选）
-   · 在 data/config.js 里填 SUPABASE_URL / ANON_KEY 即开启云端同步
-   · 不填 = 纯本地，页面照常工作
-   · 逻辑：本地写 -> 立即推远端（upsert 全量）；载入时拉远端覆盖本地
-   · 表结构（自动确保，首次 push 时由用户在 Supabase 建表，见 README）：
-       cc_data (key text primary key, value jsonb, updated_at timestamptz)
+   sync.js · Supabase 在线同步（v1.2.0）
+   · 在 js/config.js 里填 SUPABASE_URL / SUPABASE_ANON_KEY 即开启云端同步
+   · 安全：每个请求都带 x-cc-key 请求头（= 你们的暗号）
+     数据库 RLS 只放行「带对暗号」的请求 → 没有暗号，谁读都是空
+   · 逻辑：本地写 → 立即推远端（upsert 全量）；载入时拉远端覆盖本地
+   · 表结构：cc_data (key text primary key, value jsonb, updated_at timestamptz)
    ============================================================ */
 
 const Sync = (() => {
@@ -13,6 +13,8 @@ const Sync = (() => {
   function enabled() {
     return typeof CONFIG !== 'undefined' && CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY;
   }
+  /* 本机记住的暗号（解锁成功后写入） */
+  function dataKey() { return Store.get('cc_data_key') || ''; }
 
   /* 按需动态加载 Supabase SDK（未配置时不加载，CDN 失败也不阻塞本地功能） */
   function loadSDK() {
@@ -30,7 +32,10 @@ const Sync = (() => {
     ready = loadSDK().then(ok => {
       if (!ok) { console.warn('[sync] SDK 加载失败，退回本地模式'); return false; }
       try {
-        db = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+        db = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, {
+          auth: { persistSession: false, autoRefreshToken: false },
+          global: { headers: { 'x-cc-key': dataKey() } },   // ★ 暗号：每个请求都带
+        });
         return true;
       } catch (e) {
         console.warn('[sync] 初始化失败，退回本地模式', e);
@@ -38,6 +43,25 @@ const Sync = (() => {
       }
     });
     return ready;
+  }
+
+  /* 用暗号直连云端验证：true = 暗号对 / false = 不对 / null = 网络问题 */
+  async function checkKey(key) {
+    if (!enabled()) return null;
+    try {
+      const url = CONFIG.SUPABASE_URL.replace(/\/+$/, '') +
+        '/rest/v1/cc_data?select=key&key=eq.__check&limit=1';
+      const r = await fetch(url, {
+        headers: {
+          apikey: CONFIG.SUPABASE_ANON_KEY,
+          Authorization: 'Bearer ' + CONFIG.SUPABASE_ANON_KEY,
+          'x-cc-key': key,
+        },
+      });
+      if (!r.ok) return null;
+      const rows = await r.json();
+      return Array.isArray(rows) && rows.length > 0;
+    } catch (e) { return null; }
   }
 
   /* 推送：把一个 key 的数据 upsert 到 cc_data */
@@ -68,5 +92,5 @@ const Sync = (() => {
     } catch (e) { console.warn('[sync] pull 失败（使用本地数据）', e); }
   }
 
-  return { init, push, pullAll, enabled };
+  return { init, push, pullAll, enabled, checkKey, dataKey };
 })();
