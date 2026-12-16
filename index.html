@@ -23,9 +23,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="css/style.css?v=1.5.8">
+<link rel="stylesheet" href="css/style.css?v=1.5.9">
 </head>
 <body>
+
+<a class="skip-link" href="#mainContent">跳到主要内容</a>
 
 <!-- ======================= 开屏动画（v1.5.1） ======================= -->
 <div class="splash" id="splash" hidden>
@@ -85,7 +87,7 @@
     </button>
   </header>
 
-  <main class="main">
+  <main class="main" id="mainContent" tabindex="-1">
 
     <!-- ============ 首页 ============ -->
     <section id="page-home" class="page active">
@@ -250,7 +252,7 @@
         <svg viewBox="0 0 120 96" class="empty-svg"><path d="M18 40h84v44a8 8 0 0 1-8 8H26a8 8 0 0 1-8-8z" fill="#FFF3E0" stroke="#5D4037" stroke-width="3" stroke-linejoin="round"/><path d="M14 40l8-18h76l8 18" fill="#FFE082" stroke="#5D4037" stroke-width="3" stroke-linejoin="round"/><path d="M50 58c0-6 8-8 10-2 2-6 10-4 10 2 0 6-7 9-10 12-3-3-10-6-10-12z" fill="#FFB5C2" stroke="#5D4037" stroke-width="2.5" stroke-linejoin="round"/></svg>
         <p>还没有记录哦，快去写下第一条吧 ˙ᗜ˙</p>
       </div>
-      <button class="fab" id="addDailyBtn" title="添加记录">＋</button>
+      <button class="fab" id="addDailyBtn" title="添加记录" aria-label="添加一条日常记录">＋</button>
     </section>
 
     <!-- ============ 纪念日 ============ -->
@@ -267,7 +269,7 @@
         <div class="ab-note">到时候要一起做一件超有仪式感的事哦 ♡</div>
       </div>
       <div class="anniv-grid" id="annivList"><!-- JS 渲染 --></div>
-      <button class="fab" id="addAnnivBtn" title="添加我们的纪念日">＋</button>
+      <button class="fab" id="addAnnivBtn" title="添加我们的纪念日" aria-label="添加一个纪念日">＋</button>
     </section>
 
     <!-- ============ 心愿清单 ============ -->
@@ -287,7 +289,7 @@
         <button class="chip" data-f="done">已完成</button>
       </div>
       <div class="wish-list" id="wishList"></div>
-      <button class="fab" id="addWishBtn" title="添加心愿">＋</button>
+      <button class="fab" id="addWishBtn" title="添加心愿" aria-label="添加一个心愿">＋</button>
     </section>
 
     <!-- ============ 回忆相册 ============ -->
@@ -304,6 +306,7 @@
       <div class="empty" id="memEmpty" hidden>
         <svg viewBox="0 0 120 96" class="empty-svg"><rect x="16" y="24" width="88" height="64" rx="10" fill="#FFF3E0" stroke="#5D4037" stroke-width="3"/><circle cx="60" cy="56" r="16" fill="#FFE082" stroke="#5D4037" stroke-width="3"/><path d="M16 40l30-22 20 16 20-16 18 22" fill="#fff" stroke="#5D4037" stroke-width="3" stroke-linejoin="round"/></svg>
         <p>相册还是空的，快去日常记录里添加带照片的记录吧 ✨</p>
+        <a class="empty-cta" href="#daily">去写一条日常 →</a>
       </div>
     </section>
     <!-- ============ 时光胶囊 ============ -->
@@ -317,7 +320,7 @@
         <svg viewBox="0 0 120 96" class="empty-svg"><rect x="30" y="34" width="60" height="46" rx="8" fill="#FFF3E0" stroke="#5D4037" stroke-width="3"/><path d="M30 42l30 20 30-20" fill="none" stroke="#5D4037" stroke-width="3" stroke-linejoin="round"/><path d="M52 34c0-8 8-10 8-4 0-6 8-4 8 4" fill="none" stroke="#FF8FAB" stroke-width="3" stroke-linecap="round"/></svg>
         <p>还没有时光胶囊 —— 写给未来的我们一封吧 ✉️</p>
       </div>
-      <button class="fab" id="addCapBtn" title="写一封给未来">＋</button>
+      <button class="fab" id="addCapBtn" title="写一封给未来" aria-label="写一封时光胶囊">＋</button>
     </section>
 
     <!-- ============ 悄悄话 ============ -->
@@ -339,7 +342,7 @@
         </div>
         <div class="voice-list" id="voiceList"></div>
       </div>
-      <button class="fab" id="addNoteBtn" title="写一句悄悄话">＋</button>
+      <button class="fab" id="addNoteBtn" title="写一句悄悄话" aria-label="写一句悄悄话">＋</button>
     </section>
 
     <!-- ============ 默契小考 ============ -->
@@ -400,7 +403,7 @@
         <svg viewBox="0 0 120 96" class="empty-svg"><rect x="20" y="28" width="80" height="52" rx="6" fill="#FFF3E0" stroke="#5D4037" stroke-width="3"/><path d="M20 34l40 26 40-26" fill="none" stroke="#5D4037" stroke-width="3" stroke-linejoin="round"/><path d="M52 74c0-5 6-6 8-1 2-5 8-4 8 1 0 5-6 8-8 10-2-2-8-5-8-10z" fill="#FFB5C2" stroke="#5D4037" stroke-width="2.2" stroke-linejoin="round"/></svg>
         <p>还没有情书 —— 写第一封吧 💌</p>
       </div>
-      <button class="fab" id="addLetterBtn" title="写一封情书">＋</button>
+      <button class="fab" id="addLetterBtn" title="写一封情书" aria-label="写一封情书">＋</button>
     </section>
 
     <!-- ============ 我们的数据（v1.5.6） ============ -->
@@ -447,13 +450,13 @@
       <span class="footer-dot">·</span>
       <button class="footer-link" id="btnStats" title="我们的数据看板">📈 数据</button>
     </p>
-    <p class="footer-ver">v1.5.8 · ccandxtyhome.info · <button id="secBadge" class="sec-badge">🔒 云端自检中…</button></p>
+    <p class="footer-ver">v1.5.9 · ccandxtyhome.info · <button id="secBadge" class="sec-badge">🔒 云端自检中…</button></p>
   </footer>
 </div>
 
 <!-- 添加/编辑 弹窗（日常 & 心愿共用骨架，内容 JS 填充） -->
 <div class="modal-mask" id="modalMask" hidden>
-  <div class="modal" id="modal" role="dialog" aria-modal="true">
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-head">
       <span class="modal-title" id="modalTitle">添加</span>
       <button class="modal-close" id="modalClose" aria-label="关闭">✕</button>
@@ -502,13 +505,13 @@
 </div>
 
 <!-- 小吐司提示 -->
-<div class="toast" id="toast" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="js/data.js?v=1.5.8"></script>
-<script src="js/config.js?v=1.5.8"></script>
-<script src="js/sync.js?v=1.5.8"></script>
-<script src="js/lock.js?v=1.5.8"></script>
-<script src="js/festival.js?v=1.5.8"></script>
-<script src="js/app.js?v=1.5.8"></script>
+<script src="js/data.js?v=1.5.9"></script>
+<script src="js/config.js?v=1.5.9"></script>
+<script src="js/sync.js?v=1.5.9"></script>
+<script src="js/lock.js?v=1.5.9"></script>
+<script src="js/festival.js?v=1.5.9"></script>
+<script src="js/app.js?v=1.5.9"></script>
 </body>
 </html>

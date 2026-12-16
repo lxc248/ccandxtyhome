@@ -1211,17 +1211,38 @@ function delRecord(key, id) {
 /* ---------- 弹窗骨架 ---------- */
 const modalState = { emoji: null, img: null, vidFile: null, mood: null, noteFrom: null, noteTo: null, annivEmoji: null, quizWho: 'cc', festWho: '我们', voiceWho: '我们', letterTo: null, letterFrom: null };
 
+let modalPrevFocus = null;
+
 function openModal(title, bodyHTML, onOk) {
   document.getElementById('modalTitle').textContent = title;
   document.getElementById('modalBody').innerHTML = bodyHTML;
   document.getElementById('modalMask').hidden = false;
+  modalPrevFocus = document.activeElement;          // v1.5.9：记住焦点，关掉后还回去
   document.getElementById('modalOk').onclick = async () => {
     const done = await onOk();
     if (done) closeModal();
   };
   setTimeout(() => document.getElementById('modalBody').querySelector('input,textarea')?.focus(), 60);
 }
-function closeModal() { document.getElementById('modalMask').hidden = true; }
+
+function closeModal() {
+  document.getElementById('modalMask').hidden = true;
+  if (modalPrevFocus && typeof modalPrevFocus.focus === 'function') {
+    try { modalPrevFocus.focus(); } catch (e) {}
+  }
+  modalPrevFocus = null;
+}
+
+/* v1.5.9：Tab 焦点锁在弹窗里（键盘不会跑到背后的页面） */
+function trapModalFocus(e) {
+  const mask = document.getElementById('modalMask');
+  if (!mask || mask.hidden || e.key !== 'Tab') return;
+  const f = mask.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+  if (!f.length) return;
+  const first = f[0], last = f[f.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+}
 
 /* emoji 选择 */
 function bindEmojiPicker() {
@@ -2093,6 +2114,8 @@ document.addEventListener('keydown', e => {
   const tg = e.target || {};
   const tag = String(tg.tagName || '').toLowerCase();
   const typing = tag === 'input' || tag === 'textarea' || tg.isContentEditable;
+
+  if (e.key === 'Tab') trapModalFocus(e);            // v1.5.9：焦点锁在弹窗里
 
   // v1.5.5：Ctrl/⌘ + K 打开全局搜索
   if ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === 'k') { e.preventDefault(); openSearch(); return; }

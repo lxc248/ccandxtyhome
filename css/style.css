@@ -967,6 +967,21 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 }
 
 /* ============================================================
+   无障碍打磨（v1.5.9）
+   ============================================================ */
+.skip-link{position:absolute;left:-9999px;top:10px;z-index:300;padding:10px 16px;
+  background:var(--primary);color:#fff;border:2px solid var(--ink);border-radius:12px;font-size:14px}
+.skip-link:focus{left:14px}
+:focus-visible{outline:3px solid var(--primary-deep);outline-offset:2px;border-radius:6px}
+.footer-ver{opacity:.88}
+.footer-link:focus-visible,.nav-link:focus-visible,.fab:focus-visible{outline-offset:3px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+  clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.empty-cta{display:inline-block;margin-top:12px;padding:8px 16px;border:2px solid var(--ink);
+  border-radius:999px;background:var(--card-cream);box-shadow:var(--shadow-sm);
+  font-size:13.5px;color:var(--ink)}
+
+/* ============================================================
    我们的小报告（v1.3.5）
    ============================================================ */
 .rep-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
