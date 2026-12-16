@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="css/style.css?v=1.4.1">
+<link rel="stylesheet" href="css/style.css?v=1.4.2">
 </head>
 <body>
 
@@ -241,6 +241,9 @@
       </div>
       <div class="mem-grid" id="memGrid"></div>
       <p class="mem-count" id="memCount"></p>
+      <div class="story-entry">
+        <a class="story-link" href="#story">🎞 用时间线看我们的故事 →</a>
+      </div>
       <div class="empty" id="memEmpty" hidden>
         <svg viewBox="0 0 120 96" class="empty-svg"><rect x="16" y="24" width="88" height="64" rx="10" fill="#FFF3E0" stroke="#5D4037" stroke-width="3"/><circle cx="60" cy="56" r="16" fill="#FFE082" stroke="#5D4037" stroke-width="3"/><path d="M16 40l30-22 20 16 20-16 18 22" fill="#fff" stroke="#5D4037" stroke-width="3" stroke-linejoin="round"/></svg>
         <p>相册还是空的，快去日常记录里添加带照片的记录吧 ✨</p>
@@ -305,6 +308,20 @@
         <div class="fest-wish-list" id="festWishList"></div>
       </div>
     </section>
+
+    <!-- ============ 我们的故事 ============ -->
+    <section id="page-story" class="page">
+      <div class="page-head">
+        <h2 class="page-title">🎞 我们的故事</h2>
+        <p class="page-sub">把日常、心愿、时光胶囊、悄悄话串成一条时间线</p>
+      </div>
+      <p class="story-count" id="storyCount"></p>
+      <div class="timeline" id="storyList"></div>
+      <div class="empty" id="storyEmpty" hidden>
+        <svg viewBox="0 0 120 96" class="empty-svg"><rect x="18" y="28" width="84" height="52" rx="8" fill="#FFF3E0" stroke="#5D4037" stroke-width="3"/><path d="M28 40h30M28 52h44M28 64h36" stroke="#5D4037" stroke-width="3" stroke-linecap="round"/><circle cx="86" cy="30" r="12" fill="#FFB5C2" stroke="#5D4037" stroke-width="3"/></svg>
+        <p>故事才刚开始 —— 去写一条日常、许个心愿吧 ✨</p>
+      </div>
+    </section>
   </main>
 
   <footer class="footer">
@@ -323,7 +340,7 @@
       <span class="footer-dot">·</span>
       <button class="footer-link" id="btnFest" title="节日庆祝页">🎄 节日</button>
     </p>
-    <p class="footer-ver">v1.4.1 · ccandxtyhome.info · 🔒 HTTPS 已开启</p>
+    <p class="footer-ver">v1.4.2 · ccandxtyhome.info · 🔒 HTTPS 已开启</p>
   </footer>
 </div>
 
@@ -353,11 +370,11 @@
 <!-- 小吐司提示 -->
 <div class="toast" id="toast" hidden></div>
 
-<script src="js/data.js?v=1.4.1"></script>
-<script src="js/config.js?v=1.4.1"></script>
-<script src="js/sync.js?v=1.4.1"></script>
-<script src="js/lock.js?v=1.4.1"></script>
-<script src="js/festival.js?v=1.4.1"></script>
-<script src="js/app.js?v=1.4.1"></script>
+<script src="js/data.js?v=1.4.2"></script>
+<script src="js/config.js?v=1.4.2"></script>
+<script src="js/sync.js?v=1.4.2"></script>
+<script src="js/lock.js?v=1.4.2"></script>
+<script src="js/festival.js?v=1.4.2"></script>
+<script src="js/app.js?v=1.4.2"></script>
 </body>
 </html>

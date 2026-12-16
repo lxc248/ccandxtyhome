@@ -4,7 +4,6 @@
 
 /* ---------- 首次进入（v1.2.0：先过暗号门，再同步云端） ---------- */
 document.addEventListener('DOMContentLoaded', async () => {
-  seedData();
   await Lock.init(onUnlocked);
 
   /* 解锁之后：先拉云端（请求自动带暗号头），再渲染 */
@@ -12,12 +11,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (Sync.enabled() && Sync.dataKey()) {
       await Sync.init();
       await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_photos', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_tomb']);
+      seedData();     // ★ v1.4.2：拉完云端再决定要不要播种（以前每台新设备都补一条 → 云端 5 条重复）
       // 首屏把本地已有数据也推上去（首次启用云同步 / 换设备时很有用）
       ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet'].forEach(k => {
         const v = Store.get(k);
         const hasData = v && (Array.isArray(v) ? v.length : Object.keys(v).length);
         if (hasData) Sync.push(k, v);
       });
+    } else {
+      seedData();
     }
     route();
     window.addEventListener('hashchange', route);
@@ -27,7 +29,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 /* ---------- 路由 ---------- */
 function route() {
   const hash = location.hash.replace('#', '') || 'home';
-  const valid = ['home', 'daily', 'anniversary', 'wishes', 'memories', 'capsules', 'notes', 'quiz', 'festival'];
+  const valid = ['home', 'daily', 'anniversary', 'wishes', 'memories', 'capsules', 'notes', 'quiz', 'festival', 'story'];
   const page = valid.includes(hash) ? hash : 'home';
 
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -54,6 +56,7 @@ function render(page) {
   if (page === 'notes')       renderNotes();
   if (page === 'quiz')        renderQuiz();
   if (page === 'festival')    renderFestival();
+  if (page === 'story')       renderStory();
   observeReveal();
 }
 
@@ -919,6 +922,69 @@ function renderFestBanner() {
   el.hidden = false;
   el.innerHTML = `<span style="font-size:22px">${f.emoji}</span>
     <span>${f.remain === 0 ? `${esc(f.name)} 到啦！` : `${esc(f.name)} 还有 ${f.remain} 天`} · <b>去庆祝 →</b></span>`;
+}
+
+/* ---------- 我们的故事：合并时间线（v1.4.2） ---------- */
+function buildStory() {
+  const out = [];
+  const sd = startDate();
+  out.push({ date: sd, kind: 'start', emoji: '💞', title: '我们在一起了', text: '故事从这一天开始 ♡' });
+
+  Store.get('cc_daily', []).forEach(r => out.push({
+    date: r.date, kind: 'daily', emoji: r.emoji || '📔', title: r.title,
+    text: (r.text || '').slice(0, 90), author: r.author || '',
+  }));
+
+  Store.get('cc_wishes', []).forEach(w => {
+    if (w.created) out.push({ date: w.created, kind: 'wish', emoji: '🌠', title: w.title, text: '许下了一个心愿' });
+    if (w.done && w.doneAt) out.push({ date: w.doneAt, kind: 'wishdone', emoji: '🎉', title: w.title, text: '心愿实现啦' });
+  });
+
+  Store.get('cc_capsules', []).forEach(c => {
+    if (c.created) out.push({ date: c.created, kind: 'capsule', emoji: '⏳', title: c.title, text: `写给未来 · ${fmtDate(c.unlock)} 才能拆` });
+  });
+
+  Store.get('cc_notes', []).forEach(n => {
+    if (n.created) out.push({ date: n.created, kind: 'note', emoji: '💌', title: `${n.from || ''} → ${n.to || ''}`, text: (n.text || '').slice(0, 80) });
+  });
+
+  // 过去的里程碑（100 天 / 一周年 / 520 天 …）
+  const today = todayStr();
+  [[100, '百日'], [365, '一周年'], [520, '520 天'], [777, '777 天'], [1000, '1000 天'], [1314, '1314 天']]
+    .forEach(([n, label]) => {
+      const d = new Date(sd + 'T00:00:00');
+      d.setDate(d.getDate() + n - 1);
+      const ds = todayStr(d);
+      if (ds <= today) out.push({ date: ds, kind: 'milestone', emoji: '🌟', title: `在一起 ${label}`, text: `第 ${n} 天` });
+    });
+
+  return out.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+}
+
+function renderStory() {
+  const list = buildStory();
+  const box = document.getElementById('storyList');
+  document.getElementById('storyEmpty').hidden = list.length > 1;
+  document.getElementById('storyCount').textContent =
+    `一共 ${list.length} 件事 · 从 ${fmtDate(startDate())} 到现在`;
+  const KIND = { start: '开始', milestone: '里程碑', wish: '心愿', wishdone: '实现了', capsule: '时光胶囊', note: '悄悄话' };
+  box.innerHTML = list.map(it => {
+    const [y, m, d] = it.date.split('-');
+    const chip = it.kind === 'daily' ? '' : `<span class="story-chip k-${it.kind}">${KIND[it.kind] || it.kind}</span>`;
+    return `
+    <div class="tl-item reveal">
+      <div class="tl-date"><div class="tl-day">${+d}</div><div class="tl-ym">${y}年${+m}月</div></div>
+      <div class="tl-card card">
+        <div class="tl-head">
+          <span class="tl-emoji">${it.emoji || '✨'}</span>
+          <span class="tl-title">${esc(it.title)}</span>
+          ${chip}
+          ${it.author ? `<span class="tl-author">${esc(it.author)}</span>` : ''}
+        </div>
+        ${it.text ? `<p class="tl-text">${esc(it.text).replace(/\n/g, '<br>')}</p>` : ''}
+      </div>
+    </div>`;
+  }).join('');
 }
 
 /* ---------- 通用：删除 ---------- */
