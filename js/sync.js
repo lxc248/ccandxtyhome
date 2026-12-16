@@ -64,6 +64,32 @@ const Sync = (() => {
     } catch (e) { return null; }
   }
 
+  /* ---------- 照片上传到 Supabase Storage（v1.3.9） ----------
+     桶：cc-photos（私有 + 只认暗号，见 SUPABASE_SQL.md）
+     · 成功 → 返回带签名的图片 URL（存进记录里，localStorage 只留短链接）
+     · 失败（桶还没建 / 没权限）→ 返回 null，调用方退回 base64 内嵌（老逻辑） */
+  let storageOK = null;   // null 未知 / true 可用 / false 不可用
+
+  async function uploadPhoto(dataUrl) {
+    const ok = await ready;
+    if (!ok || storageOK === false) return null;
+    try {
+      const blob = await (await fetch(dataUrl)).blob();
+      const ext = (blob.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+      const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const up = await db.storage.from('cc-photos').upload(path, blob, { contentType: blob.type });
+      if (up.error) { storageOK = false; console.warn('[sync] 照片上传失败（桶未建？）→ 退回内嵌', up.error.message); return null; }
+      storageOK = true;
+      const sg = await db.storage.from('cc-photos').createSignedUrl(path, 60 * 60 * 24 * 365 * 5); // 5 年
+      if (sg.error || !sg.data) return null;
+      return sg.data.signedUrl;
+    } catch (e) {
+      storageOK = false;
+      console.warn('[sync] 照片上传异常 → 退回内嵌', e && e.message);
+      return null;
+    }
+  }
+
   /* 推送：把一个 key 的数据 upsert 到 cc_data */
   async function push(key, value) {
     const ok = await ready;
@@ -136,5 +162,5 @@ const Sync = (() => {
     } catch (e) { console.warn('[sync] pull 失败（使用本地数据）', e); }
   }
 
-  return { init, push, pullAll, enabled, checkKey, dataKey };
+  return { init, push, pullAll, enabled, checkKey, dataKey, uploadPhoto };
 })();

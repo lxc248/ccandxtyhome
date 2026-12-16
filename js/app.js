@@ -402,6 +402,13 @@ function openDailyModal(id = null) {
       text: document.getElementById('f_text').value.trim(),
       img: modalState.img || (r ? r.img : null),
     };
+    /* v1.3.9：新照片先试着传云端 Storage（省 localStorage）；
+       传不上去（桶没建）就继续用 base64 内嵌 */
+    if (rec.img && rec.img.startsWith('data:') && Sync.enabled()) {
+      toast('照片上传中…');
+      const url = await Sync.uploadPhoto(rec.img);
+      if (url) rec.img = url;
+    }
     const arr = Store.get('cc_daily', []);
     const i = arr.findIndex(x => x.id === rec.id);
     if (i >= 0) arr[i] = rec; else arr.unshift(rec);
