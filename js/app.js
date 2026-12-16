@@ -1680,6 +1680,74 @@ function renderCapBanner() {
   el.innerHTML = `⏳ 有 <b>${due.length}</b> 封时光胶囊可以拆了 —— 去看看里面写了什么 →`;
 }
 
+/* ---------- 全局搜索（v1.5.5） ---------- */
+const SEARCH_KINDS = [
+  { key: 'cc_daily',    label: '日常',     emoji: '📔', page: 'daily',
+    title: r => r.title, body: r => [r.text, r.place].filter(Boolean).join(' · '), date: r => r.date },
+  { key: 'cc_wishes',   label: '心愿',     emoji: '🌠', page: 'wishes',
+    title: r => r.title, body: r => r.note || '', date: r => r.created },
+  { key: 'cc_capsules', label: '时光胶囊', emoji: '⏳', page: 'capsules',
+    title: r => r.title, body: r => r.text || '', date: r => r.created },
+  { key: 'cc_notes',    label: '悄悄话',   emoji: '💌', page: 'notes',
+    title: r => `${r.from || ''} → ${r.to || ''}`, body: r => r.text || '', date: r => r.created },
+  { key: 'cc_letters',  label: '情书',     emoji: '💌', page: 'letter',
+    title: r => r.title, body: r => r.text || '', date: r => r.created },
+  { key: 'cc_anniv',    label: '纪念日',   emoji: '🎂', page: 'anniversary',
+    title: r => r.name, body: () => '', date: r => r.date },
+];
+
+function snippetOf(text, kw) {
+  const t = (text || '').replace(/\s+/g, ' ');
+  const i = t.toLowerCase().indexOf(kw);
+  if (i < 0) return t.slice(0, 52);
+  return (i > 12 ? '…' : '') + t.slice(Math.max(0, i - 12), i + 42) + '…';
+}
+
+function runSearch(q) {
+  const res = document.getElementById('searchRes');
+  const kw = (q || '').trim().toLowerCase();
+  if (!kw) {
+    res.innerHTML = '<div class="search-hint">输入关键词，搜遍 日常 · 心愿 · 胶囊 · 悄悄话 · 情书 · 纪念日</div>';
+    return;
+  }
+  let total = 0;
+  const html = [];
+  SEARCH_KINDS.forEach(k => {
+    const list = Store.get(k.key, []) || [];
+    const hits = list.filter(r => ((k.title(r) || '') + ' ' + (k.body(r) || '')).toLowerCase().includes(kw));
+    if (!hits.length) return;
+    total += hits.length;
+    html.push(`<div class="search-group">
+      <div class="search-gt">${k.emoji} ${k.label} · ${hits.length} 条</div>
+      ${hits.slice(0, 8).map(r => `
+        <button class="search-item" data-page="${k.page}">
+          <span class="si-title">${esc(k.title(r) || '无题')}</span>
+          <span class="si-body">${esc(snippetOf(k.body(r), kw))}</span>
+          <span class="si-date">${esc(k.date(r) || '')}</span>
+        </button>`).join('')}
+    </div>`);
+  });
+  res.innerHTML = total ? html.join('')
+    : `<div class="search-hint">没找到「${esc(q)}」相关的内容 ˙ᜊ˙</div>`;
+  res.querySelectorAll('.search-item').forEach(b => b.onclick = () => {
+    closeSearch();
+    location.hash = '#' + b.dataset.page;
+  });
+}
+
+function openSearch() {
+  const ov = document.getElementById('searchOv');
+  ov.hidden = false;
+  const inp = document.getElementById('searchInput');
+  inp.value = '';
+  runSearch('');
+  setTimeout(() => inp.focus(), 30);
+}
+
+function closeSearch() {
+  document.getElementById('searchOv').hidden = true;
+}
+
 /* ---------- 情书（v1.5.2） ---------- */
 let letterCur = null;
 
@@ -1842,7 +1910,12 @@ document.addEventListener('keydown', e => {
   const tag = String(tg.tagName || '').toLowerCase();
   const typing = tag === 'input' || tag === 'textarea' || tg.isContentEditable;
 
+  // v1.5.5：Ctrl/⌘ + K 打开全局搜索
+  if ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === 'k') { e.preventDefault(); openSearch(); return; }
+
   if (e.key === 'Escape') {
+    const so = document.getElementById('searchOv');
+    if (so && !so.hidden) { closeSearch(); return; }
     const lv = document.getElementById('letterView');
     if (lv && !lv.hidden) { closeLetterView(); return; }
     const mask = document.getElementById('modalMask');
@@ -1895,3 +1968,19 @@ function applyTheme(t) {
     };
   });
 })();
+
+/* ---------- 全局搜索的绑定（v1.5.5） ---------- */
+document.addEventListener('DOMContentLoaded', () => {
+  const sb = document.getElementById('searchBtn');
+  if (sb) sb.onclick = () => openSearch();
+  const sc = document.getElementById('searchClose');
+  if (sc) sc.onclick = () => closeSearch();
+  const si = document.getElementById('searchInput');
+  if (si) si.addEventListener('input', () => {
+    clearTimeout(window.__sTimer);
+    window.__sTimer = setTimeout(() => runSearch(si.value), 120);
+  });
+  const ov = document.getElementById('searchOv');
+  if (ov) ov.addEventListener('click', e => { if (e.target === ov) closeSearch(); });
+  runSearch('');
+});
