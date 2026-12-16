@@ -103,6 +103,11 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 }
 .top-days b{font-family:"Baloo 2",sans-serif;font-size:16px}
 .nav-toggle{display:none;padding:6px}
+/* 导航到 8 项了（v1.4.0），中等宽度先收紧一下 */
+@media(max-width:1040px){
+  .nav-link{padding:7px 11px;font-size:15px}
+  .top-days{display:none}
+}
 @media(max-width:760px){
   .nav-toggle{display:block}
   .nav{
@@ -591,6 +596,24 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .ms-item:nth-child(4) b{color:#E0A800}
 .ms-item:nth-child(5) b{color:#9C87D6}
 .ms-item span{font-size:12px;color:var(--ink-soft)}
+
+/* ============================================================
+   默契小考（v1.4.0）
+   ============================================================ */
+.quiz-stat{font-size:13.5px;color:var(--ink-soft);text-align:center;margin-bottom:14px}
+.quiz-list{display:grid;gap:14px}
+.quiz-item{padding:16px 18px}
+.quiz-item.quiz-done{border-color:var(--primary)}
+.quiz-q{display:flex;gap:10px;align-items:flex-start;font-size:15.5px;line-height:1.7}
+.quiz-num{flex:none;width:26px;height:26px;border-radius:50%;background:var(--card-cream);
+  border:2px solid var(--ink);font-family:"Baloo 2",sans-serif;font-size:13px;display:grid;place-items:center}
+.quiz-a{margin-top:12px;display:grid;gap:8px}
+.quiz-ans{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;line-height:1.7;color:var(--ink)}
+.quiz-who{flex:none;font-size:12.5px;color:#fff;background:var(--primary);border:1.5px solid var(--ink);
+  border-radius:999px;padding:1px 10px;white-space:nowrap}
+.quiz-ans:nth-child(2) .quiz-who{background:var(--pink-deep)}
+.quiz-item .tl-op{margin-top:10px}
+.quiz-modal-q{font-size:16px;line-height:1.85;margin-bottom:14px;color:var(--ink)}
 
 /* ============================================================
    约会灵感抽签（v1.3.3）

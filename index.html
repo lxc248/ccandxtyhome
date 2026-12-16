@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="css/style.css?v=1.3.9">
+<link rel="stylesheet" href="css/style.css?v=1.4.0">
 </head>
 <body>
 
@@ -57,6 +57,7 @@
       <a href="#memories" data-nav="memories" class="nav-link">回忆</a>
       <a href="#capsules" data-nav="capsules" class="nav-link">胶囊</a>
       <a href="#notes" data-nav="notes" class="nav-link">悄悄话</a>
+      <a href="#quiz" data-nav="quiz" class="nav-link">问答</a>
     </nav>
     <div class="top-days" id="topDays" title="在一起的天数">♡ <b id="daysBadge">…</b> 天</div>
     <button class="theme-toggle" id="themeToggle" aria-label="切换夜间模式" title="切换夜间模式">🌙</button>
@@ -271,6 +272,16 @@
       </div>
       <button class="fab" id="addNoteBtn" title="写一句悄悄话">＋</button>
     </section>
+
+    <!-- ============ 默契小考 ============ -->
+    <section id="page-quiz" class="page">
+      <div class="page-head">
+        <h2 class="page-title">🧠 默契小考</h2>
+        <p class="page-sub">各答一份，看看我们有多默契</p>
+      </div>
+      <p class="quiz-stat" id="quizStat">已对答案 0 / 20</p>
+      <div class="quiz-list" id="quizList"></div>
+    </section>
   </main>
 
   <footer class="footer">
@@ -287,7 +298,7 @@
       <span class="footer-dot">·</span>
       <button class="footer-link" id="btnCard" title="生成一张只属于我们的纪念卡">🖼 纪念卡</button>
     </p>
-    <p class="footer-ver">v1.3.9 · ccandxtyhome.info · 🔒 HTTPS 已开启</p>
+    <p class="footer-ver">v1.4.0 · ccandxtyhome.info · 🔒 HTTPS 已开启</p>
   </footer>
 </div>
 
@@ -317,10 +328,10 @@
 <!-- 小吐司提示 -->
 <div class="toast" id="toast" hidden></div>
 
-<script src="js/data.js?v=1.3.9"></script>
-<script src="js/config.js?v=1.3.9"></script>
-<script src="js/sync.js?v=1.3.9"></script>
-<script src="js/lock.js?v=1.3.9"></script>
-<script src="js/app.js?v=1.3.9"></script>
+<script src="js/data.js?v=1.4.0"></script>
+<script src="js/config.js?v=1.4.0"></script>
+<script src="js/sync.js?v=1.4.0"></script>
+<script src="js/lock.js?v=1.4.0"></script>
+<script src="js/app.js?v=1.4.0"></script>
 </body>
 </html>

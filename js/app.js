@@ -11,9 +11,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   async function onUnlocked() {
     if (Sync.enabled() && Sync.dataKey()) {
       await Sync.init();
-      await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_photos', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_tomb']);
+      await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_photos', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_tomb']);
       // 首屏把本地已有数据也推上去（首次启用云同步 / 换设备时很有用）
-      ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv'].forEach(k => {
+      ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa'].forEach(k => {
         const v = Store.get(k);
         const hasData = v && (Array.isArray(v) ? v.length : Object.keys(v).length);
         if (hasData) Sync.push(k, v);
@@ -27,7 +27,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 /* ---------- 路由 ---------- */
 function route() {
   const hash = location.hash.replace('#', '') || 'home';
-  const valid = ['home', 'daily', 'anniversary', 'wishes', 'memories', 'capsules', 'notes'];
+  const valid = ['home', 'daily', 'anniversary', 'wishes', 'memories', 'capsules', 'notes', 'quiz'];
   const page = valid.includes(hash) ? hash : 'home';
 
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -51,6 +51,7 @@ function render(page) {
   if (page === 'memories')    renderMemories();
   if (page === 'capsules')    renderCapsules();
   if (page === 'notes')       renderNotes();
+  if (page === 'quiz')        renderQuiz();
   observeReveal();
 }
 
@@ -754,6 +755,64 @@ function openNoteModal(id = null) {
 }
 function editNote(id) { openNoteModal(id); }
 
+/* ---------- 默契小考（v1.4.0） ---------- */
+function renderQuiz() {
+  const ans = Store.get('cc_qa', {}) || {};
+  const box = document.getElementById('quizList');
+  if (!box) return;
+  const done = CC_QA.filter((_, i) => ans[i] && ans[i].cc && ans[i].girl).length;
+  document.getElementById('quizStat').textContent = `已对答案 ${done} / ${CC_QA.length}`;
+
+  const WHO = { cc: CC.BOY.name, girl: CC.GIRL.name };
+  box.innerHTML = CC_QA.map((q, i) => {
+    const a = ans[i] || {};
+    const both = a.cc && a.girl;
+    return `
+    <div class="quiz-item card reveal ${both ? 'quiz-done' : ''}">
+      <div class="quiz-q"><span class="quiz-num">${i + 1}</span><span>${esc(q)}</span></div>
+      <div class="quiz-a">
+        <div class="quiz-ans"><span class="quiz-who">${esc(WHO.cc)}</span><span>${a.cc ? esc(a.cc) : '还没答'}</span></div>
+        <div class="quiz-ans"><span class="quiz-who">${esc(WHO.girl)}</span><span>${a.girl ? esc(a.girl) : '还没答'}</span></div>
+      </div>
+      <button class="tl-op" onclick="openQuizModal(${i})">${both ? '改答案' : '我来答'}</button>
+    </div>`;
+  }).join('');
+}
+
+function openQuizModal(i) {
+  const all = Store.get('cc_qa', {}) || {};
+  const a = all[i] || {};
+  modalState.quizWho = 'cc';
+  openModal(`默契小考 · 第 ${i + 1} 题`, `
+    <p class="quiz-modal-q">${esc(CC_QA[i])}</p>
+    <div class="f-field"><label class="f-label">你是</label>
+      <div class="f-emoji-row" id="f_quiz_who">
+        <button class="f-chip on" data-w="cc">${esc(CC.BOY.name)}</button>
+        <button class="f-chip" data-w="girl">${esc(CC.GIRL.name)}</button>
+      </div></div>
+    <div class="f-field"><label class="f-label">你的答案</label>
+      <textarea class="f-textarea" id="f_quiz_a" maxlength="200" placeholder="写下你的答案…">${esc(a.cc || '')}</textarea></div>
+  `, () => {
+    const text = document.getElementById('f_quiz_a').value.trim();
+    if (!text) { toast('写点答案呀 ˙ᗜ˙'); return false; }
+    const box = Store.get('cc_qa', {}) || {};
+    box[i] = box[i] || {};
+    box[i][modalState.quizWho] = text;
+    if (!safeStoreSet('cc_qa', box)) return false;
+    Sync.push('cc_qa', box);
+    renderQuiz();
+    toast('记下啦 ♡');
+    return true;
+  });
+  document.querySelectorAll('#f_quiz_who .f-chip').forEach(btn => btn.onclick = () => {
+    document.querySelectorAll('#f_quiz_who .f-chip').forEach(x => x.classList.remove('on'));
+    btn.classList.add('on');
+    modalState.quizWho = btn.dataset.w;
+    const cur = Store.get('cc_qa', {}) || {};
+    document.getElementById('f_quiz_a').value = (cur[i] && cur[i][modalState.quizWho]) || '';
+  });
+}
+
 /* ---------- 通用：删除 ---------- */
 /* 墓碑：记住删过的 id，防止另一台设备把它"合并"回来（v1.3.8） */
 function addTomb(key, id) {
@@ -778,7 +837,7 @@ function delRecord(key, id) {
 }
 
 /* ---------- 弹窗骨架 ---------- */
-const modalState = { emoji: null, img: null, mood: null, noteFrom: null, noteTo: null, annivEmoji: null };
+const modalState = { emoji: null, img: null, mood: null, noteFrom: null, noteTo: null, annivEmoji: null, quizWho: 'cc' };
 
 function openModal(title, bodyHTML, onOk) {
   document.getElementById('modalTitle').textContent = title;
@@ -1054,7 +1113,7 @@ async function openCardModal() {
 }
 
 /* ---------- 数据备份 / 恢复（v1.0.3） ---------- */
-const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_start_date', 'cc_tomb'];
+const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_start_date', 'cc_tomb'];
 
 function exportBackup() {
   const data = {
