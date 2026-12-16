@@ -961,3 +961,34 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   });
 }
+
+/* ---------- 夜间模式（v1.3.4） ---------- */
+function applyTheme(t) {
+  const dark = t === 'dark';
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  const btn = document.getElementById('themeToggle');
+  if (btn) btn.textContent = dark ? '☀️' : '🌙';
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', dark ? '#1C1614' : '#FF8A65');
+}
+
+(function initTheme() {
+  let t = null;
+  try { t = localStorage.getItem('cc_theme'); } catch {}
+  if (!t) {
+    t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+  }
+  applyTheme(t);
+  document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('themeToggle');
+    if (!btn) return;
+    btn.onclick = () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem('cc_theme', next); } catch {}
+      applyTheme(next);
+      if (typeof toast === 'function') {
+        toast(next === 'dark' ? '夜里也要好好看星星 🌙' : '回到奶油色啦 ☀️');
+      }
+    };
+  });
+})();

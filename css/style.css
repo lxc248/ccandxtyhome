@@ -655,3 +655,78 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
+
+/* ============================================================
+   夜间模式（v1.3.4）· html[data-theme="dark"]
+   ============================================================ */
+.theme-toggle{
+  font-size:17px;line-height:1;padding:6px 8px;border-radius:50%;
+  border:2px solid var(--ink);background:#fff;box-shadow:var(--shadow-sm);
+  transition:transform .2s var(--bounce);margin-right:6px;
+}
+.theme-toggle:hover{transform:translateY(-2px) rotate(-8deg)}
+
+html[data-theme="dark"]{
+  --cream-bg:#1C1614; --card-bg:#292220; --card-cream:#332825;
+  --primary:#FF9C77; --primary-deep:#FFB79E;
+  --pink:#8E5B6A; --pink-deep:#FF9FC0;
+  --butter:#9C7A3F; --mint:#3E6B63;
+  --ink:#F3E9DD; --ink-soft:#B5A497; --line:#4E3C33;
+  --shadow:4px 4px 0 rgba(0,0,0,.5);
+  --shadow-sm:2px 2px 0 rgba(0,0,0,.42);
+}
+html[data-theme="dark"] body{
+  background-image:radial-gradient(rgba(255,156,119,.10) 1px, transparent 1.6px),
+                   linear-gradient(180deg,#221B18 0%, var(--cream-bg) 220px);
+}
+html[data-theme="dark"] .lock-screen{
+  background-image:radial-gradient(rgba(255,143,171,.12) 1px, transparent 1.6px);
+}
+/* 写死的白底 → 深色卡片底 */
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .stat-item,
+html[data-theme="dark"] .ms-item,
+html[data-theme="dark"] .quick-item,
+html[data-theme="dark"] .mem-item,
+html[data-theme="dark"] .modal,
+html[data-theme="dark"] .chip,
+html[data-theme="dark"] .f-emoji,
+html[data-theme="dark"] .f-chip,
+html[data-theme="dark"] .f-input,
+html[data-theme="dark"] .f-textarea,
+html[data-theme="dark"] .mood-btn,
+html[data-theme="dark"] .mood-today,
+html[data-theme="dark"] .search-input,
+html[data-theme="dark"] .top-days,
+html[data-theme="dark"] .nav,
+html[data-theme="dark"] .roulette,
+html[data-theme="dark"] .wish-check,
+html[data-theme="dark"] .hero-name,
+html[data-theme="dark"] .hero-avatar img,
+html[data-theme="dark"] .theme-toggle,
+html[data-theme="dark"] .s-cloud,
+html[data-theme="dark"] .s-cloud::after{
+  background:#292220;
+  color:var(--ink);
+}
+html[data-theme="dark"] .f-input,
+html[data-theme="dark"] .f-textarea,
+html[data-theme="dark"] .search-input{border-color:var(--ink)}
+html[data-theme="dark"] .qi-pink{background:linear-gradient(160deg,#2b2320,#3a2530)}
+html[data-theme="dark"] .qi-butter{background:linear-gradient(160deg,#2b2320,#3a3120)}
+html[data-theme="dark"] .qi-mint{background:linear-gradient(160deg,#2b2320,#213430)}
+html[data-theme="dark"] .qi-orange{background:linear-gradient(160deg,#2b2320,#3a2a22)}
+html[data-theme="dark"] .qc-alt{background:#33272c}
+html[data-theme="dark"] .cap-locked{background:linear-gradient(160deg,#2a2320,#2f2a22)}
+html[data-theme="dark"] .cap-open{background:linear-gradient(160deg,#2a2320,#33262a)}
+html[data-theme="dark"] .note-item:nth-child(4n+1){background:#332a22}
+html[data-theme="dark"] .note-item:nth-child(4n+2){background:#33262b}
+html[data-theme="dark"] .note-item:nth-child(4n+3){background:#22302d}
+html[data-theme="dark"] .note-item:nth-child(4n+4){background:#33301f}
+html[data-theme="dark"] .mood-cell{background:#332825}
+html[data-theme="dark"] .tl-card::before{opacity:.5}
+html[data-theme="dark"] .lightbox{background:rgba(0,0,0,.85)}
+html[data-theme="dark"] .nav-toggle svg path{stroke:#F3E9DD}
+html[data-theme="dark"] .toast{background:#4A3A32;color:#FFF3E5}
+html[data-theme="dark"] .topbar{background:rgba(28,22,20,.92)}
+html[data-theme="dark"] .logo{color:var(--ink)}
