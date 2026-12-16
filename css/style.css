@@ -705,6 +705,16 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
   transition:transform .2s var(--bounce)}
 .fest-banner:hover{transform:translateY(-2px)}
 .fest-banner b{color:var(--primary-deep)}
+/* 胶囊到期提醒 + 未读红点（v1.5.3） */
+.cap-banner{display:block;margin-bottom:16px;padding:13px 18px;font-size:15px;color:var(--ink);
+  background:linear-gradient(135deg,#FFF6E5,#FFEFF7);border:2.5px solid var(--ink);
+  border-radius:18px;box-shadow:var(--shadow);transition:transform .2s var(--bounce)}
+.cap-banner:hover{transform:translateY(-2px)}
+.cap-banner b{color:var(--primary-deep)}
+.badge-dot{display:inline-block;min-width:18px;height:18px;padding:0 5px;margin-left:5px;
+  border-radius:999px;background:#FF5B5B;color:#fff;font-size:11px;line-height:18px;
+  text-align:center;font-weight:700;vertical-align:top;box-shadow:0 1px 0 rgba(0,0,0,.15)}
+.quick-item{position:relative}
 .fest-head{text-align:center;margin-bottom:16px}
 .fest-emoji{font-size:58px;line-height:1.1;animation:floaty 3s infinite}
 .fest-name{font-size:26px;margin-top:4px}

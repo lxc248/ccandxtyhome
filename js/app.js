@@ -74,6 +74,7 @@ function render(page) {
   if (page === 'festival')    renderFestival();
   if (page === 'story')       renderStory();
   if (page === 'letter')      renderLetters();
+  if (typeof renderBadges === 'function') renderBadges();
   observeReveal();
 }
 
@@ -112,6 +113,7 @@ function renderHome() {
   startHeroTimer();
   renderTodayBanner();
   if (typeof renderFestBanner === 'function') renderFestBanner();
+  if (typeof renderCapBanner === 'function') renderCapBanner();
   renderCover();
   renderHomeStats();
   renderBlind();
@@ -133,21 +135,24 @@ function renderHome() {
   } else {
     progEl.style.display = 'none';
   }
-  // 语录随机（点一下卡片可以换一句）
-  const q = [...CC_QUOTES].sort(() => Math.random() - .5);
+  // 今日一句（按日期固定，每天 0 点自动换） + 第二张随机 / 可点换
   const setQuote = (card, item) => {
     card.querySelector('.qc-text').textContent = item[0];
     card.querySelector('.qc-from').textContent = '— ' + item[1];
   };
   const qc1 = document.getElementById('quoteText').closest('.quote-card');
   const qc2 = document.getElementById('quoteText2').closest('.quote-card');
-  setQuote(qc1, q[0]);
-  setQuote(qc2, q[1]);
-  [qc1, qc2].forEach(card => {
+  const dayIdx = Math.floor(Date.now() / 86400000) % CC_QUOTES.length;   // v1.5.3：今日一句
+  setQuote(qc1, CC_QUOTES[dayIdx]);
+  qc1.querySelector('.qc-from').textContent = '— 今日一句 · ' + fmtDate(todayStr());
+  qc1.title = '每天 0 点自动换一句';
+  const pool = CC_QUOTES.filter((_, i) => i !== dayIdx);                 // 第二张不跟今日一句重复
+  setQuote(qc2, pool[Math.floor(Math.random() * pool.length)]);
+  [qc2].forEach(card => {
     card.style.cursor = 'pointer';
     card.title = '点一下换一句';
     card.onclick = () => {
-      setQuote(card, [...CC_QUOTES].sort(() => Math.random() - .5)[0]);
+      setQuote(card, pool[Math.floor(Math.random() * pool.length)]);
       card.style.transform = 'rotate(-1deg) scale(.98)';
       setTimeout(() => (card.style.transform = ''), 180);
     };
@@ -733,6 +738,7 @@ function renderNotes() {
       </div>
     </div>`).join('');
   document.getElementById('noteEmpty').hidden = list.length > 0;
+  markSeen('notes');
   renderVoice();
 }
 
@@ -1558,6 +1564,44 @@ function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({
 function escAttr(s) { return esc(s); }
 
 
+/* ---------- 未读红点 + 胶囊到期提醒（v1.5.3） ---------- */
+function unreadCount(kind) {
+  const list = Store.get('cc_' + kind, []) || [];
+  const seen = Store.get('cc_seen_' + kind) || '';
+  return list.filter(x => (x.created || '') > seen).length;
+}
+
+function markSeen(kind) {
+  const list = Store.get('cc_' + kind, []) || [];
+  const max = list.reduce((m, x) => ((x.created || '') > m ? x.created : m), '');
+  Store.set('cc_seen_' + kind, max || todayStr());
+}
+
+function setDot(el, n) {
+  if (!el) return;
+  let d = el.querySelector('.badge-dot');
+  if (n > 0) {
+    if (!d) { d = document.createElement('span'); d.className = 'badge-dot'; el.appendChild(d); }
+    d.textContent = n > 99 ? '99+' : String(n);
+  } else if (d) d.remove();
+}
+
+function renderBadges() {
+  setDot(document.querySelector('.nav-link[data-nav="notes"]'), unreadCount('notes'));
+  setDot(document.querySelector('.quick-item.qi-letter'), unreadCount('letters'));
+  const due = (Store.get('cc_capsules', []) || []).filter(c => c.unlock <= todayStr()).length;
+  setDot(document.querySelector('.nav-link[data-nav="capsules"]'), due);
+}
+
+function renderCapBanner() {
+  const el = document.getElementById('capBanner');
+  if (!el) return;
+  const due = (Store.get('cc_capsules', []) || []).filter(c => c.unlock <= todayStr());
+  if (!due.length) { el.hidden = true; return; }
+  el.hidden = false;
+  el.innerHTML = `⏳ 有 <b>${due.length}</b> 封时光胶囊可以拆了 —— 去看看里面写了什么 →`;
+}
+
 /* ---------- 情书（v1.5.2） ---------- */
 let letterCur = null;
 
@@ -1575,6 +1619,7 @@ function renderLetters() {
       <div class="letter-ex">${esc((l.text || '').replace(/\n/g, ' ')).slice(0, 80)}</div>
       <div class="letter-date">${esc(l.from || '')} · ${fmtDate(l.created)}</div>
     </div>`).join('');
+  markSeen('letters');
 }
 
 function openLetterView(id) {
