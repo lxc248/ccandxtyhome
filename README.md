@@ -1,7 +1,7 @@
 # CC & 小汤圆 · 我们的小家 💗
 
 > 奶油手绘风的情侣记录小站：日常、纪念日、心愿、回忆、时光胶囊、悄悄话。
-> 在一起的日子：**2026 年 8 月 19 日** · 当前版本：**v1.5.3**（更新记录见 [CHANGELOG.md](CHANGELOG.md) · 路线图见 [ROADMAP.md](ROADMAP.md)）
+> 在一起的日子：**2026 年 8 月 19 日** · 当前版本：**v1.5.4**（更新记录见 [CHANGELOG.md](CHANGELOG.md) · 路线图见 [ROADMAP.md](ROADMAP.md)）
 >
 > 🔒 HTTPS 已开启 · 📲 可添加到手机主屏幕（manifest + service worker）
 > 数据互通：已接入 Supabase（`js/config.js`）· 🔒 云端数据用暗号（`x-cc-key` 请求头 + RLS）保护

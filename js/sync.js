@@ -90,6 +90,26 @@ const Sync = (() => {
     }
   }
 
+  /* 上传任意 Blob（视频用，v1.5.4）：同样进 cc-photos 桶，返回签名 URL */
+  async function uploadFile(blob) {
+    const ok = await ready;
+    if (!ok || storageOK === false) return null;
+    try {
+      const ext = (blob.type.split('/')[1] || 'bin').replace('jpeg', 'jpg');
+      const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const up = await db.storage.from('cc-photos').upload(path, blob, { contentType: blob.type });
+      if (up.error) { storageOK = false; console.warn('[sync] 文件上传失败（桶未建？）', up.error.message); return null; }
+      storageOK = true;
+      const sg = await db.storage.from('cc-photos').createSignedUrl(path, 60 * 60 * 24 * 365 * 5);
+      if (sg.error || !sg.data) return null;
+      return sg.data.signedUrl;
+    } catch (e) {
+      storageOK = false;
+      console.warn('[sync] 文件上传异常', e && e.message);
+      return null;
+    }
+  }
+
   /* 推送：把一个 key 的数据 upsert 到 cc_data */
   async function push(key, value) {
     const ok = await ready;
@@ -179,5 +199,5 @@ const Sync = (() => {
     } catch (e) { console.warn('[sync] pull 失败（使用本地数据）', e); }
   }
 
-  return { init, push, pullAll, enabled, checkKey, dataKey, uploadPhoto };
+  return { init, push, pullAll, enabled, checkKey, dataKey, uploadPhoto, uploadFile };
 })();

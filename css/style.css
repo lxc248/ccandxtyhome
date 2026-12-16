@@ -389,6 +389,31 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .mem-cap{padding:10px 14px;font-size:13.5px;color:var(--ink)}
 .mem-cap b{color:var(--primary-deep)}
 
+/* ---- v1.5.4：按月份分组的相册 + 拍立得 + 视频 ---- */
+.mem-month{display:flex;align-items:center;gap:10px;margin:26px 0 14px;font-size:15px;color:var(--ink)}
+.mem-month:first-child{margin-top:0}
+.mem-month span{padding:4px 14px;border:2px solid var(--ink);border-radius:999px;
+  background:var(--card-cream);box-shadow:var(--shadow-sm);font-size:14px}
+.mem-month em{font-style:normal;font-size:12.5px;color:var(--ink-soft);opacity:.8}
+.mem-month::after{content:"";flex:1;height:2px;border-radius:2px;
+  background:repeating-linear-gradient(90deg,var(--line) 0 8px,transparent 8px 16px)}
+.mem-grid-inner{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-items:start}
+@media(max-width:900px){.mem-grid-inner{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.mem-grid-inner{grid-template-columns:1fr}}
+.mem-grid-inner .mem-item{margin-bottom:0}
+.mem-grid-inner .mem-item:nth-child(3n+2){transform:rotate(.8deg)}
+.mem-grid-inner .mem-item:nth-child(3n+1){transform:rotate(-.7deg)}
+.mem-grid-inner .mem-item:hover{transform:scale(1.03) rotate(0)}
+.mem-grid-inner .mem-item img{width:100%;display:block;aspect-ratio:4/3;object-fit:cover;background:#f5eee6}
+.mem-video video{width:100%;display:block;aspect-ratio:4/3;object-fit:cover;background:#1a1512}
+.mem-play{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);
+  width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.9);
+  border:2px solid var(--ink);display:flex;align-items:center;justify-content:center;
+  font-size:16px;color:var(--ink);pointer-events:none}
+.mem-item{position:relative}
+.tl-vid{margin-top:12px;width:100%;border-radius:14px;border:2px solid var(--ink);
+  background:#000;max-height:420px}
+
 /* ============================================================
    FAB 添加按钮
    ============================================================ */
@@ -469,6 +494,8 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 }
 .lb-fig{max-width:min(92vw,1000px);text-align:center}
 .lb-fig img{max-width:92vw;max-height:78vh;border-radius:14px;border:3px solid #fff;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.lb-fig video{max-width:92vw;max-height:78vh;border-radius:14px;border:3px solid #fff;box-shadow:0 20px 60px rgba(0,0,0,.5);background:#000}
+.f-vid-tip{margin-top:8px;font-size:13px;color:var(--ink-soft)}
 .lb-fig figcaption{color:#fff;margin-top:14px;font-size:15px;letter-spacing:1px}
 .lb-close{position:absolute;top:18px;right:22px;color:#fff;font-size:26px;opacity:.85;padding:8px}
 .lb-close:hover{opacity:1;transform:rotate(90deg)}

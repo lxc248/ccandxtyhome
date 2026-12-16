@@ -303,6 +303,7 @@ function renderDaily() {
         </div>
         ${r.text ? `<p class="tl-text">${esc(r.text).replace(/\n/g, '<br>')}</p>` : ''}
         ${r.img ? `<img class="tl-img" src="${escAttr(r.img)}" alt="${esc(r.title)}" loading="lazy" data-lb="${esc(r.title)} - ${fmtDate(r.date)}">` : ''}
+        ${r.vid ? `<video class="tl-vid" src="${escAttr(r.vid)}" controls preload="metadata" playsinline></video>` : ''}
         <div class="tl-foot">
           <span class="tl-daynum">相恋第 ${Math.max(1, loveDays(r.date))} 天</span>
           <span class="tl-ops">
@@ -416,9 +417,10 @@ function openDailyModal(id = null) {
       <input class="f-input" id="f_place" maxlength="20" placeholder="比如：武汉·江滩" value="${r ? escAttr(r.place || '') : ''}"></div>
     <div class="f-field"><label class="f-label">写点什么</label>
       <textarea class="f-textarea" id="f_text" maxlength="600" placeholder="今天发生了什么开心的事呀…">${r ? esc(r.text || '') : ''}</textarea></div>
-    <div class="f-field"><label class="f-label">配一张照片（可以不填）</label>
-      <label class="f-img-btn" for="f_img">📷 选择照片<input id="f_img" type="file" accept="image/*" hidden></label>
+    <div class="f-field"><label class="f-label">配一张照片 / 一段视频（可以不填）</label>
+      <label class="f-img-btn" for="f_img">📷 选照片 / 视频<input id="f_img" type="file" accept="image/*,video/*" hidden></label>
       <img id="f_preview" class="f-preview" ${r && r.img ? `src="${r.img}"` : 'hidden'}>
+      <div class="f-vid-tip" id="f_vid_tip" ${r && r.vid ? '' : 'hidden'}>${r && r.vid ? '🎬 这段记录已带视频' : ''}</div>
     </div>
   `, async () => {
     const title = document.getElementById('f_title').value.trim();
@@ -431,6 +433,7 @@ function openDailyModal(id = null) {
       title, place: document.getElementById('f_place').value.trim(),
       text: document.getElementById('f_text').value.trim(),
       img: modalState.img || (r ? r.img : null),
+      vid: (r && r.vid) || null,
     };
     /* v1.3.9：新照片先试着传云端 Storage（省 localStorage）；
        传不上去（桶没建）就继续用 base64 内嵌 */
@@ -438,6 +441,13 @@ function openDailyModal(id = null) {
       toast('照片上传中…');
       const url = await Sync.uploadPhoto(rec.img);
       if (url) rec.img = url;
+    }
+    /* v1.5.4：视频 → 必须传 Storage，得到 URL */
+    if (modalState.vidFile && Sync.enabled()) {
+      toast('视频上传中…（别关页面）');
+      const url = await Sync.uploadFile(modalState.vidFile);
+      if (!url) { toast('视频上传失败了，可以删掉视频先保存文字'); return false; }
+      rec.vid = url;
     }
     const arr = Store.get('cc_daily', []);
     const i = arr.findIndex(x => x.id === rec.id);
@@ -450,6 +460,7 @@ function openDailyModal(id = null) {
   });
   modalState.emoji = r ? (r.emoji || '✨') : '✨';
   modalState.img = r && r.img ? r.img : null;
+  modalState.vidFile = null;
   modalState.author = r ? (r.author || '我们') : '我们';
   document.querySelectorAll('#f_authors .f-chip').forEach(b => b.onclick = () => {
     document.querySelectorAll('#f_authors .f-chip').forEach(x => x.classList.remove('on'));
@@ -461,12 +472,16 @@ function openDailyModal(id = null) {
 }
 function editDaily(id) { openDailyModal(id); }
 
-/* 照片库 = 日常记录里所有带图记录的映射 */
+/* 照片库 = 日常记录里所有带图/带视频记录的映射（v1.5.4） */
 function allPhotos() {
   return Store.get('cc_daily', [])
-    .filter(r => r.img)
+    .filter(r => r.img || r.vid)
     .sort((a, b) => b.date.localeCompare(a.date))
-    .map(r => ({ src: r.img, cap: `${r.emoji || '✨'} ${r.title} · ${fmtDate(r.date)}` }));
+    .map(r => ({
+      src: r.img || '', vid: r.vid || '',
+      cap: `${r.emoji || '✨'} ${r.title} · ${fmtDate(r.date)}`,
+      date: r.date,
+    }));
 }
 
 /* ---------- 纪念日 ---------- */
@@ -633,15 +648,34 @@ function renderMemories() {
   const grid = document.getElementById('memGrid');
   document.getElementById('memEmpty').hidden = photos.length > 0;
   const mc = document.getElementById('memCount');
+  const nVid = photos.filter(p => p.vid).length;
   if (mc) {
     mc.innerHTML = photos.length
-      ? `一共 <b>${photos.length}</b> 张照片，都是我们的小美好 ♡`
+      ? `一共 <b>${photos.length}</b> 张${nVid ? `（含 ${nVid} 段视频）` : ''}，都是我们的小美好 ♡`
       : '';
   }
-  grid.innerHTML = photos.map((p, i) => `
-    <div class="mem-item reveal" data-i="${i}">
-      <img src="${p.src}" alt="${escAttr(p.cap)}" loading="lazy">
-      <div class="mem-cap">${esc(p.cap)}</div>
+  // 按月份分组（v1.5.4）
+  const groups = [];
+  photos.forEach((p, i) => {
+    const ym = (p.date || '').slice(0, 7) || '未知';
+    let g = groups.find(x => x.ym === ym);
+    if (!g) { g = { ym, list: [] }; groups.push(g); }
+    g.list.push(Object.assign({ i }, p));
+  });
+  const ymLabel = ym => {
+    const [y, m] = ym.split('-');
+    return (y && m) ? `${y} 年 ${+m} 月` : ym;
+  };
+  grid.innerHTML = groups.map(g => `
+    <div class="mem-month"><span>${esc(ymLabel(g.ym))}</span><em>${g.list.length} ${g.list.some(x => x.vid) ? '个' : '张'}</em></div>
+    <div class="mem-grid-inner">
+      ${g.list.map(p => `
+        <div class="mem-item reveal${p.vid ? ' mem-video' : ''}" data-i="${p.i}">
+          ${p.vid
+            ? `<video src="${escAttr(p.vid)}" preload="metadata" muted playsinline></video><span class="mem-play">▶</span>`
+            : `<img src="${escAttr(p.src)}" alt="${escAttr(p.cap)}" loading="lazy">`}
+          <div class="mem-cap">${esc(p.cap)}</div>
+        </div>`).join('')}
     </div>`).join('');
   grid.querySelectorAll('.mem-item').forEach(el =>
     el.onclick = () => openLightbox(+el.dataset.i));
@@ -1173,7 +1207,7 @@ function delRecord(key, id) {
 }
 
 /* ---------- 弹窗骨架 ---------- */
-const modalState = { emoji: null, img: null, mood: null, noteFrom: null, noteTo: null, annivEmoji: null, quizWho: 'cc', festWho: '我们', voiceWho: '我们', letterTo: null, letterFrom: null };
+const modalState = { emoji: null, img: null, vidFile: null, mood: null, noteFrom: null, noteTo: null, annivEmoji: null, quizWho: 'cc', festWho: '我们', voiceWho: '我们', letterTo: null, letterFrom: null };
 
 function openModal(title, bodyHTML, onOk) {
   document.getElementById('modalTitle').textContent = title;
@@ -1203,12 +1237,28 @@ function bindImgPicker() {
   input.onchange = async () => {
     const f = input.files[0];
     if (!f) return;
+    const isVid = (f.type || '').startsWith('video/');
+    if (isVid) {                                   // v1.5.4：支持视频
+      if (!Sync.enabled() || !Sync.dataKey()) { toast('视频要走云端存储，先联网解锁再来 🎬'); return; }
+      if (f.size > 80 * 1024 * 1024) { toast('视频有点大（>80MB），剪短一点试试 ˙ᗜ˙'); return; }
+      modalState.img = null;
+      modalState.vidFile = f;
+      const prev = document.getElementById('f_preview');
+      prev.hidden = true;
+      const tip = document.getElementById('f_vid_tip');
+      if (tip) { tip.hidden = false; tip.textContent = `🎬 已选视频：${f.name}（${(f.size / 1048576).toFixed(1)}MB），保存时上传`; }
+      toast('视频选好啦，保存时会上传 🎬');
+      return;
+    }
     if (f.size > 12 * 1024 * 1024) { toast('照片有点大（>12MB），换一张试试'); return; }
     toast('处理照片中…');
     try {
       modalState.img = await compressImage(f);
       const prev = document.getElementById('f_preview');
       prev.src = modalState.img; prev.hidden = false;
+      modalState.vidFile = null;
+      const tip = document.getElementById('f_vid_tip');
+      if (tip) tip.hidden = true;
       toast('照片准备好啦 ✓');
     } catch { toast('这张照片读不出来，换一张试试'); }
   };
@@ -1226,9 +1276,37 @@ function openLightbox(i) {
 function showLb() {
   const p = lbList[lbIdx];
   if (!p) return;
-  document.getElementById('lbImg').src = p.src;
+  const img = document.getElementById('lbImg');
+  const vid = document.getElementById('lbVid');
+  if (p.vid) {                       // v1.5.4：视频
+    img.hidden = true; img.removeAttribute('src');
+    if (vid) { vid.hidden = false; vid.src = p.vid; }
+  } else {
+    if (vid) { vid.hidden = true; try { vid.pause(); } catch (e) {} vid.removeAttribute('src'); }
+    img.hidden = false; img.src = p.src;
+  }
   document.getElementById('lbCap').textContent = p.cap;
 }
+/* v1.5.4：手机左右滑动切图 / 下滑关闭 */
+(function lbSwipe() {
+  const box = document.getElementById('lightbox');
+  if (!box) return;
+  let sx = 0, sy = 0, st = 0;
+  box.addEventListener('touchstart', e => {
+    const t = e.changedTouches[0];
+    sx = t.clientX; sy = t.clientY; st = Date.now();
+  }, { passive: true });
+  box.addEventListener('touchend', e => {
+    const t = e.changedTouches[0];
+    const dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Date.now() - st > 800) return;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+      if (lbList.length > 1) { dx < 0 ? lbNext() : lbPrev(); }
+    } else if (dy > 90 && Math.abs(dy) > Math.abs(dx)) {
+      closeLightbox();
+    }
+  }, { passive: true });
+})();
 function lbKeys(e) {
   if (e.key === 'Escape') closeLightbox();
   if (e.key === 'ArrowLeft') lbPrev();
