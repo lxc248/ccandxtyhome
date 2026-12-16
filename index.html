@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="css/style.css?v=1.1.1">
+<link rel="stylesheet" href="css/style.css?v=1.1.2">
 </head>
 <body>
 
@@ -51,6 +51,7 @@
       <a href="#wishes" data-nav="wishes" class="nav-link">心愿</a>
       <a href="#memories" data-nav="memories" class="nav-link">回忆</a>
       <a href="#capsules" data-nav="capsules" class="nav-link">胶囊</a>
+      <a href="#notes" data-nav="notes" class="nav-link">悄悄话</a>
     </nav>
     <div class="top-days" id="topDays" title="在一起的天数">♡ <b id="daysBadge">…</b> 天</div>
     <button class="nav-toggle" id="navToggle" aria-label="菜单">
@@ -220,6 +221,20 @@
       </div>
       <button class="fab" id="addCapBtn" title="写一封给未来">＋</button>
     </section>
+
+    <!-- ============ 悄悄话 ============ -->
+    <section id="page-notes" class="page">
+      <div class="page-head">
+        <h2 class="page-title">💌 悄悄话</h2>
+        <p class="page-sub">想对 TA 说的话，贴在这里就不会忘</p>
+      </div>
+      <div class="note-list" id="noteList"></div>
+      <div class="empty" id="noteEmpty" hidden>
+        <svg viewBox="0 0 120 96" class="empty-svg"><rect x="22" y="22" width="76" height="54" rx="8" fill="#FFF3E0" stroke="#5D4037" stroke-width="3"/><path d="M22 32l38 24 38-24" fill="none" stroke="#5D4037" stroke-width="3" stroke-linejoin="round"/><path d="M54 66c0-5 6-6 8-1 2-5 8-4 8 1 0 5-6 8-8 10-2-2-8-5-8-10z" fill="#FFB5C2" stroke="#5D4037" stroke-width="2.2" stroke-linejoin="round"/></svg>
+        <p>还没有悄悄话 —— 写第一句吧 💌</p>
+      </div>
+      <button class="fab" id="addNoteBtn" title="写一句悄悄话">＋</button>
+    </section>
   </main>
 
   <footer class="footer">
@@ -230,7 +245,7 @@
       <button class="footer-link" id="btnImport" title="用备份文件恢复记录">恢复备份</button>
       <input type="file" id="importFile" accept=".json,application/json" hidden>
     </p>
-    <p class="footer-ver">v1.1.1 · ccandxtyhome.info</p>
+    <p class="footer-ver">v1.1.2 · ccandxtyhome.info</p>
   </footer>
 </div>
 
@@ -260,10 +275,10 @@
 <!-- 小吐司提示 -->
 <div class="toast" id="toast" hidden></div>
 
-<script src="js/data.js?v=1.1.1"></script>
-<script src="js/config.js?v=1.1.1"></script>
-<script src="js/sync.js?v=1.1.1"></script>
-<script src="js/lock.js?v=1.1.1"></script>
-<script src="js/app.js?v=1.1.1"></script>
+<script src="js/data.js?v=1.1.2"></script>
+<script src="js/config.js?v=1.1.2"></script>
+<script src="js/sync.js?v=1.1.2"></script>
+<script src="js/lock.js?v=1.1.2"></script>
+<script src="js/app.js?v=1.1.2"></script>
 </body>
 </html>

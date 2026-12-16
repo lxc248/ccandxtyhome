@@ -534,6 +534,32 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .mood-clear{font-size:12.5px;color:var(--ink-soft)}
 
 /* ============================================================
+   悄悄话（v1.1.2）—— 便利贴墙
+   ============================================================ */
+.note-list{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));align-items:start}
+.note-item{
+  position:relative;padding:20px 18px 14px;border:2px solid var(--ink);border-radius:14px;
+  box-shadow:var(--shadow);transform:rotate(-.6deg);
+  transition:transform .25s var(--bounce), box-shadow .25s;
+}
+.note-item:nth-child(3n+2){transform:rotate(.8deg)}
+.note-item:nth-child(4n+3){transform:rotate(-1.1deg)}
+.note-item:hover{transform:rotate(0deg) translateY(-4px);box-shadow:6px 6px 0 rgba(93,64,55,.18)}
+.note-item:nth-child(4n+1){background:#FFF6E5}
+.note-item:nth-child(4n+2){background:#FFF0F4}
+.note-item:nth-child(4n+3){background:#EAF7F4}
+.note-item:nth-child(4n+4){background:#FFF8D6}
+.note-item::before{ /* 图钉 */
+  content:"";position:absolute;top:-8px;left:50%;transform:translateX(-50%);
+  width:14px;height:14px;border-radius:50%;background:var(--primary);border:2px solid var(--ink);
+}
+.note-text{font-size:15.5px;line-height:1.9;white-space:pre-wrap;word-break:break-word}
+.note-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;font-size:12.5px;color:var(--ink-soft)}
+.note-from{font-size:13px;color:var(--ink)}
+.note-arrow{color:var(--pink-deep);margin:0 4px}
+.note-date{font-size:12px;color:var(--ink-soft);opacity:.85}
+
+/* ============================================================
    空状态 / Toast / 页脚
    ============================================================ */
 .empty{text-align:center;padding:50px 0 30px;color:var(--ink-soft)}

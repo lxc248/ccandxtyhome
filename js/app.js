@@ -6,10 +6,10 @@
 document.addEventListener('DOMContentLoaded', async () => {
   seedData();
   await Sync.init();
-  await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_photos', 'cc_capsules', 'cc_moods']);
+  await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_photos', 'cc_capsules', 'cc_moods', 'cc_notes']);
   // 首屏把本地已有数据也推上去（首次启用云同步 / 换设备时很有用）
   if (Sync.enabled()) {
-    ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods'].forEach(k => {
+    ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes'].forEach(k => {
       const v = Store.get(k);
       const hasData = v && (Array.isArray(v) ? v.length : Object.keys(v).length);
       if (hasData) Sync.push(k, v);
@@ -27,7 +27,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 /* ---------- 路由 ---------- */
 function route() {
   const hash = location.hash.replace('#', '') || 'home';
-  const valid = ['home', 'daily', 'anniversary', 'wishes', 'memories', 'capsules'];
+  const valid = ['home', 'daily', 'anniversary', 'wishes', 'memories', 'capsules', 'notes'];
   const page = valid.includes(hash) ? hash : 'home';
 
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -50,6 +50,7 @@ function render(page) {
   if (page === 'wishes')      renderWishes();
   if (page === 'memories')    renderMemories();
   if (page === 'capsules')    renderCapsules();
+  if (page === 'notes')       renderNotes();
   observeReveal();
 }
 
@@ -523,6 +524,68 @@ function openCapsuleModal(id = null) {
 let capModalAuthor = '我们';
 function editCapsule(id) { openCapsuleModal(id); }
 
+/* ---------- 悄悄话（v1.1.2） ---------- */
+function renderNotes() {
+  const list = Store.get('cc_notes', []).slice().sort((a, b) => (b.created || '').localeCompare(a.created || ''));
+  const box = document.getElementById('noteList');
+  box.innerHTML = list.map(n => `
+    <div class="note-item reveal">
+      <div class="note-text">${esc(n.text || '').replace(/\n/g, '<br>')}</div>
+      <div class="note-foot">
+        <span class="note-from">${esc(n.from || '我')}<span class="note-arrow">→</span>${esc(n.to || 'TA')}</span>
+        <span class="note-date">${esc(n.created || '')}</span>
+        <span class="tl-ops">
+          <button class="tl-op" onclick="editNote('${escAttr(n.id)}')">编辑</button>
+          <button class="tl-op" onclick="delRecord('cc_notes','${escAttr(n.id)}')">删除</button>
+        </span>
+      </div>
+    </div>`).join('');
+  document.getElementById('noteEmpty').hidden = list.length > 0;
+}
+
+function openNoteModal(id = null) {
+  const n = id ? Store.get('cc_notes', []).find(x => x.id === id) : null;
+  const people = [CC.BOY.name, CC.GIRL.name];
+  modalState.noteFrom = n ? n.from : CC.BOY.name;
+  modalState.noteTo = n ? n.to : CC.GIRL.name;
+  openModal(n ? '修改悄悄话' : '写一句悄悄话 💌', `
+    <div class="f-field"><label class="f-label">从</label>
+      <div class="f-emoji-row" id="f_from">
+        ${people.map(p => `<button class="f-chip ${modalState.noteFrom === p ? 'on' : ''}" data-p="${p}">${p}</button>`).join('')}
+      </div></div>
+    <div class="f-field"><label class="f-label">给</label>
+      <div class="f-emoji-row" id="f_to">
+        ${people.map(p => `<button class="f-chip ${modalState.noteTo === p ? 'on' : ''}" data-p="${p}">${p}</button>`).join('')}
+      </div></div>
+    <div class="f-field"><label class="f-label">想说的话</label>
+      <textarea class="f-textarea" id="f_text" maxlength="300" placeholder="今天想对你说…">${n ? esc(n.text || '') : ''}</textarea></div>
+  `, () => {
+    const text = document.getElementById('f_text').value.trim();
+    if (!text) { toast('写一句吧 ˙ᗜ˙'); return false; }
+    const rec = {
+      id: n ? n.id : uid(),
+      from: modalState.noteFrom, to: modalState.noteTo,
+      text, created: n ? n.created : todayStr(),
+    };
+    const arr = Store.get('cc_notes', []);
+    const i = arr.findIndex(x => x.id === rec.id);
+    if (i >= 0) arr[i] = rec; else arr.unshift(rec);
+    if (!safeStoreSet('cc_notes', arr)) return false;
+    Sync.push('cc_notes', arr);
+    renderNotes();
+    toast(n ? '改好啦 ♡' : '悄悄话已贴上 ♡');
+    return true;
+  });
+  const bindPicker = (sel, key) => document.querySelectorAll(sel + ' .f-chip').forEach(b => b.onclick = () => {
+    document.querySelectorAll(sel + ' .f-chip').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    modalState[key] = b.dataset.p;
+  });
+  bindPicker('#f_from', 'noteFrom');
+  bindPicker('#f_to', 'noteTo');
+}
+function editNote(id) { openNoteModal(id); }
+
 /* ---------- 通用：删除 ---------- */
 function delRecord(key, id) {
   if (!confirm('确定删除这一条吗？（删掉就找不回来啦）')) return;
@@ -534,7 +597,7 @@ function delRecord(key, id) {
 }
 
 /* ---------- 弹窗骨架 ---------- */
-const modalState = { emoji: null, img: null, mood: null };
+const modalState = { emoji: null, img: null, mood: null, noteFrom: null, noteTo: null };
 
 function openModal(title, bodyHTML, onOk) {
   document.getElementById('modalTitle').textContent = title;
@@ -645,6 +708,7 @@ document.getElementById('modalMask').addEventListener('click', e => {
 document.getElementById('addDailyBtn').onclick = () => openDailyModal();
 document.getElementById('addWishBtn').onclick = () => openWishModal();
 document.getElementById('addCapBtn').onclick = () => openCapsuleModal();
+document.getElementById('addNoteBtn').onclick = () => openNoteModal();
 document.getElementById('dailySearch').oninput = e => { dailyKeyword = e.target.value.trim(); renderDaily(); };
 document.getElementById('moodPrev').onclick = () => shiftMoodMonth(-1);
 document.getElementById('moodNext').onclick = () => shiftMoodMonth(1);
@@ -656,7 +720,7 @@ document.getElementById('lightbox').addEventListener('click', e => {
 });
 
 /* ---------- 数据备份 / 恢复（v1.0.3） ---------- */
-const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_start_date'];
+const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_start_date'];
 
 function exportBackup() {
   const data = {
