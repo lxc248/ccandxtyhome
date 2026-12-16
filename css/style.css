@@ -504,6 +504,36 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .f-chip.on{border-color:var(--primary);background:var(--card-cream);color:var(--ink);box-shadow:var(--shadow-sm)}
 
 /* ============================================================
+   心情日历（v1.1.1）
+   ============================================================ */
+.mood-card{padding:16px 18px 12px;margin-bottom:16px}
+.mood-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px;flex-wrap:wrap}
+.mood-title{font-size:16px}
+.mood-nav{display:flex;align-items:center;gap:8px}
+.mood-btn{
+  width:30px;height:30px;border-radius:50%;border:2px solid var(--ink);background:#fff;
+  font-size:16px;line-height:1;box-shadow:var(--shadow-sm);display:grid;place-items:center;
+  transition:transform .2s var(--bounce);
+}
+.mood-btn:hover{transform:translateY(-2px)}
+.mood-ym{font-size:14px;min-width:96px;text-align:center;color:var(--ink)}
+.mood-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.mood-wd{font-size:11px;color:var(--ink-soft);text-align:center;padding-bottom:2px}
+.mood-pad{height:42px}
+.mood-cell{
+  position:relative;height:42px;border-radius:12px;border:2px solid transparent;
+  background:var(--card-cream);display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:1px;transition:all .18s var(--bounce);
+}
+.mood-cell:hover{border-color:var(--pink);transform:translateY(-1px)}
+.mood-d{font-size:11px;color:var(--ink-soft);line-height:1}
+.mood-e{font-size:16px;line-height:1}
+.mood-today{border-color:var(--primary);background:#FFF6EC}
+.mood-future{opacity:.3;pointer-events:none}
+.mood-tip{font-size:12.5px;color:var(--ink-soft);text-align:center;margin-top:10px}
+.mood-clear{font-size:12.5px;color:var(--ink-soft)}
+
+/* ============================================================
    空状态 / Toast / 页脚
    ============================================================ */
 .empty{text-align:center;padding:50px 0 30px;color:var(--ink-soft)}

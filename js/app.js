@@ -6,12 +6,13 @@
 document.addEventListener('DOMContentLoaded', async () => {
   seedData();
   await Sync.init();
-  await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_photos', 'cc_capsules']);
+  await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_photos', 'cc_capsules', 'cc_moods']);
   // 首屏把本地已有数据也推上去（首次启用云同步 / 换设备时很有用）
   if (Sync.enabled()) {
-    ['cc_daily', 'cc_wishes', 'cc_capsules'].forEach(k => {
+    ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods'].forEach(k => {
       const v = Store.get(k);
-      if (Array.isArray(v) && v.length) Sync.push(k, v);
+      const hasData = v && (Array.isArray(v) ? v.length : Object.keys(v).length);
+      if (hasData) Sync.push(k, v);
     });
   }
   await Lock.init(boot);
@@ -172,6 +173,74 @@ function renderDaily() {
     </div>`;
   }).join('');
   document.getElementById('dailyEmpty').hidden = show.length > 0;
+  renderMoodCalendar();
+}
+
+/* ---------- 心情日历（v1.1.1） ---------- */
+let moodYM = todayStr().slice(0, 7);
+const MOOD_EMOJIS = ['🥰', '😊', '😌', '😢', '😤', '🤒', '🥳', '😴'];
+
+function renderMoodCalendar() {
+  const grid = document.getElementById('moodGrid');
+  if (!grid) return;
+  const [y, m] = moodYM.split('-').map(Number);
+  document.getElementById('moodYM').textContent = `${y} 年 ${m} 月`;
+  const moods = Store.get('cc_moods', {});
+  const firstWd = new Date(y, m - 1, 1).getDay();
+  const daysInMonth = new Date(y, m, 0).getDate();
+  const today = todayStr();
+
+  let html = ['日', '一', '二', '三', '四', '五', '六'].map(w => `<span class="mood-wd">${w}</span>`).join('');
+  for (let i = 0; i < firstWd; i++) html += `<span class="mood-pad"></span>`;
+  for (let d = 1; d <= daysInMonth; d++) {
+    const date = `${moodYM}-${String(d).padStart(2, '0')}`;
+    const em = moods[date] || '';
+    const cls = ['mood-cell'];
+    if (date === today) cls.push('mood-today');
+    if (date > today) cls.push('mood-future');
+    html += `<button class="${cls.join(' ')}" data-d="${date}"><span class="mood-d">${d}</span>${em ? `<span class="mood-e">${em}</span>` : ''}</button>`;
+  }
+  grid.innerHTML = html;
+  grid.querySelectorAll('.mood-cell').forEach(b => b.onclick = () => openMoodPicker(b.dataset.d));
+
+  const cnt = Object.keys(moods).filter(k => k.startsWith(moodYM)).length;
+  document.getElementById('moodTip').textContent = cnt
+    ? `这个月记了 ${cnt} 天的心情 ♡`
+    : '点一下日期，记录那天的心情';
+}
+
+function shiftMoodMonth(delta) {
+  const [y, m] = moodYM.split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  moodYM = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  renderMoodCalendar();
+}
+
+function openMoodPicker(date) {
+  if (date > todayStr()) { toast('还没到那天呢 ~'); return; }
+  const moods = Store.get('cc_moods', {});
+  const cur = moods[date] || '';
+  modalState.mood = cur || null;
+  openModal('记录心情 · ' + fmtDate(date), `
+    <div class="f-field"><label class="f-label">那天的心情是</label>
+      <div class="f-emoji-row" id="f_moods">
+        ${MOOD_EMOJIS.map(e => `<button class="f-emoji ${cur === e ? 'on' : ''}" data-e="${e}">${e}</button>`).join('')}
+      </div></div>
+    <p class="mood-clear">再点一次已选的表情 = 清除这一天的心情</p>
+  `, () => {
+    const arr = Store.get('cc_moods', {});
+    if (modalState.mood) arr[date] = modalState.mood; else delete arr[date];
+    if (!safeStoreSet('cc_moods', arr)) return false;
+    Sync.push('cc_moods', arr);
+    renderMoodCalendar();
+    toast(modalState.mood ? '心情记下啦 ♡' : '已清除');
+    return true;
+  });
+  document.querySelectorAll('#f_moods .f-emoji').forEach(b => b.onclick = () => {
+    modalState.mood = (modalState.mood === b.dataset.e) ? null : b.dataset.e;
+    document.querySelectorAll('#f_moods .f-emoji').forEach(x =>
+      x.classList.toggle('on', x.dataset.e === modalState.mood));
+  });
 }
 
 /* 通用：本地写入的配额兜底（localStorage 满 / crypto 不可用） */
@@ -465,7 +534,7 @@ function delRecord(key, id) {
 }
 
 /* ---------- 弹窗骨架 ---------- */
-const modalState = { emoji: null, img: null };
+const modalState = { emoji: null, img: null, mood: null };
 
 function openModal(title, bodyHTML, onOk) {
   document.getElementById('modalTitle').textContent = title;
@@ -577,6 +646,8 @@ document.getElementById('addDailyBtn').onclick = () => openDailyModal();
 document.getElementById('addWishBtn').onclick = () => openWishModal();
 document.getElementById('addCapBtn').onclick = () => openCapsuleModal();
 document.getElementById('dailySearch').oninput = e => { dailyKeyword = e.target.value.trim(); renderDaily(); };
+document.getElementById('moodPrev').onclick = () => shiftMoodMonth(-1);
+document.getElementById('moodNext').onclick = () => shiftMoodMonth(1);
 document.getElementById('lbClose').onclick = closeLightbox;
 document.getElementById('lbPrev').onclick = lbPrev;
 document.getElementById('lbNext').onclick = lbNext;
@@ -585,7 +656,7 @@ document.getElementById('lightbox').addEventListener('click', e => {
 });
 
 /* ---------- 数据备份 / 恢复（v1.0.3） ---------- */
-const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_start_date'];
+const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_start_date'];
 
 function exportBackup() {
   const data = {
