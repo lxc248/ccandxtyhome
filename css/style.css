@@ -201,7 +201,8 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
   border-radius:99px;transition:width 1s var(--bounce)}
 
 /* 快捷入口 */
-.quick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:30px 0}
+.quick-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin:30px 0}
+@media(max-width:900px){.quick-grid{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:640px){.quick-grid{grid-template-columns:repeat(2,1fr)}}
 .quick-item{
   background:#fff;border:2px solid var(--ink);border-radius:20px;
@@ -216,6 +217,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .qi-butter{background:linear-gradient(160deg,#fff, #FFF6DC)}
 .qi-mint{background:linear-gradient(160deg,#fff, #E8F8F5)}
 .qi-orange{background:linear-gradient(160deg,#fff, #FFEDE4)}
+.qi-letter{background:linear-gradient(160deg,#fff, #FFEFF7)}
 
 /* 语录卡 */
 .quote-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:8px 0 26px}
@@ -598,6 +600,41 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .ms-item span{font-size:12px;color:var(--ink-soft)}
 
 /* ============================================================
+   情书（v1.5.2）
+   ============================================================ */
+.letter-list{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));align-items:start}
+.letter-item{position:relative;background:linear-gradient(160deg,#fff,#FFF3E9);border:2px solid var(--ink);
+  border-radius:14px;padding:20px 18px 14px;box-shadow:var(--shadow);cursor:pointer;overflow:hidden;
+  transition:transform .25s var(--bounce)}
+.letter-item:hover{transform:translateY(-4px) rotate(-.6deg)}
+.letter-item::before{
+  content:"";position:absolute;left:0;right:0;top:0;height:36px;pointer-events:none;
+  background:linear-gradient(135deg,transparent 49%,rgba(255,196,196,.5) 50%);
+}
+.letter-cap{font-size:12.5px;color:var(--pink-deep);margin-bottom:2px}
+.letter-title{font-size:17px;margin-bottom:4px}
+.letter-ex{font-size:13.5px;color:var(--ink-soft);line-height:1.7;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.letter-date{margin-top:10px;font-size:12px;color:var(--ink-soft);opacity:.85}
+
+.letter-view{position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;
+  background:rgba(60,40,30,.55);backdrop-filter:blur(4px);padding:18px;overflow:auto}
+.lv-paper{position:relative;width:min(620px,94vw);max-height:88vh;overflow:auto;
+  background:repeating-linear-gradient(#FFFDF6 0 30px, #F3E6D6 30px 31px);
+  border:2.5px solid var(--ink);border-radius:16px;
+  box-shadow:6px 6px 0 rgba(60,40,30,.28);padding:36px 30px 20px;
+  animation:letterOpen .55s var(--bounce)}
+@keyframes letterOpen{
+  from{transform:rotateX(-72deg) translateY(26px);opacity:0;transform-origin:top center}
+  to{transform:none;opacity:1;transform-origin:top center}
+}
+.lv-close{position:absolute;right:14px;top:10px;font-size:17px;color:var(--ink-soft)}
+.lv-to{font-size:15px;color:var(--ink-soft);margin-bottom:6px}
+.lv-title{font-size:22px;margin-bottom:12px}
+.lv-text{font-size:16px;line-height:2.05;white-space:pre-wrap;word-break:break-word}
+.lv-sign{margin-top:18px;text-align:right;font-size:15px;color:var(--ink-soft)}
+.lv-ops{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+
+/* ============================================================
    开屏动画 + 首页封面（v1.5.1）
    ============================================================ */
 .splash{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;
@@ -657,6 +694,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .story-chip.k-capsule{background:#9C87D6}
 .story-chip.k-note{background:var(--pink-deep)}
 .story-chip.k-voice{background:#E57373}
+.story-chip.k-letter{background:#D78BB8}
 
 /* ============================================================
    节日庆祝（v1.4.1）
@@ -860,6 +898,7 @@ html[data-theme="dark"] .qi-pink{background:linear-gradient(160deg,#2b2320,#3a25
 html[data-theme="dark"] .qi-butter{background:linear-gradient(160deg,#2b2320,#3a3120)}
 html[data-theme="dark"] .qi-mint{background:linear-gradient(160deg,#2b2320,#213430)}
 html[data-theme="dark"] .qi-orange{background:linear-gradient(160deg,#2b2320,#3a2a22)}
+html[data-theme="dark"] .qi-letter{background:linear-gradient(160deg,#2b2320,#3a2b33)}
 html[data-theme="dark"] .qc-alt{background:#33272c}
 html[data-theme="dark"] .cap-locked{background:linear-gradient(160deg,#2a2320,#2f2a22)}
 html[data-theme="dark"] .cap-open{background:linear-gradient(160deg,#2a2320,#33262a)}

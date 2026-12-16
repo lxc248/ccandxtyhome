@@ -10,10 +10,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   async function onUnlocked() {
     if (Sync.enabled() && Sync.dataKey()) {
       await Sync.init();
-      await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_tomb']);
+      await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_tomb']);
       seedData();     // ★ v1.4.2：拉完云端再决定要不要播种（以前每台新设备都补一条 → 云端 5 条重复）
       // 首屏把本地已有数据也推上去（首次启用云同步 / 换设备时很有用）
-      ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover'].forEach(k => {
+      ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters'].forEach(k => {
         const v = Store.get(k);
         const hasData = v && (Array.isArray(v) ? v.length : Object.keys(v).length);
         if (hasData) Sync.push(k, v);
@@ -33,7 +33,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (Date.now() - lastPull < 15000) return;
       lastPull = Date.now();
       if (Sync.enabled() && Sync.dataKey()) {
-        await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_tomb']);
+        await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_tomb']);
         render(location.hash.replace('#', '') || 'home');
       }
     });
@@ -44,7 +44,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 /* ---------- 路由 ---------- */
 function route() {
   const hash = location.hash.replace('#', '') || 'home';
-  const valid = ['home', 'daily', 'anniversary', 'wishes', 'memories', 'capsules', 'notes', 'quiz', 'festival', 'story'];
+  const valid = ['home', 'daily', 'anniversary', 'wishes', 'memories', 'capsules', 'notes', 'quiz', 'festival', 'story', 'letter'];
   const page = valid.includes(hash) ? hash : 'home';
 
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -73,6 +73,7 @@ function render(page) {
   if (page === 'quiz')        renderQuiz();
   if (page === 'festival')    renderFestival();
   if (page === 'story')       renderStory();
+  if (page === 'letter')      renderLetters();
   observeReveal();
 }
 
@@ -1099,6 +1100,10 @@ function buildStory() {
     if (v.created) out.push({ date: v.created, kind: 'voice', emoji: '🎙', title: '语音留言', text: `${v.who || '我们'}${v.dur ? ' · ' + v.dur + ' 秒' : ''}` });
   });
 
+  Store.get('cc_letters', []).forEach(l => {
+    if (l.created) out.push({ date: l.created, kind: 'letter', emoji: '💌', title: l.title || '一封情书', text: `${l.from || '我'} → ${l.to || 'TA'}` });
+  });
+
   // 过去的里程碑（100 天 / 一周年 / 520 天 …）
   const today = todayStr();
   [[100, '百日'], [365, '一周年'], [520, '520 天'], [777, '777 天'], [1000, '1000 天'], [1314, '1314 天']]
@@ -1118,7 +1123,7 @@ function renderStory() {
   document.getElementById('storyEmpty').hidden = list.length > 1;
   document.getElementById('storyCount').textContent =
     `一共 ${list.length} 件事 · 从 ${fmtDate(startDate())} 到现在`;
-  const KIND = { start: '开始', milestone: '里程碑', wish: '心愿', wishdone: '实现了', capsule: '时光胶囊', note: '悄悄话', voice: '语音' };
+  const KIND = { start: '开始', milestone: '里程碑', wish: '心愿', wishdone: '实现了', capsule: '时光胶囊', note: '悄悄话', voice: '语音', letter: '情书' };
   box.innerHTML = list.map(it => {
     const [y, m, d] = it.date.split('-');
     const chip = it.kind === 'daily' ? '' : `<span class="story-chip k-${it.kind}">${KIND[it.kind] || it.kind}</span>`;
@@ -1162,7 +1167,7 @@ function delRecord(key, id) {
 }
 
 /* ---------- 弹窗骨架 ---------- */
-const modalState = { emoji: null, img: null, mood: null, noteFrom: null, noteTo: null, annivEmoji: null, quizWho: 'cc', festWho: '我们', voiceWho: '我们' };
+const modalState = { emoji: null, img: null, mood: null, noteFrom: null, noteTo: null, annivEmoji: null, quizWho: 'cc', festWho: '我们', voiceWho: '我们', letterTo: null, letterFrom: null };
 
 function openModal(title, bodyHTML, onOk) {
   document.getElementById('modalTitle').textContent = title;
@@ -1275,6 +1280,10 @@ document.getElementById('addWishBtn').onclick = () => openWishModal();
 document.getElementById('addCapBtn').onclick = () => openCapsuleModal();
 document.getElementById('addNoteBtn').onclick = () => openNoteModal();
 document.getElementById('voiceBtn').onclick = () => openVoiceModal();
+document.getElementById('addLetterBtn').onclick = () => openLetterModal();
+document.getElementById('lvClose').onclick = () => closeLetterView();
+document.getElementById('lvEdit').onclick = () => { const id = letterCur && letterCur.id; closeLetterView(); openLetterModal(id); };
+document.getElementById('lvDel').onclick = () => delLetter();
 document.getElementById('addAnnivBtn').onclick = () => openCustomAnnivModal();
 document.getElementById('blindBtn').onclick = () => showRandomMemory();
 document.getElementById('rlBtn').onclick = () => spinIdea();
@@ -1439,7 +1448,7 @@ async function openCardModal() {
 }
 
 /* ---------- 数据备份 / 恢复（v1.0.3） ---------- */
-const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_start_date', 'cc_tomb'];
+const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_start_date', 'cc_tomb'];
 
 function exportBackup() {
   const data = {
@@ -1549,6 +1558,102 @@ function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({
 function escAttr(s) { return esc(s); }
 
 
+/* ---------- 情书（v1.5.2） ---------- */
+let letterCur = null;
+
+function renderLetters() {
+  const list = Store.get('cc_letters', []) || [];
+  const box = document.getElementById('letterList');
+  if (!box) return;
+  const cnt = document.getElementById('letterCount');
+  if (cnt) cnt.textContent = list.length ? `共 ${list.length} 封情书 · 写给彼此的话` : '';
+  document.getElementById('letterEmpty').hidden = list.length > 0;
+  box.innerHTML = list.slice().sort((a, b) => (b.created || '').localeCompare(a.created || '')).map(l => `
+    <div class="letter-item reveal" onclick="openLetterView('${escAttr(l.id)}')">
+      <div class="letter-cap">致 ${esc(l.to || 'TA')}</div>
+      <div class="letter-title">${esc(l.title || '无题')}</div>
+      <div class="letter-ex">${esc((l.text || '').replace(/\n/g, ' ')).slice(0, 80)}</div>
+      <div class="letter-date">${esc(l.from || '')} · ${fmtDate(l.created)}</div>
+    </div>`).join('');
+}
+
+function openLetterView(id) {
+  const l = (Store.get('cc_letters', []) || []).find(x => x.id === id);
+  if (!l) return;
+  letterCur = l;
+  document.getElementById('lvTo').textContent = `致 ${l.to || 'TA'}：`;
+  document.getElementById('lvTitle').textContent = l.title || '无题';
+  document.getElementById('lvText').textContent = l.text || '';
+  document.getElementById('lvSign').textContent = `${l.from || '我'}  ·  ${fmtDate(l.created)}`;
+  document.getElementById('letterView').hidden = false;
+  const paper = document.getElementById('lvPaper');
+  paper.style.animation = 'none';
+  void paper.offsetWidth;          // 重启动画
+  paper.style.animation = '';
+}
+
+function closeLetterView() {
+  document.getElementById('letterView').hidden = true;
+  letterCur = null;
+}
+
+function delLetter() {
+  if (!letterCur) return;
+  if (!confirm('删掉这封情书吗？')) return;
+  const arr = (Store.get('cc_letters', []) || []).filter(x => x.id !== letterCur.id);
+  Store.set('cc_letters', arr);
+  addTomb('cc_letters', letterCur.id);
+  Sync.push('cc_letters', arr);
+  closeLetterView();
+  renderLetters();
+  toast('已删除');
+}
+
+function openLetterModal(id = null) {
+  const l = id ? (Store.get('cc_letters', []) || []).find(x => x.id === id) : null;
+  const people = [CC.BOY.name, CC.GIRL.name];
+  modalState.letterTo = l ? l.to : CC.GIRL.name;
+  modalState.letterFrom = l ? l.from : CC.BOY.name;
+
+  openModal(l ? '编辑情书' : '写一封情书 💌', `
+    <div class="f-field"><label class="f-label">写给谁</label>
+      <div class="f-emoji-row" id="f_lt_to">
+        ${people.map(p => `<button class="f-chip ${modalState.letterTo === p ? 'on' : ''}" data-p="${p}">${p}</button>`).join('')}
+      </div></div>
+    <div class="f-field"><label class="f-label">标题</label>
+      <input class="f-input" id="f_lt_title" maxlength="30" placeholder="比如：写给一年后的你" value="${l ? escAttr(l.title) : ''}"></div>
+    <div class="f-field"><label class="f-label">正文</label>
+      <textarea class="f-textarea" id="f_lt_text" maxlength="3000" style="min-height:170px"
+        placeholder="想说的话，慢慢写…">${l ? esc(l.text || '') : ''}</textarea></div>
+    <div class="f-field"><label class="f-label">署名</label>
+      <div class="f-emoji-row" id="f_lt_from">
+        ${people.map(p => `<button class="f-chip ${modalState.letterFrom === p ? 'on' : ''}" data-p="${p}">${p}</button>`).join('')}
+      </div></div>
+  `, () => {
+    const title = (document.getElementById('f_lt_title').value || '').trim();
+    const text = (document.getElementById('f_lt_text').value || '').trim();
+    if (!title) { toast('给这封信起个标题吧 ˙ᗜ˙'); return false; }
+    if (!text) { toast('写点内容呀，TA 会看到的 ♡'); return false; }
+    const rec = { id: l ? l.id : uid(), title, text, to: modalState.letterTo, from: modalState.letterFrom, created: l ? l.created : todayStr() };
+    const arr = Store.get('cc_letters', []) || [];
+    const i = arr.findIndex(x => x.id === rec.id);
+    if (i >= 0) arr[i] = rec; else arr.unshift(rec);
+    if (!safeStoreSet('cc_letters', arr)) return false;
+    Sync.push('cc_letters', arr);
+    renderLetters();
+    toast(l ? '改好啦 ♡' : '情书已寄出 💌');
+    return true;
+  });
+
+  const bind = (sel, key) => document.querySelectorAll(sel + ' .f-chip').forEach(b => b.onclick = () => {
+    document.querySelectorAll(sel + ' .f-chip').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    modalState[key] = b.dataset.p;
+  });
+  bind('#f_lt_to', 'letterTo');
+  bind('#f_lt_from', 'letterFrom');
+}
+
 /* ---------- 开屏动画（v1.5.1） ---------- */
 function showSplash() {
   const el = document.getElementById('splash');
@@ -1615,6 +1720,8 @@ document.addEventListener('keydown', e => {
   const typing = tag === 'input' || tag === 'textarea' || tg.isContentEditable;
 
   if (e.key === 'Escape') {
+    const lv = document.getElementById('letterView');
+    if (lv && !lv.hidden) { closeLetterView(); return; }
     const mask = document.getElementById('modalMask');
     if (mask && !mask.hidden) { closeModal(); return; }
   }

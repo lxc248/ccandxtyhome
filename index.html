@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="css/style.css?v=1.5.1">
+<link rel="stylesheet" href="css/style.css?v=1.5.2">
 </head>
 <body>
 
@@ -137,6 +137,9 @@
         </a>
         <a href="#memories" class="quick-item qi-orange">
           <div class="qi-icon">📸</div><div class="qi-t">回忆库</div><div class="qi-s">翻翻老照片</div>
+        </a>
+        <a href="#letter" class="quick-item qi-letter">
+          <div class="qi-icon">💌</div><div class="qi-t">情书</div><div class="qi-s">写一封长信</div>
         </a>
       </div>
 
@@ -358,6 +361,21 @@
         <p>故事才刚开始 —— 去写一条日常、许个心愿吧 ✨</p>
       </div>
     </section>
+
+    <!-- ============ 情书 ============ -->
+    <section id="page-letter" class="page">
+      <div class="page-head">
+        <h2 class="page-title">💌 情书</h2>
+        <p class="page-sub">有些话，值得写成长长的一封信</p>
+      </div>
+      <p class="story-count" id="letterCount"></p>
+      <div class="letter-list" id="letterList"></div>
+      <div class="empty" id="letterEmpty" hidden>
+        <svg viewBox="0 0 120 96" class="empty-svg"><rect x="20" y="28" width="80" height="52" rx="6" fill="#FFF3E0" stroke="#5D4037" stroke-width="3"/><path d="M20 34l40 26 40-26" fill="none" stroke="#5D4037" stroke-width="3" stroke-linejoin="round"/><path d="M52 74c0-5 6-6 8-1 2-5 8-4 8 1 0 5-6 8-8 10-2-2-8-5-8-10z" fill="#FFB5C2" stroke="#5D4037" stroke-width="2.2" stroke-linejoin="round"/></svg>
+        <p>还没有情书 —— 写第一封吧 💌</p>
+      </div>
+      <button class="fab" id="addLetterBtn" title="写一封情书">＋</button>
+    </section>
   </main>
 
   <footer class="footer">
@@ -376,7 +394,7 @@
       <span class="footer-dot">·</span>
       <button class="footer-link" id="btnFest" title="节日庆祝页">🎄 节日</button>
     </p>
-    <p class="footer-ver">v1.5.1 · ccandxtyhome.info · <button id="secBadge" class="sec-badge">🔒 云端自检中…</button></p>
+    <p class="footer-ver">v1.5.2 · ccandxtyhome.info · <button id="secBadge" class="sec-badge">🔒 云端自检中…</button></p>
   </footer>
 </div>
 
@@ -403,14 +421,29 @@
   <button class="lb-next" id="lbNext" aria-label="下一张">›</button>
 </div>
 
+<!-- 情书阅读浮层（v1.5.2） -->
+<div class="letter-view" id="letterView" hidden>
+  <div class="lv-paper" id="lvPaper">
+    <button class="lv-close" id="lvClose" aria-label="关闭">✕</button>
+    <div class="lv-to" id="lvTo"></div>
+    <h3 class="lv-title" id="lvTitle"></h3>
+    <div class="lv-text" id="lvText"></div>
+    <div class="lv-sign" id="lvSign"></div>
+    <div class="lv-ops">
+      <button class="tl-op" id="lvEdit">编辑</button>
+      <button class="tl-op" id="lvDel">删除</button>
+    </div>
+  </div>
+</div>
+
 <!-- 小吐司提示 -->
 <div class="toast" id="toast" hidden></div>
 
-<script src="js/data.js?v=1.5.1"></script>
-<script src="js/config.js?v=1.5.1"></script>
-<script src="js/sync.js?v=1.5.1"></script>
-<script src="js/lock.js?v=1.5.1"></script>
-<script src="js/festival.js?v=1.5.1"></script>
-<script src="js/app.js?v=1.5.1"></script>
+<script src="js/data.js?v=1.5.2"></script>
+<script src="js/config.js?v=1.5.2"></script>
+<script src="js/sync.js?v=1.5.2"></script>
+<script src="js/lock.js?v=1.5.2"></script>
+<script src="js/festival.js?v=1.5.2"></script>
+<script src="js/app.js?v=1.5.2"></script>
 </body>
 </html>
