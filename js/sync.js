@@ -76,19 +76,63 @@ const Sync = (() => {
     } catch (e) { console.warn('[sync] push 失败（本地数据不受影响）', e); }
   }
 
-  /* 拉取：启动时同步所有 key（远端较新才覆盖本地） */
+  /* 数组类数据：按 id 合并（避免两台设备互相覆盖） */
+  const ARRAY_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_notes', 'cc_anniv'];
+
+  /* 墓碑（删过的 id）合并：{ key: [id, ...] } 取并集 */
+  function mergeTomb(a, b) {
+    const out = {};
+    [a, b].forEach(t => {
+      if (!t || typeof t !== 'object') return;
+      Object.keys(t).forEach(k => {
+        const list = Array.isArray(t[k]) ? t[k] : [];
+        out[k] = Array.from(new Set([...(out[k] || []), ...list]));
+      });
+    });
+    return out;
+  }
+
+  /* 拉取：启动时同步所有 key
+     · 数组类 → 按 id 求并集（本地缺的补上、删过的去掉），有差异就回写云端
+     · 其它   → 远端较新才覆盖本地 */
   async function pullAll(keys) {
     const ok = await ready;
     if (!ok) return;
     try {
       const { data, error } = await db.from('cc_data').select('key, value, updated_at').in('key', keys);
       if (error) throw error;
-      (data || []).forEach(row => {
-        const local = Store.get(row.key);
-        const localTime = local ? (Store.get('cc_sync_ts_' + row.key) || 0) : 0;
+      const rows = {};
+      (data || []).forEach(r => { rows[r.key] = r; });
+
+      // 墓碑两端取并集
+      const tomb = mergeTomb(Store.get('cc_tomb', {}) || {}, (rows['cc_tomb'] && rows['cc_tomb'].value) || {});
+      if (Object.keys(tomb).length) Store.set('cc_tomb', tomb);
+
+      for (const key of keys) {
+        if (key === 'cc_tomb') continue;
+        const row = rows[key];
+        if (!row) continue;
+
+        const local = Store.get(key);
+        const localTime = local ? (Store.get('cc_sync_ts_' + key) || 0) : 0;
         const remoteTime = row.updated_at ? Date.parse(row.updated_at) : 0;
-        if (remoteTime > localTime) Store.set(row.key, row.value);
-      });
+
+        if (ARRAY_KEYS.includes(key) && Array.isArray(row.value)) {
+          const remoteArr = row.value;
+          const map = new Map();
+          remoteArr.forEach(x => { if (x && x.id) map.set(x.id, x); });
+          if (Array.isArray(local)) local.forEach(x => { if (x && x.id && !map.has(x.id)) map.set(x.id, x); });
+          const dead = new Set(tomb[key] || []);
+          const merged = [...map.values()].filter(x => x && x.id && !dead.has(x.id));
+
+          const sameIds = merged.length === remoteArr.length &&
+            merged.every(x => remoteArr.some(y => y.id === x.id));
+          Store.set(key, merged);
+          if (!sameIds) push(key, merged);      // 本地有多的 / 有删掉的 → 回写云端
+        } else if (remoteTime > localTime) {
+          Store.set(key, row.value);
+        }
+      }
     } catch (e) { console.warn('[sync] pull 失败（使用本地数据）', e); }
   }
 

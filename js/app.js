@@ -11,7 +11,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   async function onUnlocked() {
     if (Sync.enabled() && Sync.dataKey()) {
       await Sync.init();
-      await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_photos', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv']);
+      await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_photos', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_tomb']);
       // 首屏把本地已有数据也推上去（首次启用云同步 / 换设备时很有用）
       ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv'].forEach(k => {
         const v = Store.get(k);
@@ -748,11 +748,24 @@ function openNoteModal(id = null) {
 function editNote(id) { openNoteModal(id); }
 
 /* ---------- 通用：删除 ---------- */
+/* 墓碑：记住删过的 id，防止另一台设备把它"合并"回来（v1.3.8） */
+function addTomb(key, id) {
+  try {
+    const t = Store.get('cc_tomb', {}) || {};
+    const arr = Array.isArray(t[key]) ? t[key] : [];
+    if (!arr.includes(id)) arr.push(id);
+    t[key] = arr;
+    Store.set('cc_tomb', t);
+    Sync.push('cc_tomb', t);
+  } catch (e) { /* 墓碑失败不影响删除本身 */ }
+}
+
 function delRecord(key, id) {
   if (!confirm('确定删除这一条吗？（删掉就找不回来啦）')) return;
   let arr = Store.get(key, []).filter(x => x.id !== id);
   if (!safeStoreSet(key, arr)) return;
   Sync.push(key, arr);
+  addTomb(key, id);
   toast('已删除');
   render(location.hash.replace('#', '') || 'home');
 }
@@ -1034,7 +1047,7 @@ async function openCardModal() {
 }
 
 /* ---------- 数据备份 / 恢复（v1.0.3） ---------- */
-const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_start_date'];
+const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_start_date', 'cc_tomb'];
 
 function exportBackup() {
   const data = {
