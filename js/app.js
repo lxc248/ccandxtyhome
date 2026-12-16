@@ -960,6 +960,79 @@ function openReport() {
   `, () => true);
 }
 
+/* ---------- 纪念卡：canvas 生成一张可保存的图片（v1.3.7） ---------- */
+function rr(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+
+function drawCard() {
+  const W = 1080, H = 1350;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const ink = '#5D4037', primary = '#FF8A65';
+  const CNY = '"ZCOOL KuaiLe","PingFang SC","Microsoft YaHei",sans-serif';
+
+  // 背景 + 点阵
+  g.fillStyle = '#FFF9F0'; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(255,176,146,.20)';
+  for (let y = 20; y < H; y += 40) for (let x = 20; x < W; x += 40) {
+    g.beginPath(); g.arc(x, y, 2.5, 0, Math.PI * 2); g.fill();
+  }
+
+  // 卡片
+  g.fillStyle = '#FFF3E0'; g.strokeStyle = ink; g.lineWidth = 8;
+  rr(g, 70, 70, W - 140, H - 140, 56); g.fill(); g.stroke();
+
+  g.textAlign = 'center';
+
+  // 标题
+  g.fillStyle = ink; g.font = `52px ${CNY}`;
+  g.fillText('我们在一起', W / 2, 250);
+
+  // 大数字
+  g.fillStyle = primary; g.font = 'bold 320px "Baloo 2","PingFang SC",sans-serif';
+  g.fillText(String(loveDays()), W / 2, 610);
+
+  // 「天」
+  g.fillStyle = ink; g.font = `76px ${CNY}`;
+  g.fillText('天', W / 2, 735);
+
+  // 名字
+  g.font = `86px ${CNY}`;
+  g.fillText(`${CC.BOY.name}  ♡  ${CC.GIRL.name}`, W / 2, 905);
+
+  // 开始日期
+  g.fillStyle = 'rgba(93,64,55,.72)'; g.font = `46px ${CNY}`;
+  g.fillText(`从 ${fmtDate(startDate())} 开始`, W / 2, 1015);
+
+  // 小爱心装饰
+  g.fillStyle = '#FFB5C2'; g.font = '64px "PingFang SC",sans-serif';
+  g.fillText('♡   ♡   ♡', W / 2, 1110);
+
+  // 底部
+  g.fillStyle = 'rgba(93,64,55,.45)'; g.font = '36px "Baloo 2","PingFang SC",sans-serif';
+  g.fillText('ccandxtyhome.info', W / 2, 1185);
+
+  return c.toDataURL('image/png');
+}
+
+async function openCardModal() {
+  try { await document.fonts.ready; } catch {}
+  const url = drawCard();
+  openModal('我们的纪念卡 🖼', `
+    <img class="card-preview" src="${url}" alt="我们的纪念卡">
+    <p class="card-tip">手机上长按图片 → 保存到相册<br>电脑上点下面的按钮直接下载 ⤵</p>
+    <a class="btn btn-primary card-dl" href="${url}" download="cc-xty-${todayStr()}.png">保存图片 ♡</a>
+  `, () => true);
+}
+
 /* ---------- 数据备份 / 恢复（v1.0.3） ---------- */
 const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_start_date'];
 
@@ -1004,6 +1077,7 @@ function importBackupFile(file) {
 }
 
 document.getElementById('btnReport').onclick = () => openReport();
+document.getElementById('btnCard').onclick = () => openCardModal();
 document.getElementById('btnExport').onclick = exportBackup;
 document.getElementById('btnImport').onclick = () => document.getElementById('importFile').click();
 document.getElementById('importFile').onchange = e => {

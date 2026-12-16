@@ -678,6 +678,11 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .badge.off{opacity:.32;filter:grayscale(1)}
 .badge-e{font-size:22px;line-height:1.1}
 .badge-n{font-size:11px;color:var(--ink-soft);text-align:center}
+/* 纪念卡（v1.3.7） */
+.card-preview{width:100%;max-width:300px;margin:0 auto 12px;border-radius:16px;
+  border:2px solid var(--ink);box-shadow:var(--shadow);display:block}
+.card-tip{font-size:13px;color:var(--ink-soft);text-align:center;margin-bottom:12px;line-height:1.7}
+.card-dl{display:block;text-align:center}
 
 /* ============================================================
    夜间模式（v1.3.4）· html[data-theme="dark"]
