@@ -10,10 +10,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   async function onUnlocked() {
     if (Sync.enabled() && Sync.dataKey()) {
       await Sync.init();
-      await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_tomb']);
+      await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_tomb']);
       seedData();     // ★ v1.4.2：拉完云端再决定要不要播种（以前每台新设备都补一条 → 云端 5 条重复）
       // 首屏把本地已有数据也推上去（首次启用云同步 / 换设备时很有用）
-      ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice'].forEach(k => {
+      ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover'].forEach(k => {
         const v = Store.get(k);
         const hasData = v && (Array.isArray(v) ? v.length : Object.keys(v).length);
         if (hasData) Sync.push(k, v);
@@ -24,6 +24,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     route();
     window.addEventListener('hashchange', route);
     if (typeof renderSecurityBadge === 'function') renderSecurityBadge();
+    if (typeof showSplash === 'function') showSplash();
 
     /* v1.5.0：切回页面 → 自动再拉一次云端（不用手动刷新了） */
     let lastPull = Date.now();
@@ -32,7 +33,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (Date.now() - lastPull < 15000) return;
       lastPull = Date.now();
       if (Sync.enabled() && Sync.dataKey()) {
-        await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_tomb']);
+        await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_tomb']);
         render(location.hash.replace('#', '') || 'home');
       }
     });
@@ -110,6 +111,7 @@ function renderHome() {
   startHeroTimer();
   renderTodayBanner();
   if (typeof renderFestBanner === 'function') renderFestBanner();
+  renderCover();
   renderHomeStats();
   renderBlind();
   // 在一起的日子（可点 ✎ 修改）
@@ -1437,7 +1439,7 @@ async function openCardModal() {
 }
 
 /* ---------- 数据备份 / 恢复（v1.0.3） ---------- */
-const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_start_date', 'cc_tomb'];
+const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_start_date', 'cc_tomb'];
 
 function exportBackup() {
   const data = {
@@ -1482,6 +1484,9 @@ function importBackupFile(file) {
 document.getElementById('btnReport').onclick = () => openReport();
 document.getElementById('btnCard').onclick = () => openCardModal();
 document.getElementById('btnFest').onclick = () => { location.hash = '#festival'; };
+document.getElementById('coverEditBtn').onclick = () => pickCover();
+document.getElementById('coverEmptyBtn').onclick = () => pickCover();
+document.getElementById('coverDelBtn').onclick = () => removeCover();
 document.getElementById('festGreetBtn').onclick = () => editFestGreet();
 document.getElementById('festWishBtn').onclick = () => openFestWishModal();
 document.getElementById('btnExport').onclick = exportBackup;
@@ -1543,6 +1548,65 @@ function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function escAttr(s) { return esc(s); }
 
+
+/* ---------- 开屏动画（v1.5.1） ---------- */
+function showSplash() {
+  const el = document.getElementById('splash');
+  if (!el) return;
+  if (sessionStorage.getItem('cc_splash_done') === '1') return;
+  sessionStorage.setItem('cc_splash_done', '1');
+  const line = document.getElementById('splashLine');
+  if (line) line.textContent = `从 ${fmtDate(startDate())} 开始`;
+  el.hidden = false;
+  setTimeout(() => {
+    el.classList.add('out');
+    setTimeout(() => { el.hidden = true; el.classList.remove('out'); }, 520);
+  }, 1250);
+}
+
+/* ---------- 首页：我们的封面（v1.5.1） ---------- */
+function renderCover() {
+  const cover = Store.get('cc_cover');
+  const box = document.getElementById('homeCover');
+  const empty = document.getElementById('coverEmptyBtn');
+  if (!box || !empty) return;
+  if (cover) {
+    box.hidden = false; empty.hidden = true;
+    const img = document.getElementById('homeCoverImg');
+    if (img.getAttribute('src') !== cover) img.src = cover;
+    document.getElementById('homeCoverCap').textContent = Store.get('cc_cover_cap') || '我们的小家';
+  } else {
+    box.hidden = true; empty.hidden = false;
+  }
+}
+
+function pickCover() {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = async () => {
+    const f = inp.files[0];
+    if (!f) return;
+    toast('处理封面中…');
+    try {
+      let img = await compressImage(f, 1600, 0.85);
+      if (Sync.enabled()) { const url = await Sync.uploadPhoto(img); if (url) img = url; }
+      Store.set('cc_cover', img);
+      Sync.push('cc_cover', img);
+      renderHome();
+      toast('封面换好啦 ♡');
+    } catch (e) { toast('这张照片读不出来，换一张试试'); }
+  };
+  inp.click();
+}
+
+function removeCover() {
+  if (!Store.get('cc_cover')) return;
+  if (!confirm('去掉首页封面吗？')) return;
+  Store.set('cc_cover', '');
+  Sync.push('cc_cover', '');
+  renderHome();
+  toast('封面已移除');
+}
 
 /* ---------- 键盘：Esc 关弹窗 / n 写记录 / 「/」搜日常（v1.5.0） ---------- */
 document.addEventListener('keydown', e => {
