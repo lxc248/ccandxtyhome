@@ -627,6 +627,37 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .ms-item span{font-size:12px;color:var(--ink-soft)}
 
 /* ============================================================
+   我们的数据（v1.5.6）
+   ============================================================ */
+.st-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+@media(max-width:760px){.st-cards{grid-template-columns:repeat(2,1fr)}}
+.st-card{background:var(--card-cream);border:2px solid var(--ink);border-radius:16px;
+  box-shadow:var(--shadow);padding:14px 16px;text-align:center}
+.st-num{font-family:"Baloo 2",cursive;font-size:27px;color:var(--primary-deep);line-height:1.2}
+.st-lb{font-size:12.5px;color:var(--ink-soft);margin-top:2px}
+.st-panel{padding:18px;margin-bottom:16px}
+.st-h{font-size:15px;margin-bottom:14px}
+.st-bars{display:flex;align-items:flex-end;gap:10px;height:150px}
+.st-bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
+.st-bar i{display:block;width:100%;max-width:44px;border:2px solid var(--ink);
+  border-radius:8px 8px 0 0;background:linear-gradient(180deg,#FFB5C2,#FF8A65)}
+.st-bar b{font-size:12px;color:var(--primary-deep);min-height:15px}
+.st-bar span{font-size:11.5px;color:var(--ink-soft)}
+.st-moods{display:grid;grid-template-columns:repeat(15,1fr);gap:6px}
+@media(max-width:560px){.st-moods{grid-template-columns:repeat(10,1fr)}}
+.st-mood{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:15px;
+  border:1.5px solid var(--line);border-radius:9px;background:var(--card-cream);color:var(--ink-soft)}
+.st-mood.has{border-color:var(--ink);background:#fff}
+.st-top{display:flex;flex-wrap:wrap;gap:10px}
+.st-topitem{display:flex;align-items:center;gap:8px;padding:8px 14px;border:2px solid var(--ink);
+  border-radius:999px;background:var(--card-cream);font-size:16px}
+.st-topitem b{font-size:13px;color:var(--primary-deep);font-family:"Baloo 2",cursive}
+.st-places{display:flex;flex-wrap:wrap;gap:8px}
+.st-place{padding:6px 12px;border:2px solid var(--ink);border-radius:999px;
+  background:var(--card-cream);font-size:13px}
+.st-empty{font-size:13px;color:var(--ink-soft)}
+
+/* ============================================================
    全局搜索浮层（v1.5.5）
    ============================================================ */
 .search-ov{position:fixed;inset:0;z-index:140;display:flex;align-items:flex-start;justify-content:center;

@@ -44,7 +44,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 /* ---------- 路由 ---------- */
 function route() {
   const hash = location.hash.replace('#', '') || 'home';
-  const valid = ['home', 'daily', 'anniversary', 'wishes', 'memories', 'capsules', 'notes', 'quiz', 'festival', 'story', 'letter'];
+  const valid = ['home', 'daily', 'anniversary', 'wishes', 'memories', 'capsules', 'notes', 'quiz', 'festival', 'story', 'letter', 'stats'];
   const page = valid.includes(hash) ? hash : 'home';
 
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -74,6 +74,7 @@ function render(page) {
   if (page === 'festival')    renderFestival();
   if (page === 'story')       renderStory();
   if (page === 'letter')      renderLetters();
+  if (page === 'stats')       renderStats();
   if (typeof renderBadges === 'function') renderBadges();
   observeReveal();
 }
@@ -1577,6 +1578,7 @@ function importBackupFile(file) {
 document.getElementById('btnReport').onclick = () => openReport();
 document.getElementById('btnCard').onclick = () => openCardModal();
 document.getElementById('btnFest').onclick = () => { location.hash = '#festival'; };
+document.getElementById('btnStats').onclick = () => { location.hash = '#stats'; };
 document.getElementById('coverEditBtn').onclick = () => pickCover();
 document.getElementById('coverEmptyBtn').onclick = () => pickCover();
 document.getElementById('coverDelBtn').onclick = () => removeCover();
@@ -1678,6 +1680,64 @@ function renderCapBanner() {
   if (!due.length) { el.hidden = true; return; }
   el.hidden = false;
   el.innerHTML = `⏳ 有 <b>${due.length}</b> 封时光胶囊可以拆了 —— 去看看里面写了什么 →`;
+}
+
+/* ---------- 我们的数据（v1.5.6） ---------- */
+function renderStats() {
+  const daily = Store.get('cc_daily', []) || [];
+  const wishes = Store.get('cc_wishes', []) || [];
+  const moods = Store.get('cc_moods', {}) || {};
+  const photos = daily.filter(r => r.img || r.vid).length;
+
+  const cards = [
+    { n: loveDays(), lb: '在一起的天数' },
+    { n: daily.length, lb: '条日常' },
+    { n: photos, lb: '张照片 / 视频' },
+    { n: `${wishes.filter(w => w.done).length}/${wishes.length}`, lb: '心愿完成' },
+  ];
+  document.getElementById('stCards').innerHTML = cards.map(c =>
+    `<div class="st-card"><div class="st-num">${c.n}</div><div class="st-lb">${c.lb}</div></div>`).join('');
+
+  // 最近 6 个月的记录数
+  const now = new Date();
+  const months = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    months.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+  }
+  const cnt = {};
+  daily.forEach(r => { const k = (r.date || '').slice(0, 7); if (k) cnt[k] = (cnt[k] || 0) + 1; });
+  const max = Math.max(1, ...months.map(m => cnt[m] || 0));
+  document.getElementById('stBars').innerHTML = months.map(m => {
+    const c = cnt[m] || 0;
+    const h = Math.round(c / max * 92) + (c ? 10 : 3);
+    return `<div class="st-bar" title="${m} · ${c} 条"><b>${c || ''}</b><i style="height:${h}px"></i><span>${+m.slice(5)}月</span></div>`;
+  }).join('');
+
+  // 最近 30 天的心情
+  const cells = [];
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+    const ds = todayStr(d);
+    cells.push(`<div class="st-mood${moods[ds] ? ' has' : ''}" title="${ds}">${moods[ds] || '·'}</div>`);
+  }
+  document.getElementById('stMoods').innerHTML = cells.join('');
+
+  // 最常用的 emoji
+  const em = {};
+  daily.forEach(r => { if (r.emoji) em[r.emoji] = (em[r.emoji] || 0) + 1; });
+  const topEm = Object.entries(em).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  document.getElementById('stTop').innerHTML = topEm.length
+    ? topEm.map(([e, c]) => `<div class="st-topitem"><span>${e}</span><b>${c}</b></div>`).join('')
+    : `<p class="st-empty">还没有日常记录呢 —— 去写第一条吧 ✏️</p>`;
+
+  // 去过的地方
+  const pl = {};
+  daily.forEach(r => { if (r.place) pl[r.place] = (pl[r.place] || 0) + 1; });
+  const topPl = Object.entries(pl).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  document.getElementById('stPlaces').innerHTML = topPl.length
+    ? topPl.map(([p, c]) => `<span class="st-place">📍 ${esc(p)}${c > 1 ? ` ×${c}` : ''}</span>`).join('')
+    : `<p class="st-empty">还没记过地点 —— 写日常的时候填一下「📍 地点」就有啦</p>`;
 }
 
 /* ---------- 全局搜索（v1.5.5） ---------- */

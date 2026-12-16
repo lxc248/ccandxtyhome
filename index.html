@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="css/style.css?v=1.5.5">
+<link rel="stylesheet" href="css/style.css?v=1.5.6">
 </head>
 <body>
 
@@ -378,6 +378,31 @@
       </div>
       <button class="fab" id="addLetterBtn" title="写一封情书">＋</button>
     </section>
+
+    <!-- ============ 我们的数据（v1.5.6） ============ -->
+    <section id="page-stats" class="page">
+      <div class="page-head">
+        <h2 class="page-title">📈 我们的数据</h2>
+        <p class="page-sub">看看这段时间，我们一起攒下了多少小日子</p>
+      </div>
+      <div class="st-cards" id="stCards"></div>
+      <div class="card st-panel">
+        <h3 class="st-h">📅 每月记录</h3>
+        <div class="st-bars" id="stBars"></div>
+      </div>
+      <div class="card st-panel">
+        <h3 class="st-h">😊 最近 30 天的心情</h3>
+        <div class="st-moods" id="stMoods"></div>
+      </div>
+      <div class="card st-panel">
+        <h3 class="st-h">🏆 我们最常做的事</h3>
+        <div class="st-top" id="stTop"></div>
+      </div>
+      <div class="card st-panel">
+        <h3 class="st-h">📍 一起去过的地方</h3>
+        <div class="st-places" id="stPlaces"></div>
+      </div>
+    </section>
   </main>
 
   <footer class="footer">
@@ -395,8 +420,10 @@
       <button class="footer-link" id="btnCard" title="生成一张只属于我们的纪念卡">🖼 纪念卡</button>
       <span class="footer-dot">·</span>
       <button class="footer-link" id="btnFest" title="节日庆祝页">🎄 节日</button>
+      <span class="footer-dot">·</span>
+      <button class="footer-link" id="btnStats" title="我们的数据看板">📈 数据</button>
     </p>
-    <p class="footer-ver">v1.5.5 · ccandxtyhome.info · <button id="secBadge" class="sec-badge">🔒 云端自检中…</button></p>
+    <p class="footer-ver">v1.5.6 · ccandxtyhome.info · <button id="secBadge" class="sec-badge">🔒 云端自检中…</button></p>
   </footer>
 </div>
 
@@ -453,11 +480,11 @@
 <!-- 小吐司提示 -->
 <div class="toast" id="toast" hidden></div>
 
-<script src="js/data.js?v=1.5.5"></script>
-<script src="js/config.js?v=1.5.5"></script>
-<script src="js/sync.js?v=1.5.5"></script>
-<script src="js/lock.js?v=1.5.5"></script>
-<script src="js/festival.js?v=1.5.5"></script>
-<script src="js/app.js?v=1.5.5"></script>
+<script src="js/data.js?v=1.5.6"></script>
+<script src="js/config.js?v=1.5.6"></script>
+<script src="js/sync.js?v=1.5.6"></script>
+<script src="js/lock.js?v=1.5.6"></script>
+<script src="js/festival.js?v=1.5.6"></script>
+<script src="js/app.js?v=1.5.6"></script>
 </body>
 </html>
