@@ -1793,6 +1793,149 @@ function petAct(kind) {
   else toast({ feed: '小团子吃得好开心 ♡', pat: '它蹭了蹭你的手 ♡', play: '一起玩球好开心 ♪' }[kind]);
 }
 
+/* ---------- 我们的回忆小电影（v1.6.0） ---------- */
+const MovieMusic = (() => {
+  let ctx = null, master = null, loop = null, step = 0;
+  const SEQ = [523.25, 659.25, 783.99, 659.25, 587.33, 783.99, 880, 783.99];
+  const BASS = [130.81, 130.81, 110, 98];
+
+  function ensure() {
+    if (ctx) return true;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      ctx = new AC();
+      master = ctx.createGain();
+      master.gain.value = 0.45;
+      master.connect(ctx.destination);
+      return true;
+    } catch (e) { return false; }
+  }
+  function tone(freq, t, dur, type, vol) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type || 'sine';
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    o.connect(g); g.connect(master);
+    o.start(t); o.stop(t + dur + 0.06);
+  }
+  function start() {
+    if (!ensure()) return false;
+    try { if (ctx.state === 'suspended') ctx.resume(); } catch (e) {}
+    if (loop) return true;
+    step = 0;
+    const beat = 430;
+    const play = () => {
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      const n = SEQ[step % SEQ.length];
+      tone(n, t, 1.5, 'sine', 0.09);
+      tone(n * 2, t, 0.6, 'triangle', 0.025);
+      if (step % 4 === 0) tone(BASS[(step / 4) % BASS.length], t, 1.7, 'sine', 0.06);
+      step++;
+    };
+    play();
+    loop = setInterval(play, beat);
+    return true;
+  }
+  function stop() { if (loop) { clearInterval(loop); loop = null; } }
+  function isPlaying() { return !!loop; }
+  function toggle() { if (loop) { stop(); return false; } return start(); }
+  return { start, stop, toggle, isPlaying };
+})();
+
+const Movie = (() => {
+  const PER = 3600;
+  let slides = [], idx = 0, playing = false, timer = null;
+
+  const bigSlide = (t, s, hearts) => `<div class="mv-slide">
+      ${hearts ? `<div class="mv-hearts">${hearts}</div>` : ''}
+      <div class="mv-big">${esc(t)}</div>
+      ${s ? `<div class="mv-small">${esc(s)}</div>` : ''}
+    </div>`;
+
+  const photoSlide = r => `<div class="mv-slide">
+      <img class="mv-photo" src="${escAttr(r.img)}" alt="">
+      <div class="mv-cap">
+        <div class="mv-cap-t">${r.emoji || '✨'} ${esc(r.title || '')}</div>
+        <div class="mv-cap-d">${fmtDate(r.date)}${r.place ? ' · 📍 ' + esc(r.place) : ''}</div>
+        ${r.text ? `<div class="mv-cap-x">${esc(r.text).slice(0, 88)}</div>` : ''}
+      </div>
+    </div>`;
+
+  function build() {
+    const sd = startDate();
+    const items = [];
+    (Store.get('cc_daily', []) || []).forEach(r => {
+      if (r.img) items.push({ date: r.date || '', html: photoSlide(r) });
+    });
+    [[100, '百日'], [365, '一周年'], [520, '520 天'], [777, '777 天'], [1000, '1000 天'], [1314, '1314 天']]
+      .forEach(([n, label]) => {
+        const d = new Date(sd + 'T00:00:00');
+        d.setDate(d.getDate() + n - 1);
+        const ds = todayStr(d);
+        if (ds <= todayStr()) items.push({ date: ds, html: bigSlide(`第 ${n} 天`, `在一起 ${label} · ${fmtDate(ds)}`) });
+      });
+    items.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    slides = [
+      bigSlide('我们的小电影', `${CC.BOY.name} ♡ ${CC.GIRL.name} · 从 ${fmtDate(sd)} 开始`, '♡ ♡ ♡'),
+      ...items.map(x => x.html),
+      bigSlide('未完待续…', '后面还有很多很多天，我们慢慢一起写 ♡'),
+    ];
+  }
+
+  function show() {
+    const st = document.getElementById('mvStage');
+    if (!st || !slides.length) return;
+    st.innerHTML = slides[idx];
+    document.getElementById('mvCount').textContent = `${idx + 1} / ${slides.length}`;
+    const p = document.getElementById('mvProg');
+    if (p) {
+      p.style.transition = 'none';
+      p.style.width = '0%';
+      void p.offsetWidth;
+      p.style.transition = `width ${PER / 1000}s linear`;
+      p.style.width = '100%';
+    }
+  }
+  function next() { idx = (idx + 1) % slides.length; show(); }
+  function prev() { idx = (idx - 1 + slides.length) % slides.length; show(); }
+  function schedule() {
+    clearTimeout(timer);
+    if (playing) timer = setTimeout(() => { next(); schedule(); }, PER);
+  }
+  function setPlaying(v) {
+    playing = !!v;
+    const b = document.getElementById('mvPlay');
+    if (b) b.textContent = playing ? '⏸' : '▶';
+    schedule();
+    if (playing) { const p = document.getElementById('mvProg'); if (p) { p.style.transition = `width ${PER / 1000}s linear`; p.style.width = '100%'; } }
+  }
+
+  function open() {
+    build();
+    if (slides.length < 3) { toast('还没有带照片的记录呢 —— 先去日常里加几张吧 🎬'); return; }
+    idx = 0;
+    document.getElementById('movie').hidden = false;
+    document.body.style.overflow = 'hidden';
+    show();
+    setPlaying(true);
+    MovieMusic.start();
+  }
+  function close() {
+    document.getElementById('movie').hidden = true;
+    document.body.style.overflow = '';
+    clearTimeout(timer);
+    playing = false;
+    MovieMusic.stop();
+    const m = document.getElementById('mvMusic');
+    if (m) m.style.opacity = '.45';
+  }
+  return { open, close, next, prev, setPlaying, isOpen: () => !document.getElementById('movie').hidden, isPlaying: () => playing };
+})();
+
 /* ---------- 主题皮肤（v1.5.7） ---------- */
 const SKINS = [
   { id: 'cream',  name: '奶油',  sub: '默认 · 暖暖的奶油色', c1: '#FFF9F0', c2: '#FF8A65' },
@@ -2123,10 +2266,19 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     const so = document.getElementById('searchOv');
     if (so && !so.hidden) { closeSearch(); return; }
+    const mo = document.getElementById('movie');
+    if (mo && !mo.hidden) { Movie.close(); return; }          // v1.6.0：Esc 退出小电影
     const lv = document.getElementById('letterView');
     if (lv && !lv.hidden) { closeLetterView(); return; }
     const mask = document.getElementById('modalMask');
     if (mask && !mask.hidden) { closeModal(); return; }
+  }
+  // v1.6.0：小电影里的左右方向键
+  const mo2 = document.getElementById('movie');
+  if (mo2 && !mo2.hidden) {
+    if (e.key === 'ArrowLeft') { Movie.prev(); return; }
+    if (e.key === 'ArrowRight') { Movie.next(); return; }
+    if (e.key === ' ') { e.preventDefault(); Movie.setPlaying(!Movie.isPlaying()); return; }
   }
   if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
 
@@ -2201,4 +2353,21 @@ document.addEventListener('DOMContentLoaded', () => {
   if (pp) pp.onclick = () => petAct('pat');
   const pl = document.getElementById('petPlay');
   if (pl) pl.onclick = () => petAct('play');
+  // v1.6.0：小电影
+  const bm = document.getElementById('btnMovie');
+  if (bm) bm.onclick = () => Movie.open();
+  const mc = document.getElementById('mvClose');
+  if (mc) mc.onclick = () => Movie.close();
+  const mpv = document.getElementById('mvPrev');
+  if (mpv) mpv.onclick = () => Movie.prev();
+  const mnx = document.getElementById('mvNext');
+  if (mnx) mnx.onclick = () => Movie.next();
+  const mpl = document.getElementById('mvPlay');
+  if (mpl) mpl.onclick = () => { Movie.setPlaying(!Movie.isPlaying()); };
+  const mmu = document.getElementById('mvMusic');
+  if (mmu) mmu.onclick = () => {
+    const on = MovieMusic.toggle();
+    mmu.style.opacity = on ? '1' : '.45';
+    toast(on ? '背景音乐开啦 🎵' : '背景音乐关啦');
+  };
 });

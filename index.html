@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="css/style.css?v=1.5.9">
+<link rel="stylesheet" href="css/style.css?v=1.6.0">
 </head>
 <body>
 
@@ -449,8 +449,10 @@
       <button class="footer-link" id="btnFest" title="节日庆祝页">🎄 节日</button>
       <span class="footer-dot">·</span>
       <button class="footer-link" id="btnStats" title="我们的数据看板">📈 数据</button>
+      <span class="footer-dot">·</span>
+      <button class="footer-link" id="btnMovie" title="播放我们的回忆小电影">🎬 小电影</button>
     </p>
-    <p class="footer-ver">v1.5.9 · ccandxtyhome.info · <button id="secBadge" class="sec-badge">🔒 云端自检中…</button></p>
+    <p class="footer-ver">v1.6.0 · ccandxtyhome.info · <button id="secBadge" class="sec-badge">🔒 云端自检中…</button></p>
   </footer>
 </div>
 
@@ -504,14 +506,33 @@
   </div>
 </div>
 
+<!-- 我们的回忆小电影（v1.6.0） -->
+<div class="movie" id="movie" hidden>
+  <div class="mv-bar mv-top">
+    <span class="mv-title">🎬 我们的回忆小电影</span>
+    <div class="mv-topbtns">
+      <button class="mv-btn" id="mvMusic" title="背景音乐 开/关" aria-label="背景音乐开关">🎵</button>
+      <button class="mv-btn" id="mvClose" title="退出 (Esc)" aria-label="退出小电影">✕</button>
+    </div>
+  </div>
+  <div class="mv-stage" id="mvStage"></div>
+  <div class="mv-bar mv-bottom">
+    <button class="mv-btn" id="mvPrev" title="上一张" aria-label="上一张">⏮</button>
+    <button class="mv-btn mv-play" id="mvPlay" title="播放 / 暂停" aria-label="播放或暂停">⏸</button>
+    <button class="mv-btn" id="mvNext" title="下一张" aria-label="下一张">⏭</button>
+    <div class="mv-prog"><i id="mvProg"></i></div>
+    <span class="mv-count" id="mvCount">1 / 1</span>
+  </div>
+</div>
+
 <!-- 小吐司提示 -->
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="js/data.js?v=1.5.9"></script>
-<script src="js/config.js?v=1.5.9"></script>
-<script src="js/sync.js?v=1.5.9"></script>
-<script src="js/lock.js?v=1.5.9"></script>
-<script src="js/festival.js?v=1.5.9"></script>
-<script src="js/app.js?v=1.5.9"></script>
+<script src="js/data.js?v=1.6.0"></script>
+<script src="js/config.js?v=1.6.0"></script>
+<script src="js/sync.js?v=1.6.0"></script>
+<script src="js/lock.js?v=1.6.0"></script>
+<script src="js/festival.js?v=1.6.0"></script>
+<script src="js/app.js?v=1.6.0"></script>
 </body>
 </html>
