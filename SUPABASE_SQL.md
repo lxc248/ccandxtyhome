@@ -1,7 +1,10 @@
 # Supabase 一次性设置（贴一次就够）
 
+> ⚠️ 先做一件事：把下面 SQL 里所有的 `<PASSCODE>` 换成**你们自己的暗号**（6 位数字）。
+> 这个文件是公开的，所以暗号绝不能写进来。
+
 > 打开：https://supabase.com/dashboard/project/gpgfzfujmwkohuzjypdv/sql/new
-> 把下面整段粘进去 → 点 **Run** → 看到 "Success. No rows returned" 就好
+> 把下面整段（替换完 `<PASSCODE>` 后）粘进去 → 点 **Run** → 看到 "Success. No rows returned" 就好
 
 ```sql
 -- ============================================================
