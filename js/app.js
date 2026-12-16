@@ -6,10 +6,10 @@
 document.addEventListener('DOMContentLoaded', async () => {
   seedData();
   await Sync.init();
-  await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_photos']);
+  await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_photos', 'cc_capsules']);
   // 首屏把本地已有数据也推上去（首次启用云同步 / 换设备时很有用）
   if (Sync.enabled()) {
-    ['cc_daily', 'cc_wishes'].forEach(k => {
+    ['cc_daily', 'cc_wishes', 'cc_capsules'].forEach(k => {
       const v = Store.get(k);
       if (Array.isArray(v) && v.length) Sync.push(k, v);
     });
@@ -26,7 +26,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 /* ---------- 路由 ---------- */
 function route() {
   const hash = location.hash.replace('#', '') || 'home';
-  const valid = ['home', 'daily', 'anniversary', 'wishes', 'memories'];
+  const valid = ['home', 'daily', 'anniversary', 'wishes', 'memories', 'capsules'];
   const page = valid.includes(hash) ? hash : 'home';
 
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -48,6 +48,7 @@ function render(page) {
   if (page === 'anniversary') renderAnniv();
   if (page === 'wishes')      renderWishes();
   if (page === 'memories')    renderMemories();
+  if (page === 'capsules')    renderCapsules();
   observeReveal();
 }
 
@@ -155,6 +156,7 @@ function renderDaily() {
         <div class="tl-head">
           <span class="tl-emoji">${r.emoji || '✨'}</span>
           <span class="tl-title">${esc(r.title)}</span>
+          ${r.author ? `<span class="tl-author">${esc(r.author)}</span>` : ''}
           ${r.place ? `<span class="tl-place">📍 ${esc(r.place)}</span>` : ''}
         </div>
         ${r.text ? `<p class="tl-text">${esc(r.text).replace(/\n/g, '<br>')}</p>` : ''}
@@ -194,6 +196,10 @@ function openDailyModal(id = null) {
       <div class="f-emoji-row" id="f_emojis">
         ${emojis.map(e => `<button class="f-emoji ${(r?r.emoji:'✨')===e?'on':''}" data-e="${e}">${e}</button>`).join('')}
       </div></div>
+    <div class="f-field"><label class="f-label">谁写的 ✍️</label>
+      <div class="f-emoji-row" id="f_authors">
+        ${[CC.BOY.name, CC.GIRL.name, '我们'].map(a => `<button class="f-chip ${((r && r.author) || '我们')===a?'on':''}" data-a="${a}">${a}</button>`).join('')}
+      </div></div>
     <div class="f-field"><label class="f-label">标题</label>
       <input class="f-input" id="f_title" maxlength="30" placeholder="比如：好天气春游" value="${r ? escAttr(r.title) : ''}"></div>
     <div class="f-field"><label class="f-label">📍 地点（可以不填）</label>
@@ -211,6 +217,7 @@ function openDailyModal(id = null) {
       id: r ? r.id : uid(),
       date: document.getElementById('f_date').value || todayStr(),
       emoji: modalState.emoji || '✨',
+      author: modalState.author || '我们',
       title, place: document.getElementById('f_place').value.trim(),
       text: document.getElementById('f_text').value.trim(),
       img: modalState.img || (r ? r.img : null),
@@ -227,6 +234,12 @@ function openDailyModal(id = null) {
   });
   modalState.emoji = r ? (r.emoji || '✨') : '✨';
   modalState.img = r && r.img ? r.img : null;
+  modalState.author = r ? (r.author || '我们') : '我们';
+  document.querySelectorAll('#f_authors .f-chip').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#f_authors .f-chip').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    modalState.author = b.dataset.a;
+  });
   bindEmojiPicker();
   bindImgPicker();
 }
@@ -367,6 +380,80 @@ function renderMemories() {
     el.onclick = () => openLightbox(+el.dataset.i));
 }
 
+/* ---------- 时光胶囊（v1.1.0） ---------- */
+function renderCapsules() {
+  const list = Store.get('cc_capsules', []).slice().sort((a, b) => a.unlock.localeCompare(b.unlock));
+  const box = document.getElementById('capList');
+  const today = todayStr();
+  box.innerHTML = list.map(c => {
+    const open = c.unlock <= today;
+    const left = daysUntil(c.unlock);
+    return `
+    <div class="cap-item card ${open ? 'cap-open' : 'cap-locked'} reveal">
+      <div class="cap-head">
+        <span class="cap-emoji">${open ? '💌' : '🔒'}</span>
+        <span class="cap-title">${esc(c.title)}</span>
+        <span class="cap-author">${esc(c.author || '我们')}</span>
+      </div>
+      <div class="cap-text">${open ? esc(c.text || '').replace(/\n/g, '<br>') : '封存中… 到了那一天才能拆开这封信 ✉️'}</div>
+      <div class="cap-foot">
+        <span class="cap-when">${open ? '已可拆阅 · ' + fmtDate(c.unlock) : '还有 ' + (left === null ? '—' : left) + ' 天可拆 · ' + fmtDate(c.unlock)}</span>
+        <span class="tl-ops">
+          <button class="tl-op" onclick="editCapsule('${escAttr(c.id)}')">编辑</button>
+          <button class="tl-op" onclick="delRecord('cc_capsules','${escAttr(c.id)}')">删除</button>
+        </span>
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('capEmpty').hidden = list.length > 0;
+}
+
+function openCapsuleModal(id = null) {
+  const c = id ? Store.get('cc_capsules', []).find(x => x.id === id) : null;
+  const authors = [CC.BOY.name, CC.GIRL.name, '我们'];
+  openModal(c ? '编辑胶囊' : '写一封给未来 ⏳', `
+    <div class="f-field"><label class="f-label">标题</label>
+      <input class="f-input" id="f_title" maxlength="30" placeholder="比如：写给一年后的我们" value="${c ? escAttr(c.title) : ''}"></div>
+    <div class="f-field"><label class="f-label">写给谁</label>
+      <div class="f-emoji-row" id="f_cap_authors">
+        ${authors.map(a => `<button class="f-chip ${((c && c.author) || '我们')===a?'on':''}" data-a="${a}">${a}</button>`).join('')}
+      </div></div>
+    <div class="f-field"><label class="f-label">想说的话（到日子才能看到）</label>
+      <textarea class="f-textarea" id="f_text" maxlength="2000" placeholder="写下想对未来的我们说…">${c ? esc(c.text || '') : ''}</textarea></div>
+    <div class="f-field"><label class="f-label">哪一天才能拆开？</label>
+      <input class="f-input" id="f_unlock" type="date" value="${c ? c.unlock : ''}" min="${todayStr()}"></div>
+  `, () => {
+    const title = document.getElementById('f_title').value.trim();
+    const text = document.getElementById('f_text').value.trim();
+    const unlock = document.getElementById('f_unlock').value;
+    if (!title) { toast('给这封信起个标题吧 ˙ᗜ˙'); return false; }
+    if (!text) { toast('写点什么呀，未来的我们会看到的 ♡'); return false; }
+    if (!unlock) { toast('选一个拆开的日子'); return false; }
+    const rec = {
+      id: c ? c.id : uid(),
+      title, text, unlock,
+      author: capModalAuthor || '我们',
+      created: c ? c.created : todayStr(),
+    };
+    const arr = Store.get('cc_capsules', []);
+    const i = arr.findIndex(x => x.id === rec.id);
+    if (i >= 0) arr[i] = rec; else arr.unshift(rec);
+    if (!safeStoreSet('cc_capsules', arr)) return false;
+    Sync.push('cc_capsules', arr);
+    renderCapsules();
+    toast(c ? '改好啦 ♡' : '胶囊已封存 ⏳ 到日子再来拆');
+    return true;
+  });
+  capModalAuthor = c ? (c.author || '我们') : '我们';
+  document.querySelectorAll('#f_cap_authors .f-chip').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#f_cap_authors .f-chip').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    capModalAuthor = b.dataset.a;
+  });
+}
+let capModalAuthor = '我们';
+function editCapsule(id) { openCapsuleModal(id); }
+
 /* ---------- 通用：删除 ---------- */
 function delRecord(key, id) {
   if (!confirm('确定删除这一条吗？（删掉就找不回来啦）')) return;
@@ -488,6 +575,7 @@ document.getElementById('modalMask').addEventListener('click', e => {
 });
 document.getElementById('addDailyBtn').onclick = () => openDailyModal();
 document.getElementById('addWishBtn').onclick = () => openWishModal();
+document.getElementById('addCapBtn').onclick = () => openCapsuleModal();
 document.getElementById('dailySearch').oninput = e => { dailyKeyword = e.target.value.trim(); renderDaily(); };
 document.getElementById('lbClose').onclick = closeLightbox;
 document.getElementById('lbPrev').onclick = lbPrev;
@@ -497,7 +585,7 @@ document.getElementById('lightbox').addEventListener('click', e => {
 });
 
 /* ---------- 数据备份 / 恢复（v1.0.3） ---------- */
-const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_start_date'];
+const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_start_date'];
 
 function exportBackup() {
   const data = {

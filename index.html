@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="css/style.css?v=1.0.6">
+<link rel="stylesheet" href="css/style.css?v=1.1.0">
 </head>
 <body>
 
@@ -50,6 +50,7 @@
       <a href="#anniversary" data-nav="anniversary" class="nav-link">纪念日</a>
       <a href="#wishes" data-nav="wishes" class="nav-link">心愿</a>
       <a href="#memories" data-nav="memories" class="nav-link">回忆</a>
+      <a href="#capsules" data-nav="capsules" class="nav-link">胶囊</a>
     </nav>
     <div class="top-days" id="topDays" title="在一起的天数">♡ <b id="daysBadge">…</b> 天</div>
     <button class="nav-toggle" id="navToggle" aria-label="菜单">
@@ -194,6 +195,19 @@
         <p>相册还是空的，快去日常记录里添加带照片的记录吧 ✨</p>
       </div>
     </section>
+    <!-- ============ 时光胶囊 ============ -->
+    <section id="page-capsules" class="page">
+      <div class="page-head">
+        <h2 class="page-title">⏳ 时光胶囊</h2>
+        <p class="page-sub">写给未来的信 —— 到日子才能拆开</p>
+      </div>
+      <div class="cap-list" id="capList"></div>
+      <div class="empty" id="capEmpty" hidden>
+        <svg viewBox="0 0 120 96" class="empty-svg"><rect x="30" y="34" width="60" height="46" rx="8" fill="#FFF3E0" stroke="#5D4037" stroke-width="3"/><path d="M30 42l30 20 30-20" fill="none" stroke="#5D4037" stroke-width="3" stroke-linejoin="round"/><path d="M52 34c0-8 8-10 8-4 0-6 8-4 8 4" fill="none" stroke="#FF8FAB" stroke-width="3" stroke-linecap="round"/></svg>
+        <p>还没有时光胶囊 —— 写给未来的我们一封吧 ✉️</p>
+      </div>
+      <button class="fab" id="addCapBtn" title="写一封给未来">＋</button>
+    </section>
   </main>
 
   <footer class="footer">
@@ -204,7 +218,7 @@
       <button class="footer-link" id="btnImport" title="用备份文件恢复记录">恢复备份</button>
       <input type="file" id="importFile" accept=".json,application/json" hidden>
     </p>
-    <p class="footer-ver">v1.0.6 · ccandxtyhome.info</p>
+    <p class="footer-ver">v1.1.0 · ccandxtyhome.info</p>
   </footer>
 </div>
 
@@ -234,10 +248,10 @@
 <!-- 小吐司提示 -->
 <div class="toast" id="toast" hidden></div>
 
-<script src="js/data.js?v=1.0.6"></script>
-<script src="js/config.js?v=1.0.6"></script>
-<script src="js/sync.js?v=1.0.6"></script>
-<script src="js/lock.js?v=1.0.6"></script>
-<script src="js/app.js?v=1.0.6"></script>
+<script src="js/data.js?v=1.1.0"></script>
+<script src="js/config.js?v=1.1.0"></script>
+<script src="js/sync.js?v=1.1.0"></script>
+<script src="js/lock.js?v=1.1.0"></script>
+<script src="js/app.js?v=1.1.0"></script>
 </body>
 </html>
