@@ -598,6 +598,20 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .ms-item span{font-size:12px;color:var(--ink-soft)}
 
 /* ============================================================
+   语音留言（v1.4.3）
+   ============================================================ */
+.voice-sec{margin-top:28px;padding-top:18px;border-top:2px dashed var(--line)}
+.voice-head{display:flex;justify-content:space-between;align-items:center;font-size:15px;margin-bottom:12px}
+.voice-list{display:grid;gap:10px}
+.voice-item{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  background:var(--card-cream);border:2px solid var(--ink);border-radius:14px;padding:10px 14px}
+.voice-item audio{flex:1 1 200px;min-width:0;height:38px}
+.voice-meta{font-size:12.5px;color:var(--ink-soft);white-space:nowrap}
+.voice-rec{text-align:center;padding:6px 0 14px}
+.voice-modal-tip{font-size:13.5px;color:var(--ink-soft)}
+.voice-time{font-family:"Baloo 2",sans-serif;font-size:38px;color:var(--primary-deep);margin:10px 0 14px}
+
+/* ============================================================
    我们的故事（v1.4.2）
    ============================================================ */
 .story-entry{text-align:center;margin:-6px 0 14px}
@@ -613,6 +627,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .story-chip.k-wishdone{background:#4DB6AC}
 .story-chip.k-capsule{background:#9C87D6}
 .story-chip.k-note{background:var(--pink-deep)}
+.story-chip.k-voice{background:#E57373}
 
 /* ============================================================
    节日庆祝（v1.4.1）

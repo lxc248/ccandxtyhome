@@ -10,10 +10,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   async function onUnlocked() {
     if (Sync.enabled() && Sync.dataKey()) {
       await Sync.init();
-      await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_photos', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_tomb']);
+      await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_photos', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_tomb']);
       seedData();     // ★ v1.4.2：拉完云端再决定要不要播种（以前每台新设备都补一条 → 云端 5 条重复）
       // 首屏把本地已有数据也推上去（首次启用云同步 / 换设备时很有用）
-      ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet'].forEach(k => {
+      ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice'].forEach(k => {
         const v = Store.get(k);
         const hasData = v && (Array.isArray(v) ? v.length : Object.keys(v).length);
         if (hasData) Sync.push(k, v);
@@ -716,6 +716,7 @@ function renderNotes() {
       </div>
     </div>`).join('');
   document.getElementById('noteEmpty').hidden = list.length > 0;
+  renderVoice();
 }
 
 function openNoteModal(id = null) {
@@ -760,6 +761,136 @@ function openNoteModal(id = null) {
   bindPicker('#f_to', 'noteTo');
 }
 function editNote(id) { openNoteModal(id); }
+
+/* ---------- 语音留言（v1.4.3） ---------- */
+const voiceRec = { rec: null, stream: null, chunks: [], timer: null, dur: 0, data: null };
+
+function renderVoice() {
+  const list = Store.get('cc_voice', []) || [];
+  const box = document.getElementById('voiceList');
+  if (!box) return;
+  if (!list.length) {
+    box.innerHTML = `<div class="empty" style="padding:12px 0"><p>还没有语音留言 —— 按「● 录一条」说句话吧 🎙</p></div>`;
+    return;
+  }
+  box.innerHTML = list.map(v => `
+    <div class="voice-item">
+      <audio controls preload="none" src="${escAttr(v.src)}"></audio>
+      <span class="voice-meta">${esc(v.who || '我们')} · ${esc(v.created || '')}${v.dur ? ' · ' + v.dur + '″' : ''}</span>
+      <button class="tl-op" onclick="delVoice('${escAttr(v.id)}')">删除</button>
+    </div>`).join('');
+}
+
+function delVoice(id) {
+  if (!confirm('删除这条语音留言吗？')) return;
+  const list = (Store.get('cc_voice', []) || []).filter(v => v.id !== id);
+  Store.set('cc_voice', list);
+  Sync.push('cc_voice', list);
+  renderVoice();
+  toast('已删除');
+}
+
+function abortVoice() {
+  clearInterval(voiceRec.timer);
+  try { if (voiceRec.rec && voiceRec.rec.state !== 'inactive') voiceRec.rec.stop(); } catch (e) {}
+  try { if (voiceRec.stream) voiceRec.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+}
+
+function openVoiceModal() {
+  if (!navigator.mediaDevices || typeof MediaRecorder === 'undefined') {
+    toast('这个浏览器不支持录音，换个 Chrome / Safari 试试');
+    return;
+  }
+  modalState.voiceWho = '我们';
+  voiceRec.data = null; voiceRec.dur = 0; voiceRec.chunks = [];
+
+  openModal('🎙 录一条语音留言', `
+    <div class="voice-rec">
+      <p class="voice-modal-tip">最多 30 秒，录完可以试听</p>
+      <div class="voice-time" id="voiceTime">0:00</div>
+      <button class="btn btn-primary" id="voiceStartBtn">● 开始录音</button>
+    </div>
+    <div class="f-field" id="voicePreview" hidden>
+      <label class="f-label">试听</label>
+      <audio id="voiceAudio" controls style="width:100%"></audio>
+    </div>
+    <div class="f-field"><label class="f-label">谁说的</label>
+      <div class="f-emoji-row" id="f_voice_who">
+        ${[CC.BOY.name, CC.GIRL.name, '我们'].map(p => `<button class="f-chip ${p === '我们' ? 'on' : ''}" data-p="${p}">${p}</button>`).join('')}
+      </div></div>
+  `, async () => {
+    if (!voiceRec.data) { toast('还没录音呢 ˙ᗜ˙'); return false; }
+    let src = voiceRec.data;
+    if (Sync.enabled()) { const url = await Sync.uploadPhoto(src); if (url) src = url; }
+    const item = { id: uid(), who: modalState.voiceWho, created: todayStr(), dur: Math.round(voiceRec.dur), src };
+    const list = Store.get('cc_voice', []) || [];
+    list.unshift(item);
+    if (!safeStoreSet('cc_voice', list)) return false;
+    Sync.push('cc_voice', list);
+    renderVoice();
+    toast('语音留言记下啦 ♡');
+    return true;
+  });
+
+  const whoBox = document.querySelectorAll('#f_voice_who .f-chip');
+  whoBox.forEach(b => b.onclick = () => {
+    whoBox.forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    modalState.voiceWho = b.dataset.p;
+  });
+
+  const btn = document.getElementById('voiceStartBtn');
+  const timeEl = document.getElementById('voiceTime');
+
+  async function startRec() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      voiceRec.stream = stream;
+      voiceRec.chunks = [];
+      voiceRec.dur = 0;
+      const rec = new MediaRecorder(stream, { audioBitsPerSecond: 32000 });
+      voiceRec.rec = rec;
+      rec.ondataavailable = e => { if (e.data && e.data.size) voiceRec.chunks.push(e.data); };
+      rec.onstop = finishRec;
+      rec.start();
+      btn.textContent = '■ 停止';
+      btn.onclick = () => { try { rec.stop(); } catch (e) {} };
+      voiceRec.timer = setInterval(() => {
+        voiceRec.dur += 0.2;
+        timeEl.textContent = '0:' + String(Math.floor(voiceRec.dur)).padStart(2, '0');
+        if (voiceRec.dur >= 30) { try { rec.stop(); } catch (e) {} }
+      }, 200);
+    } catch (e) {
+      toast(e && e.name === 'NotAllowedError' ? '需要允许麦克风权限才能录音' : '麦克风打不开，换个浏览器试试');
+    }
+  }
+
+  function finishRec() {
+    clearInterval(voiceRec.timer);
+    try { if (voiceRec.stream) voiceRec.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+    const blob = new Blob(voiceRec.chunks, { type: 'audio/webm' });
+    if (!blob.size) { toast('没录到声音，再试一次'); return; }
+    const fr = new FileReader();
+    fr.onload = () => {
+      voiceRec.data = fr.result;
+      const pv = document.getElementById('voicePreview');
+      const au = document.getElementById('voiceAudio');
+      if (au) au.src = fr.result;
+      if (pv) pv.hidden = false;
+      btn.textContent = '● 重录';
+      btn.onclick = startRec;
+    };
+    fr.readAsDataURL(blob);
+  }
+
+  btn.onclick = startRec;
+
+  // 关弹窗时把麦克风关掉
+  ['modalCancel', 'modalClose'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('click', abortVoice, { once: true });
+  });
+}
 
 /* ---------- 默契小考（v1.4.0） ---------- */
 function renderQuiz() {
@@ -948,6 +1079,10 @@ function buildStory() {
     if (n.created) out.push({ date: n.created, kind: 'note', emoji: '💌', title: `${n.from || ''} → ${n.to || ''}`, text: (n.text || '').slice(0, 80) });
   });
 
+  Store.get('cc_voice', []).forEach(v => {
+    if (v.created) out.push({ date: v.created, kind: 'voice', emoji: '🎙', title: '语音留言', text: `${v.who || '我们'}${v.dur ? ' · ' + v.dur + ' 秒' : ''}` });
+  });
+
   // 过去的里程碑（100 天 / 一周年 / 520 天 …）
   const today = todayStr();
   [[100, '百日'], [365, '一周年'], [520, '520 天'], [777, '777 天'], [1000, '1000 天'], [1314, '1314 天']]
@@ -967,7 +1102,7 @@ function renderStory() {
   document.getElementById('storyEmpty').hidden = list.length > 1;
   document.getElementById('storyCount').textContent =
     `一共 ${list.length} 件事 · 从 ${fmtDate(startDate())} 到现在`;
-  const KIND = { start: '开始', milestone: '里程碑', wish: '心愿', wishdone: '实现了', capsule: '时光胶囊', note: '悄悄话' };
+  const KIND = { start: '开始', milestone: '里程碑', wish: '心愿', wishdone: '实现了', capsule: '时光胶囊', note: '悄悄话', voice: '语音' };
   box.innerHTML = list.map(it => {
     const [y, m, d] = it.date.split('-');
     const chip = it.kind === 'daily' ? '' : `<span class="story-chip k-${it.kind}">${KIND[it.kind] || it.kind}</span>`;
@@ -1011,7 +1146,7 @@ function delRecord(key, id) {
 }
 
 /* ---------- 弹窗骨架 ---------- */
-const modalState = { emoji: null, img: null, mood: null, noteFrom: null, noteTo: null, annivEmoji: null, quizWho: 'cc', festWho: '我们' };
+const modalState = { emoji: null, img: null, mood: null, noteFrom: null, noteTo: null, annivEmoji: null, quizWho: 'cc', festWho: '我们', voiceWho: '我们' };
 
 function openModal(title, bodyHTML, onOk) {
   document.getElementById('modalTitle').textContent = title;
@@ -1123,6 +1258,7 @@ document.getElementById('addDailyBtn').onclick = () => openDailyModal();
 document.getElementById('addWishBtn').onclick = () => openWishModal();
 document.getElementById('addCapBtn').onclick = () => openCapsuleModal();
 document.getElementById('addNoteBtn').onclick = () => openNoteModal();
+document.getElementById('voiceBtn').onclick = () => openVoiceModal();
 document.getElementById('addAnnivBtn').onclick = () => openCustomAnnivModal();
 document.getElementById('blindBtn').onclick = () => showRandomMemory();
 document.getElementById('rlBtn').onclick = () => spinIdea();
@@ -1287,7 +1423,7 @@ async function openCardModal() {
 }
 
 /* ---------- 数据备份 / 恢复（v1.0.3） ---------- */
-const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_start_date', 'cc_tomb'];
+const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_start_date', 'cc_tomb'];
 
 function exportBackup() {
   const data = {
