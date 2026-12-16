@@ -10,10 +10,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   async function onUnlocked() {
     if (Sync.enabled() && Sync.dataKey()) {
       await Sync.init();
-      await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_tomb']);
+      await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_tomb']);
       seedData();     // ★ v1.4.2：拉完云端再决定要不要播种（以前每台新设备都补一条 → 云端 5 条重复）
       // 首屏把本地已有数据也推上去（首次启用云同步 / 换设备时很有用）
-      ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters'].forEach(k => {
+      ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet'].forEach(k => {
         const v = Store.get(k);
         const hasData = v && (Array.isArray(v) ? v.length : Object.keys(v).length);
         if (hasData) Sync.push(k, v);
@@ -33,7 +33,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (Date.now() - lastPull < 15000) return;
       lastPull = Date.now();
       if (Sync.enabled() && Sync.dataKey()) {
-        await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_tomb']);
+        await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_tomb']);
         render(location.hash.replace('#', '') || 'home');
       }
     });
@@ -115,6 +115,7 @@ function renderHome() {
   renderTodayBanner();
   if (typeof renderFestBanner === 'function') renderFestBanner();
   if (typeof renderCapBanner === 'function') renderCapBanner();
+  if (typeof renderPet === 'function') renderPet();
   renderCover();
   renderHomeStats();
   renderBlind();
@@ -1533,7 +1534,7 @@ async function openCardModal() {
 }
 
 /* ---------- 数据备份 / 恢复（v1.0.3） ---------- */
-const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_start_date', 'cc_tomb'];
+const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_start_date', 'cc_tomb'];
 
 function exportBackup() {
   const data = {
@@ -1680,6 +1681,95 @@ function renderCapBanner() {
   if (!due.length) { el.hidden = true; return; }
   el.hidden = false;
   el.innerHTML = `⏳ 有 <b>${due.length}</b> 封时光胶囊可以拆了 —— 去看看里面写了什么 →`;
+}
+
+/* ---------- 共同宠物：小团子（v1.5.8） ---------- */
+const PET_LV = [0, 20, 50, 100, 180, 300];
+const PET_NAMES = ['小团子', '圆团子', '胖团子', '大团子', '团子王', '传说团子'];
+const PET_COLOR = ['#FFF3E0', '#FFE9D6', '#FFE0E8', '#E7F4FF', '#EAF9E6', '#F5E9FF'];
+
+function petState() {
+  let p = Store.get('cc_pet');
+  if (!p || typeof p !== 'object' || typeof p.exp !== 'number') {
+    p = { name: '小团子', exp: 0, born: todayStr(), last: {} };
+    Store.set('cc_pet', p);
+  }
+  if (!p.last) p.last = {};
+  return p;
+}
+
+function petLevel(exp) {
+  let lv = 1;
+  PET_LV.forEach(t => { if (exp >= t) lv++; });
+  return Math.min(lv, PET_NAMES.length);
+}
+
+function petSvg(lv) {
+  const c = PET_COLOR[lv - 1] || PET_COLOR[0];
+  const tail = lv >= 4 ? `<path d="M95 84 q16 -6 12 -20" fill="none" stroke="#5D4037" stroke-width="3" stroke-linecap="round"/>` : '';
+  const crown = lv >= 5 ? `<path d="M42 30 l8 -12 10 10 10 -10 8 12z" fill="#FFE082" stroke="#5D4037" stroke-width="2.5" stroke-linejoin="round"/>` : '';
+  return `<svg viewBox="0 0 120 120" class="pet-svg" aria-hidden="true">
+    ${tail}
+    <ellipse cx="60" cy="70" rx="42" ry="38" fill="${c}" stroke="#5D4037" stroke-width="3.5"/>
+    <circle cx="41" cy="40" r="11" fill="${c}" stroke="#5D4037" stroke-width="3.5"/>
+    <circle cx="79" cy="40" r="11" fill="${c}" stroke="#5D4037" stroke-width="3.5"/>
+    ${crown}
+    <circle cx="47" cy="66" r="4.5" fill="#5D4037"/>
+    <circle cx="73" cy="66" r="4.5" fill="#5D4037"/>
+    <circle cx="48.5" cy="64.5" r="1.6" fill="#fff"/>
+    <circle cx="74.5" cy="64.5" r="1.6" fill="#fff"/>
+    <ellipse cx="36" cy="78" rx="7" ry="4.5" fill="#FFB5C2" opacity=".75"/>
+    <ellipse cx="84" cy="78" rx="7" ry="4.5" fill="#FFB5C2" opacity=".75"/>
+    <path d="M52 78 q8 8 16 0" fill="none" stroke="#5D4037" stroke-width="3" stroke-linecap="round"/>
+  </svg>`;
+}
+
+function renderPet() {
+  const box = document.getElementById('petAvatar');
+  if (!box) return;
+  const p = petState();
+  const lv = petLevel(p.exp);
+  box.innerHTML = petSvg(lv);
+  document.getElementById('petLv').textContent = 'Lv.' + lv;
+  document.getElementById('petName').textContent = `${PET_NAMES[lv - 1]} · ${p.name || '小团子'}`;
+
+  const base = PET_LV[lv - 1] || 0;
+  const next = PET_LV[lv];
+  const pct = next === undefined ? 100 : Math.round((p.exp - base) / (next - base) * 100);
+  const bar = document.getElementById('petExpBar');
+  if (bar) bar.style.width = Math.max(2, Math.min(100, pct)) + '%';
+  document.getElementById('petExpTxt').textContent = next === undefined
+    ? '已经长到最大啦 ♡'
+    : `${p.exp} / ${next} 经验`;
+
+  // 心情：看今天有没有喂
+  const fedToday = p.last && p.last.feed && todayStr(new Date(p.last.feed)) === todayStr();
+  const mood = fedToday ? '吃饱啦，心情很好 ♡' : '肚子有点饿…喂我一口吧';
+  document.getElementById('petMood').textContent = `心情：${mood}`;
+}
+
+function petAct(kind) {
+  const p = petState();
+  const now = Date.now();
+  const CD = { feed: 4 * 3600e3, pat: 2 * 3600e3, play: 3 * 3600e3 };
+  const GAIN = { feed: 8, pat: 5, play: 7 };
+  const WORD = { feed: '喂', pat: '摸', play: '玩' };
+  const last = (p.last && p.last[kind]) || 0;
+  if (now - last < CD[kind]) {
+    const h = Math.ceil((CD[kind] - (now - last)) / 3600e3);
+    toast(`还要等 ${h} 小时才能再${WORD[kind]}它哦 ˙ᗜ˙`);
+    return;
+  }
+  const before = petLevel(p.exp);
+  p.exp += GAIN[kind];
+  p.last[kind] = now;
+  p.lastFeed = kind === 'feed' ? todayStr() : (p.lastFeed || '');
+  Store.set('cc_pet', p);
+  Sync.push('cc_pet', p);
+  const after = petLevel(p.exp);
+  renderPet();
+  if (after > before) { celebrate(); toast(`小团子长大啦 → Lv.${after} ${PET_NAMES[after - 1]} 🎉`); }
+  else toast({ feed: '小团子吃得好开心 ♡', pat: '它蹭了蹭你的手 ♡', play: '一起玩球好开心 ♪' }[kind]);
 }
 
 /* ---------- 主题皮肤（v1.5.7） ---------- */
@@ -2081,4 +2171,11 @@ document.addEventListener('DOMContentLoaded', () => {
   try { applySkin(localStorage.getItem('cc_skin') || 'cream'); } catch (e) {}
   const sk = document.getElementById('skinBtn');
   if (sk) sk.onclick = () => openSkinPicker();
+  // v1.5.8：小团子按钮
+  const pf = document.getElementById('petFeed');
+  if (pf) pf.onclick = () => petAct('feed');
+  const pp = document.getElementById('petPat');
+  if (pp) pp.onclick = () => petAct('pat');
+  const pl = document.getElementById('petPlay');
+  if (pl) pl.onclick = () => petAct('play');
 });

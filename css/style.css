@@ -650,6 +650,32 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .ms-item span{font-size:12px;color:var(--ink-soft)}
 
 /* ------------------------------------------------------------
+   共同宠物：小团子（v1.5.8）
+   ------------------------------------------------------------ */
+.pet-card{padding:18px;margin-bottom:16px}
+.pet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.pet-title{font-size:15px}
+.pet-lv{font-size:12.5px;padding:2px 11px;border:2px solid var(--ink);border-radius:999px;background:var(--butter)}
+.pet-body{display:flex;align-items:center;gap:16px}
+.pet-avatar{width:118px;min-width:118px;height:118px;display:flex;align-items:center;justify-content:center}
+.pet-svg{width:112px;height:112px;animation:floaty 3.2s ease-in-out infinite}
+.pet-info{flex:1;min-width:0}
+.pet-name{font-size:16px}
+.pet-mood{font-size:13px;color:var(--ink-soft);margin:4px 0 10px}
+.pet-exp{height:10px;border:2px solid var(--ink);border-radius:999px;overflow:hidden;background:var(--card-cream)}
+.pet-exp i{display:block;height:100%;width:2%;border-radius:999px;
+  background:linear-gradient(90deg,var(--pink),var(--primary));transition:width .5s var(--bounce)}
+.pet-exptxt{font-size:12px;color:var(--ink-soft);margin-top:6px}
+.pet-btns{display:flex;gap:10px;margin-top:14px}
+.pet-btn{flex:1;padding:9px 0;border:2px solid var(--ink);border-radius:12px;background:var(--card-cream);
+  box-shadow:var(--shadow-sm);font-size:14px;font-family:inherit;color:var(--ink);
+  transition:transform .15s var(--bounce)}
+.pet-btn:hover{transform:translateY(-2px)}
+.pet-btn:active{transform:translateY(1px)}
+.pet-tip{margin-top:10px;font-size:12px;color:var(--ink-soft)}
+@media(max-width:460px){.pet-avatar{width:92px;min-width:92px;height:92px}.pet-svg{width:88px;height:88px}}
+
+/* ------------------------------------------------------------
    皮肤选择卡（v1.5.7）
    ------------------------------------------------------------ */
 .skin-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}

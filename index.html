@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="css/style.css?v=1.5.7">
+<link rel="stylesheet" href="css/style.css?v=1.5.8">
 </head>
 <body>
 
@@ -144,6 +144,29 @@
         <a href="#letter" class="quick-item qi-letter">
           <div class="qi-icon">💌</div><div class="qi-t">情书</div><div class="qi-s">写一封长信</div>
         </a>
+      </div>
+
+      <!-- 我们的小团子（共同宠物 v1.5.8） -->
+      <div class="card pet-card">
+        <div class="pet-head">
+          <span class="pet-title">🐣 我们的小团子</span>
+          <span class="pet-lv" id="petLv">Lv.1</span>
+        </div>
+        <div class="pet-body">
+          <div class="pet-avatar" id="petAvatar"></div>
+          <div class="pet-info">
+            <div class="pet-name" id="petName">小团子</div>
+            <div class="pet-mood" id="petMood">心情：—</div>
+            <div class="pet-exp"><i id="petExpBar"></i></div>
+            <div class="pet-exptxt" id="petExpTxt"></div>
+          </div>
+        </div>
+        <div class="pet-btns">
+          <button class="pet-btn" id="petFeed">🍚 喂食</button>
+          <button class="pet-btn" id="petPat">🫶 摸摸</button>
+          <button class="pet-btn" id="petPlay">🎾 玩耍</button>
+        </div>
+        <p class="pet-tip">喂食 +8 · 摸摸 +5 · 玩耍 +7（每次有小冷却）；一起把它养大吧 ♡</p>
       </div>
 
       <!-- 回忆盲盒 -->
@@ -424,7 +447,7 @@
       <span class="footer-dot">·</span>
       <button class="footer-link" id="btnStats" title="我们的数据看板">📈 数据</button>
     </p>
-    <p class="footer-ver">v1.5.7 · ccandxtyhome.info · <button id="secBadge" class="sec-badge">🔒 云端自检中…</button></p>
+    <p class="footer-ver">v1.5.8 · ccandxtyhome.info · <button id="secBadge" class="sec-badge">🔒 云端自检中…</button></p>
   </footer>
 </div>
 
@@ -481,11 +504,11 @@
 <!-- 小吐司提示 -->
 <div class="toast" id="toast" hidden></div>
 
-<script src="js/data.js?v=1.5.7"></script>
-<script src="js/config.js?v=1.5.7"></script>
-<script src="js/sync.js?v=1.5.7"></script>
-<script src="js/lock.js?v=1.5.7"></script>
-<script src="js/festival.js?v=1.5.7"></script>
-<script src="js/app.js?v=1.5.7"></script>
+<script src="js/data.js?v=1.5.8"></script>
+<script src="js/config.js?v=1.5.8"></script>
+<script src="js/sync.js?v=1.5.8"></script>
+<script src="js/lock.js?v=1.5.8"></script>
+<script src="js/festival.js?v=1.5.8"></script>
+<script src="js/app.js?v=1.5.8"></script>
 </body>
 </html>
