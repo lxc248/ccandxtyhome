@@ -717,6 +717,10 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .footer{border-top:2px dashed var(--line);margin-top:30px;padding:18px 10px;text-align:center;
   font-size:13.5px;color:var(--ink-soft)}
 .footer-ver{margin-top:4px;font-size:11.5px;color:var(--ink-soft);opacity:.65;letter-spacing:.5px}
+/* 云端安全自检徽章（v1.4.4） */
+.sec-badge{font:inherit;letter-spacing:inherit;color:#2E7D32;opacity:1;
+  border-bottom:1px dashed var(--line);padding:0 1px}
+.sec-badge.off{color:#C62828;font-weight:600}
 .footer-ops{margin-top:6px;font-size:12.5px}
 .footer-link{font-size:12.5px;color:var(--ink-soft);border-bottom:1.5px dashed var(--line);padding:2px 2px;transition:color .2s}
 .footer-link:hover{color:var(--primary-deep);border-color:var(--primary)}

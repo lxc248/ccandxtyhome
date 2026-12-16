@@ -23,6 +23,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     route();
     window.addEventListener('hashchange', route);
+    if (typeof renderSecurityBadge === 'function') renderSecurityBadge();
   }
 });
 
@@ -1477,6 +1478,52 @@ document.getElementById('importFile').onchange = e => {
   if (f) importBackupFile(f);
   e.target.value = '';
 };
+
+/* ---------- 云端安全自检（v1.4.4） ----------
+   不带暗号探一下 cc_data：能读到 → 说明 RLS 还没上锁 🔓 */
+async function checkSecurity() {
+  if (typeof Sync === 'undefined' || !Sync.enabled()) return null;
+  try {
+    const url = CONFIG.SUPABASE_URL.replace(/\/+$/, '') + '/rest/v1/cc_data?select=key&limit=1';
+    const r = await fetch(url, {
+      headers: { apikey: CONFIG.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + CONFIG.SUPABASE_ANON_KEY },
+    });
+    if (!r.ok) return null;
+    const rows = await r.json();
+    return Array.isArray(rows) && rows.length === 0;    // true = 已上锁
+  } catch (e) { return null; }
+}
+
+function openSecurityModal(ok) {
+  const url = 'https://supabase.com/dashboard/project/gpgfzfujmwkohuzjypdv/sql/new';
+  if (ok) {
+    openModal('🔒 云端已上锁', `
+      <p style="font-size:15px;line-height:1.9">数据库只认带暗号的请求，别人拿不到你们的数据 ♡</p>
+    `, () => true);
+    return;
+  }
+  openModal('🔓 云端还没上锁', `
+    <p style="font-size:15px;line-height:1.9;margin-bottom:12px">
+      现在任何人拿到网页里的公开 key 就能读到你们的记录。<br>
+      在 Supabase 跑一次 SQL 就锁上了（只做一次）：
+    </p>
+    <p style="font-size:13.5px;line-height:1.9;color:var(--ink-soft)">
+      ① 打开 <b>${url}</b><br>
+      ② 把仓库里的 <b>SUPABASE_SQL.md</b> 那段粘进去 → Run<br>
+      ③ 回来刷新，这里会变成「🔒 云端已上锁」
+    </p>
+  `, () => true);
+}
+
+async function renderSecurityBadge() {
+  const el = document.getElementById('secBadge');
+  if (!el) return;
+  const ok = await checkSecurity();
+  if (ok === null) { el.textContent = '🔒 云端状态未知'; el.onclick = () => openSecurityModal(false); return; }
+  el.textContent = ok ? '🔒 云端已上锁' : '🔓 云端未上锁';
+  el.classList.toggle('off', !ok);
+  el.onclick = () => openSecurityModal(ok);
+}
 
 /* ---------- 转义 ---------- */
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({
