@@ -44,6 +44,22 @@ const CC_IDEAS = [
   ['🀄', '教对方一个自己会的小本事'],
 ];
 
+/* 成就徽章（v1.3.6）：s = 统计快照 */
+const CC_BADGES = [
+  { id: 'first-daily', emoji: '📝', name: '第一笔',       desc: '写下第一条日常',      test: s => s.daily >= 1 },
+  { id: 'daily-10',    emoji: '📚', name: '记录小能手',   desc: '写下 10 条日常',      test: s => s.daily >= 10 },
+  { id: 'first-photo', emoji: '📷', name: '第一张照片',   desc: '上传第一张照片',      test: s => s.photos >= 1 },
+  { id: 'wish-1',      emoji: '🌠', name: '愿望成真',     desc: '完成第一个心愿',      test: s => s.wishDone >= 1 },
+  { id: 'capsule-1',   emoji: '⏳', name: '寄给未来',     desc: '写下第一封时光胶囊',   test: s => s.capsules >= 1 },
+  { id: 'note-1',      emoji: '💌', name: '悄悄话',       desc: '写下第一句悄悄话',     test: s => s.notes >= 1 },
+  { id: 'mood-1',      emoji: '🌤', name: '心情打卡',     desc: '第一次心情打卡',       test: s => s.moodDays >= 1 },
+  { id: 'anniv-custom',emoji: '🎢', name: '我们的纪念日', desc: '添加 1 个自定义纪念日', test: s => s.anniv >= 1 },
+  { id: 'days-100',    emoji: '💯', name: '百日',         desc: '在一起 100 天',        test: s => s.days >= 100 },
+  { id: 'days-520',    emoji: '💗', name: '520 天',       desc: '在一起 520 天',        test: s => s.days >= 520 },
+  { id: 'days-1000',   emoji: '🏅', name: '一千天',       desc: '在一起 1000 天',       test: s => s.days >= 1000 },
+  { id: 'backup',      emoji: '📦', name: '有备无患',     desc: '导出过一次备份',       test: s => !!s.backupDone },
+];
+
 /* 语录池：首页每次随机换一条 */
 const CC_QUOTES = [
   ['和你一起看过的风景，都是我见过最美的画面。', '写给我们的小日常'],

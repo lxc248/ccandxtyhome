@@ -668,6 +668,16 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .rep-list li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line);padding:2px 0}
 .rep-list li span:last-child{color:var(--ink-soft)}
 .rep-note{margin-top:12px;font-size:13px;color:var(--ink-soft);line-height:1.8}
+/* 成就徽章（v1.3.6） */
+.badge-head{margin:16px 0 8px;font-size:14.5px}
+.badge-count{font-size:12.5px;color:var(--ink-soft);margin-left:8px}
+.badge-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.badge{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 4px;
+  border-radius:12px;border:2px solid var(--line);background:var(--card-cream)}
+.badge.on{border-color:var(--primary);box-shadow:var(--shadow-sm)}
+.badge.off{opacity:.32;filter:grayscale(1)}
+.badge-e{font-size:22px;line-height:1.1}
+.badge-n{font-size:11px;color:var(--ink-soft);text-align:center}
 
 /* ============================================================
    夜间模式（v1.3.4）· html[data-theme="dark"]

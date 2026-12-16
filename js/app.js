@@ -926,6 +926,16 @@ function openReport() {
     ['开始的日子', fmtDate(startDate())],
   ];
 
+  /* 成就徽章（v1.3.6） */
+  const stats = {
+    daily: daily.length, photos, wishDone,
+    capsules: capsules.length, notes: notes.length,
+    moodDays, anniv: anniv.length, days,
+    backupDone: !!Store.get('cc_backup_done'),
+  };
+  const badges = CC_BADGES.map(b => ({ ...b, on: !!b.test(stats) }));
+  const unlocked = badges.filter(b => b.on).length;
+
   openModal('📊 我们的小报告', `
     <div class="rep-grid">
       <div class="rep-item"><b>${days}</b><span>在一起（天）</span></div>
@@ -941,6 +951,11 @@ function openReport() {
     <ul class="rep-list">
       ${rows.map(([k, v]) => `<li><span>${k}</span><span>${v}</span></li>`).join('')}
     </ul>
+    <div class="badge-head">🎖 成就徽章<span class="badge-count">已解锁 ${unlocked} / ${badges.length}</span></div>
+    <div class="badge-grid">
+      ${badges.map(b => `<div class="badge ${b.on ? 'on' : 'off'}" title="${esc(b.desc)}">
+        <span class="badge-e">${b.emoji}</span><span class="badge-n">${esc(b.name)}</span></div>`).join('')}
+    </div>
     <p class="rep-note">这些都是你们两个人的小记录，别人看不到 ♡</p>
   `, () => true);
 }
@@ -964,6 +979,7 @@ function exportBackup() {
   a.click();
   a.remove();
   URL.revokeObjectURL(a.href);
+  try { Store.set('cc_backup_done', 1); } catch {}
   toast('备份文件已下载 ♡');
 }
 
