@@ -593,6 +593,22 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .ms-item span{font-size:12px;color:var(--ink-soft)}
 
 /* ============================================================
+   约会灵感抽签（v1.3.3）
+   ============================================================ */
+.roulette{margin:0 0 20px;padding:16px 20px;background:linear-gradient(160deg,#fff,#FFF8EC)}
+.rl-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.rl-title{font-size:16px}
+.rl-btn{
+  font-size:13px;padding:6px 16px;border-radius:999px;border:2px solid var(--ink);
+  background:var(--mint);box-shadow:var(--shadow-sm);transition:transform .2s var(--bounce);
+}
+.rl-btn:hover{transform:translateY(-2px) rotate(2deg)}
+.rl-body{display:flex;align-items:center;gap:12px;font-size:15.5px;line-height:1.8;color:var(--ink-soft)}
+.rl-body.has{color:var(--ink)}
+.rl-emoji{font-size:26px;line-height:1}
+.rl-text{animation:pop .35s var(--bounce)}
+
+/* ============================================================
    今日庆祝横幅 + 撒花（v1.3.2）
    ============================================================ */
 .today-banner{

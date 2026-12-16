@@ -208,8 +208,16 @@ function renderBlind() {
   showRandomMemory();
 }
 
-function showRandomMemory() {
-  const body = document.getElementById('blindBody');
+/* ---------- 约会灵感抽签（v1.3.3） ---------- */
+function spinIdea() {
+  const body = document.getElementById('rlBody');
+  if (!body) return;
+  const it = CC_IDEAS[Math.floor(Math.random() * CC_IDEAS.length)];
+  body.classList.add('has');
+  body.innerHTML = `<span class="rl-emoji">${it[0]}</span><span class="rl-text">${esc(it[1])}</span>`;
+}
+
+function showRandomMemory() {  const body = document.getElementById('blindBody');
   if (!body) return;
   const list = Store.get('cc_daily', []);
   if (!list.length) { renderBlind(); return; }
@@ -864,6 +872,7 @@ document.getElementById('addCapBtn').onclick = () => openCapsuleModal();
 document.getElementById('addNoteBtn').onclick = () => openNoteModal();
 document.getElementById('addAnnivBtn').onclick = () => openCustomAnnivModal();
 document.getElementById('blindBtn').onclick = () => showRandomMemory();
+document.getElementById('rlBtn').onclick = () => spinIdea();
 
 /* 添加到手机主屏幕 引导（PWA） */
 document.getElementById('btnInstall').onclick = () => {
