@@ -87,6 +87,7 @@ function startHeroTimer() {
 /* ---------- 首页 ---------- */
 function renderHome() {
   startHeroTimer();
+  renderTodayBanner();
   renderHomeStats();
   renderBlind();
   // 在一起的日子（可点 ✎ 修改）
@@ -145,6 +146,41 @@ function editStartDate() {
     toast('改好啦 ♡');
     return true;
   });
+}
+
+/* ---------- 撒花 + 今日庆祝横幅（v1.3.2） ---------- */
+function celebrate(n = 26) {
+  const layer = document.createElement('div');
+  layer.className = 'confetti-layer';
+  const emojis = ['🎉', '💗', '✨', '🌸', '🎈', '⭐'];
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('span');
+    s.className = 'confetti';
+    s.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    s.style.left = Math.random() * 100 + 'vw';
+    s.style.fontSize = (16 + Math.random() * 16) + 'px';
+    s.style.animationDuration = (1.6 + Math.random() * 1.4) + 's';
+    s.style.animationDelay = (Math.random() * 0.5) + 's';
+    layer.appendChild(s);
+  }
+  document.body.appendChild(layer);
+  setTimeout(() => layer.remove(), 3600);
+}
+
+function renderTodayBanner() {
+  const el = document.getElementById('todayBanner');
+  if (!el) return;
+  const today = todayStr();
+  const hit = annivList().find(a => a.date === today);
+  if (!hit) { el.hidden = true; return; }
+  el.hidden = false;
+  el.innerHTML = `<span class="tb-emoji">${hit.emoji || '🎉'}</span>
+    <span><b>今天是 ${esc(hit.name)}</b>${hit.note ? ' · ' + esc(hit.note) : ''}</span>`;
+  const key = 'cc_celebrated_' + today;
+  if (!sessionStorage.getItem(key)) {
+    sessionStorage.setItem(key, '1');
+    celebrate();
+  }
 }
 
 /* ---------- 首页：我们的小账本 + 回忆盲盒（v1.2.2） ---------- */
@@ -516,7 +552,7 @@ function toggleWish(id) {
   w.doneAt = w.done ? todayStr() : null;
   if (!safeStoreSet('cc_wishes', list)) return;
   Sync.push('cc_wishes', list);
-  if (w.done) toast('恭喜！又实现一个心愿 🎉');
+  if (w.done) { toast('恭喜！又实现一个心愿 🎉'); celebrate(30); }
   renderWishes();
 }
 
