@@ -776,6 +776,17 @@ document.getElementById('addWishBtn').onclick = () => openWishModal();
 document.getElementById('addCapBtn').onclick = () => openCapsuleModal();
 document.getElementById('addNoteBtn').onclick = () => openNoteModal();
 document.getElementById('blindBtn').onclick = () => showRandomMemory();
+
+/* 添加到手机主屏幕 引导（PWA） */
+document.getElementById('btnInstall').onclick = () => {
+  openModal('把「我们的小家」装到手机桌面 📲', `
+    <div class="install-tips">
+      <p><b>iPhone（Safari）</b><br>点底部中间的「分享」按钮 → 往下滑 → 「添加到主屏幕」→ 添加</p>
+      <p><b>安卓（Chrome）</b><br>点右上角 ⋮ → 「添加到主屏幕」／「安装应用」</p>
+      <p><b>电脑（Chrome / Edge）</b><br>地址栏右侧的小显示器图标 → 「安装」</p>
+      <p class="install-note">装好以后桌面会出现一个小房子图标 🏠，点开就是全屏的「我们的小家」啦 ♡</p>
+    </div>`, () => true);
+};
 document.getElementById('dailySearch').oninput = e => { dailyKeyword = e.target.value.trim(); renderDaily(); };
 document.getElementById('moodPrev').onclick = () => shiftMoodMonth(-1);
 document.getElementById('moodNext').onclick = () => shiftMoodMonth(1);
@@ -845,4 +856,11 @@ function escAttr(s) { return esc(s); }
 function syncPhotos() {
   Store.set('cc_photos', allPhotos());
   Sync.push('cc_photos', allPhotos());
+}
+
+/* ---------- Service Worker：离线 + 可装到桌面（v1.3.0，仅 https 生效） ---------- */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
 }

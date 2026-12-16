@@ -1,0 +1,16 @@
+{
+  "name": "CC & 小汤圆 · 我们的小家",
+  "short_name": "我们的小家",
+  "description": "CC 和 小汤圆 的恋爱记录小站：日常、纪念日、心愿、回忆、时光胶囊、悄悄话。",
+  "lang": "zh-CN",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFF9F0",
+  "theme_color": "#FF8A65",
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

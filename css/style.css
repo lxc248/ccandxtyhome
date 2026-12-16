@@ -601,6 +601,10 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .footer-link{font-size:12.5px;color:var(--ink-soft);border-bottom:1.5px dashed var(--line);padding:2px 2px;transition:color .2s}
 .footer-link:hover{color:var(--primary-deep);border-color:var(--primary)}
 .footer-dot{color:var(--ink-soft);opacity:.5;margin:0 6px}
+/* 安装引导（v1.3.0） */
+.install-tips p{font-size:14.5px;line-height:1.9;margin-bottom:12px}
+.install-tips p b{color:var(--primary-deep)}
+.install-note{color:var(--ink-soft);font-size:13px}
 .f-heart{color:var(--pink-deep);display:inline-block;animation:heartbeat 1.6s infinite}
 
 .toast{
