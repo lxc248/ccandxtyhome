@@ -894,6 +894,57 @@ document.getElementById('lightbox').addEventListener('click', e => {
   if (e.target.id === 'lightbox') closeLightbox();
 });
 
+/* ---------- 我们的小报告（v1.3.5） ---------- */
+function topOf(arr, key) {
+  const m = {};
+  (arr || []).forEach(r => { const v = r && r[key]; if (v) m[v] = (m[v] || 0) + 1; });
+  const e = Object.entries(m).sort((a, b) => b[1] - a[1])[0];
+  return e ? { v: e[0], n: e[1] } : null;
+}
+
+function openReport() {
+  const daily = Store.get('cc_daily', []);
+  const wishes = Store.get('cc_wishes', []);
+  const capsules = Store.get('cc_capsules', []);
+  const notes = Store.get('cc_notes', []);
+  const anniv = Store.get('cc_anniv', []);
+  const moods = Store.get('cc_moods', {}) || {};
+  const moodCounts = {};
+  Object.values(moods).forEach(e => { moodCounts[e] = (moodCounts[e] || 0) + 1; });
+  const topMood = Object.entries(moodCounts).sort((a, b) => b[1] - a[1])[0] || null;
+  const topEmoji = topOf(daily, 'emoji');
+  const topPlace = topOf(daily, 'place');
+  const photos = daily.filter(r => r.img).length;
+  const wishDone = wishes.filter(w => w.done).length;
+  const moodDays = Object.keys(moods).length;
+  const days = loveDays();
+
+  const rows = [
+    ['最常写的心情', topEmoji ? `${topEmoji.v} × ${topEmoji.n}` : '还没有'],
+    ['最常去的地方', topPlace ? `${esc(topPlace.v)} × ${topPlace.n}` : '还没有'],
+    ['打卡最多的心情', topMood ? `${topMood[0]}（${topMood[1]} 天）` : '还没打卡'],
+    ['开始的日子', fmtDate(startDate())],
+  ];
+
+  openModal('📊 我们的小报告', `
+    <div class="rep-grid">
+      <div class="rep-item"><b>${days}</b><span>在一起（天）</span></div>
+      <div class="rep-item"><b>${daily.length}</b><span>条日常</span></div>
+      <div class="rep-item"><b>${photos}</b><span>张照片</span></div>
+      <div class="rep-item"><b>${wishDone}/${wishes.length}</b><span>心愿完成</span></div>
+      <div class="rep-item"><b>${capsules.length}</b><span>封时光胶囊</span></div>
+      <div class="rep-item"><b>${notes.length}</b><span>句悄悄话</span></div>
+      <div class="rep-item"><b>${moodDays}</b><span>天心情打卡</span></div>
+      <div class="rep-item"><b>${anniv.length}</b><span>个自定义纪念日</span></div>
+      <div class="rep-item"><b>${wishes.length ? Math.round(wishDone / wishes.length * 100) : 0}%</b><span>心愿完成率</span></div>
+    </div>
+    <ul class="rep-list">
+      ${rows.map(([k, v]) => `<li><span>${k}</span><span>${v}</span></li>`).join('')}
+    </ul>
+    <p class="rep-note">这些都是你们两个人的小记录，别人看不到 ♡</p>
+  `, () => true);
+}
+
 /* ---------- 数据备份 / 恢复（v1.0.3） ---------- */
 const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_start_date'];
 
@@ -936,6 +987,7 @@ function importBackupFile(file) {
   reader.readAsText(file);
 }
 
+document.getElementById('btnReport').onclick = () => openReport();
 document.getElementById('btnExport').onclick = exportBackup;
 document.getElementById('btnImport').onclick = () => document.getElementById('importFile').click();
 document.getElementById('importFile').onchange = e => {

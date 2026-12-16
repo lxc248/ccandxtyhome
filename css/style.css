@@ -657,6 +657,19 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 }
 
 /* ============================================================
+   我们的小报告（v1.3.5）
+   ============================================================ */
+.rep-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.rep-item{background:var(--card-cream);border:2px solid var(--ink);border-radius:14px;
+  padding:12px 6px;text-align:center;box-shadow:var(--shadow-sm)}
+.rep-item b{display:block;font-family:"Baloo 2",sans-serif;font-size:24px;color:var(--primary-deep)}
+.rep-item span{font-size:12px;color:var(--ink-soft)}
+.rep-list{list-style:none;font-size:14.5px;line-height:2;color:var(--ink)}
+.rep-list li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line);padding:2px 0}
+.rep-list li span:last-child{color:var(--ink-soft)}
+.rep-note{margin-top:12px;font-size:13px;color:var(--ink-soft);line-height:1.8}
+
+/* ============================================================
    夜间模式（v1.3.4）· html[data-theme="dark"]
    ============================================================ */
 .theme-toggle{
