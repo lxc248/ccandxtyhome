@@ -84,6 +84,16 @@ const CC_QA = [
   '现在最想对我说的那句话是什么？',
 ];
 
+/* 节日表（v1.4.1）—— 每个节日都有自己的庆祝页（effect 决定动画） */
+const CC_FESTIVALS = [
+  { id: 'xmas',      name: '圣诞节', emoji: '🎄', date: '12-25', span: 14, effect: 'tree',      msg: 'Merry Christmas ♡' },
+  { id: 'newyear',   name: '元旦',   emoji: '🎆', date: '01-01', span: 8,  effect: 'fireworks', msg: '新年快乐 ♡' },
+  { id: 'valentine', name: '情人节', emoji: '💝', date: '02-14', span: 8,  effect: 'hearts',    msg: '情人节快乐 ♡' },
+  { id: '520',       name: '520',    emoji: '💗', date: '05-20', span: 8,  effect: 'hearts',    msg: '520 快乐 ♡' },
+  { id: 'children',  name: '儿童节', emoji: '🍭', date: '06-01', span: 5,  effect: 'sparkles',  msg: '儿童节快乐 ♡' },
+  { id: 'halloween', name: '万圣节', emoji: '🎃', date: '10-31', span: 5,  effect: 'sparkles',  msg: '不给糖就捣蛋 ♡' },
+];
+
 /* 语录池：首页每次随机换一条 */
 const CC_QUOTES = [
   ['和你一起看过的风景，都是我见过最美的画面。', '写给我们的小日常'],

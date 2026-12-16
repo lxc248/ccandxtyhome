@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="css/style.css?v=1.4.0">
+<link rel="stylesheet" href="css/style.css?v=1.4.1">
 </head>
 <body>
 
@@ -71,6 +71,7 @@
     <!-- ============ 首页 ============ -->
     <section id="page-home" class="page active">
       <div class="today-banner" id="todayBanner" hidden></div>
+      <a class="fest-banner" id="festBanner" href="#festival" hidden></a>
       <div class="hero">
         <div class="hero-avatars">
           <div class="hero-avatar ha-left"><img src="img/avatar-cc.svg" alt="CC"><span class="hero-name">CC</span></div>
@@ -282,6 +283,28 @@
       <p class="quiz-stat" id="quizStat">已对答案 0 / 20</p>
       <div class="quiz-list" id="quizList"></div>
     </section>
+
+    <!-- ============ 节日庆祝 ============ -->
+    <section id="page-festival" class="page">
+      <div class="fest-head">
+        <div class="fest-emoji" id="festEmoji">🎄</div>
+        <h2 class="fest-name" id="festName">圣诞节</h2>
+        <p class="fest-greet" id="festGreet">Merry Christmas ♡</p>
+        <p class="fest-count" id="festCount">还有 9 天</p>
+        <button class="fest-edit" id="festGreetBtn" title="改一下这句祝福语">✎ 改祝福语</button>
+      </div>
+      <div class="fest-stage">
+        <canvas id="festCanvas" class="fest-canvas"></canvas>
+        <div class="fest-hint">点一下画面 → 放一朵烟花 🎆</div>
+      </div>
+      <div class="fest-wishes">
+        <div class="fest-wishes-head">
+          <span>🎁 我们的节日愿望</span>
+          <button class="rl-btn" id="festWishBtn">＋ 写一个</button>
+        </div>
+        <div class="fest-wish-list" id="festWishList"></div>
+      </div>
+    </section>
   </main>
 
   <footer class="footer">
@@ -297,8 +320,10 @@
       <button class="footer-link" id="btnReport" title="看看我们的小报告">📊 我们的小报告</button>
       <span class="footer-dot">·</span>
       <button class="footer-link" id="btnCard" title="生成一张只属于我们的纪念卡">🖼 纪念卡</button>
+      <span class="footer-dot">·</span>
+      <button class="footer-link" id="btnFest" title="节日庆祝页">🎄 节日</button>
     </p>
-    <p class="footer-ver">v1.4.0 · ccandxtyhome.info · 🔒 HTTPS 已开启</p>
+    <p class="footer-ver">v1.4.1 · ccandxtyhome.info · 🔒 HTTPS 已开启</p>
   </footer>
 </div>
 
@@ -328,10 +353,11 @@
 <!-- 小吐司提示 -->
 <div class="toast" id="toast" hidden></div>
 
-<script src="js/data.js?v=1.4.0"></script>
-<script src="js/config.js?v=1.4.0"></script>
-<script src="js/sync.js?v=1.4.0"></script>
-<script src="js/lock.js?v=1.4.0"></script>
-<script src="js/app.js?v=1.4.0"></script>
+<script src="js/data.js?v=1.4.1"></script>
+<script src="js/config.js?v=1.4.1"></script>
+<script src="js/sync.js?v=1.4.1"></script>
+<script src="js/lock.js?v=1.4.1"></script>
+<script src="js/festival.js?v=1.4.1"></script>
+<script src="js/app.js?v=1.4.1"></script>
 </body>
 </html>

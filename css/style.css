@@ -598,6 +598,34 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .ms-item span{font-size:12px;color:var(--ink-soft)}
 
 /* ============================================================
+   节日庆祝（v1.4.1）
+   ============================================================ */
+.fest-banner{display:flex;align-items:center;gap:10px;margin-bottom:16px;padding:13px 18px;
+  background:linear-gradient(135deg,#EAF7F4,#FFF6E5);border:2.5px solid var(--ink);
+  border-radius:18px;box-shadow:var(--shadow);font-size:15px;color:var(--ink);
+  transition:transform .2s var(--bounce)}
+.fest-banner:hover{transform:translateY(-2px)}
+.fest-banner b{color:var(--primary-deep)}
+.fest-head{text-align:center;margin-bottom:16px}
+.fest-emoji{font-size:58px;line-height:1.1;animation:floaty 3s infinite}
+.fest-name{font-size:26px;margin-top:4px}
+.fest-greet{font-size:19px;color:var(--primary-deep);margin-top:6px;letter-spacing:1px}
+.fest-count{font-size:14px;color:var(--ink-soft);margin-top:6px}
+.fest-edit{font-size:12.5px;color:var(--ink-soft);border-bottom:1px dashed var(--line);margin-top:10px}
+.fest-stage{position:relative;border-radius:22px;overflow:hidden;border:2.5px solid var(--ink);
+  box-shadow:var(--shadow);background:#0A0714;height:clamp(360px,52vh,520px)}
+.fest-canvas{width:100%;height:100%;display:block;cursor:pointer}
+.fest-hint{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:12.5px;
+  color:rgba(255,255,255,.55);pointer-events:none}
+.fest-wishes{margin-top:18px}
+.fest-wishes-head{display:flex;justify-content:space-between;align-items:center;font-size:15px;margin-bottom:10px}
+.fest-wish-list{display:grid;gap:10px}
+.fest-wish{background:var(--card-cream);border:2px solid var(--ink);border-radius:14px;
+  padding:12px 16px;font-size:14.5px;line-height:1.7}
+.fest-wish .fw-who{font-size:12px;color:var(--pink-deep);margin-left:8px}
+.fest-wish .tl-op{margin-left:8px}
+
+/* ============================================================
    默契小考（v1.4.0）
    ============================================================ */
 .quiz-stat{font-size:13.5px;color:var(--ink-soft);text-align:center;margin-bottom:14px}

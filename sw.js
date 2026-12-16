@@ -3,11 +3,11 @@
    · network-first：优先联网拿最新版，断网才用缓存（永远不怕 stale）
    · 只缓存本站资源；Supabase / 字体 CDN 不缓存
    ============================================================ */
-const CACHE = 'cc-home-v1.4.0';
+const CACHE = 'cc-home-v1.4.1';
 const CORE = [
   './', './index.html', './manifest.webmanifest',
   './css/style.css',
-  './js/data.js', './js/config.js', './js/sync.js', './js/lock.js', './js/app.js',
+  './js/data.js', './js/config.js', './js/sync.js', './js/lock.js', './js/festival.js', './js/app.js',
   './img/favicon.svg', './img/avatar-cc.svg', './img/avatar-xty.svg',
   './img/icon-192.png', './img/icon-512.png',
 ];

@@ -11,9 +11,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   async function onUnlocked() {
     if (Sync.enabled() && Sync.dataKey()) {
       await Sync.init();
-      await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_photos', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_tomb']);
+      await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_photos', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_tomb']);
       // 首屏把本地已有数据也推上去（首次启用云同步 / 换设备时很有用）
-      ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa'].forEach(k => {
+      ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet'].forEach(k => {
         const v = Store.get(k);
         const hasData = v && (Array.isArray(v) ? v.length : Object.keys(v).length);
         if (hasData) Sync.push(k, v);
@@ -27,7 +27,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 /* ---------- 路由 ---------- */
 function route() {
   const hash = location.hash.replace('#', '') || 'home';
-  const valid = ['home', 'daily', 'anniversary', 'wishes', 'memories', 'capsules', 'notes', 'quiz'];
+  const valid = ['home', 'daily', 'anniversary', 'wishes', 'memories', 'capsules', 'notes', 'quiz', 'festival'];
   const page = valid.includes(hash) ? hash : 'home';
 
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -44,6 +44,7 @@ function route() {
 /* ---------- 渲染总入口 ---------- */
 function render(page) {
   renderDays();
+  if (page !== 'festival' && typeof Festival !== 'undefined') Festival.stop();
   if (page === 'home')        renderHome();
   if (page === 'daily')       renderDaily();
   if (page === 'anniversary') renderAnniv();
@@ -52,6 +53,7 @@ function render(page) {
   if (page === 'capsules')    renderCapsules();
   if (page === 'notes')       renderNotes();
   if (page === 'quiz')        renderQuiz();
+  if (page === 'festival')    renderFestival();
   observeReveal();
 }
 
@@ -89,6 +91,7 @@ function startHeroTimer() {
 function renderHome() {
   startHeroTimer();
   renderTodayBanner();
+  if (typeof renderFestBanner === 'function') renderFestBanner();
   renderHomeStats();
   renderBlind();
   // 在一起的日子（可点 ✎ 修改）
@@ -813,6 +816,111 @@ function openQuizModal(i) {
   });
 }
 
+/* ---------- 节日庆祝（v1.4.1） ---------- */
+function renderFestival() {
+  const f = Festival.nearest();
+  if (!f) return;
+  const greetMap = Store.get('cc_fest_greet', {}) || {};
+  const page = document.getElementById('page-festival');
+  page.dataset.fid = f.id;
+
+  document.getElementById('festEmoji').textContent = f.emoji;
+  document.getElementById('festName').textContent = f.name;
+  document.getElementById('festGreet').textContent = greetMap[f.id] || f.msg;
+  document.getElementById('festCount').textContent =
+    f.remain === 0 ? '🎉 就是今天！' : `还有 ${f.remain} 天`;
+
+  Festival.start(f.effect);
+  Festival.bindClick();
+  renderFestWishes(f.id);
+}
+
+function renderFestWishes(fid) {
+  const all = Store.get('cc_fest', {}) || {};
+  const list = Array.isArray(all[fid]) ? all[fid] : [];
+  const box = document.getElementById('festWishList');
+  if (!list.length) {
+    box.innerHTML = `<div class="empty" style="padding:14px 0"><p>还没有节日愿望，写一个吧 🎁</p></div>`;
+    return;
+  }
+  box.innerHTML = list.map(w => `
+    <div class="fest-wish">${esc(w.text)}<span class="fw-who">— ${esc(w.who || '我们')}</span>
+      <button class="tl-op" onclick="delFestWish('${escAttr(fid)}','${escAttr(w.id)}')">删除</button>
+    </div>`).join('');
+}
+
+function openFestWishModal() {
+  const fid = document.getElementById('page-festival').dataset.fid || 'xmas';
+  const people = [CC.BOY.name, CC.GIRL.name, '我们'];
+  modalState.festWho = '我们';
+  openModal('🎁 写一个节日愿望', `
+    <div class="f-field"><label class="f-label">愿望</label>
+      <textarea class="f-textarea" id="f_fw" maxlength="200" placeholder="这个节日想一起做什么？"></textarea></div>
+    <div class="f-field"><label class="f-label">谁写的</label>
+      <div class="f-emoji-row" id="f_fw_who">
+        ${people.map(p => `<button class="f-chip ${p === '我们' ? 'on' : ''}" data-p="${p}">${p}</button>`).join('')}
+      </div></div>
+  `, () => {
+    const text = document.getElementById('f_fw').value.trim();
+    if (!text) { toast('写点东西呀 ˙ᗜ˙'); return false; }
+    const all = Store.get('cc_fest', {}) || {};
+    const arr = Array.isArray(all[fid]) ? all[fid] : [];
+    arr.unshift({ id: uid(), text, who: modalState.festWho, created: todayStr() });
+    all[fid] = arr;
+    if (!safeStoreSet('cc_fest', all)) return false;
+    Sync.push('cc_fest', all);
+    renderFestWishes(fid);
+    toast('愿望记下啦 ♡');
+    return true;
+  });
+  document.querySelectorAll('#f_fw_who .f-chip').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#f_fw_who .f-chip').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    modalState.festWho = b.dataset.p;
+  });
+}
+
+function delFestWish(fid, id) {
+  const all = Store.get('cc_fest', {}) || {};
+  if (!Array.isArray(all[fid])) return;
+  all[fid] = all[fid].filter(x => x.id !== id);
+  Store.set('cc_fest', all);
+  Sync.push('cc_fest', all);
+  renderFestWishes(fid);
+  toast('已删除');
+}
+
+function editFestGreet() {
+  const f = Festival.nearest();
+  if (!f) return;
+  const greetMap = Store.get('cc_fest_greet', {}) || {};
+  openModal('✎ 改一句节日祝福', `
+    <div class="f-field"><label class="f-label">${esc(f.name)} 的祝福语</label>
+      <input class="f-input" id="f_greet" maxlength="40" value="${escAttr(greetMap[f.id] || f.msg)}"></div>
+  `, () => {
+    const v = document.getElementById('f_greet').value.trim();
+    if (!v) { toast('写一句吧 ˙ᗜ˙'); return false; }
+    const m = Store.get('cc_fest_greet', {}) || {};
+    m[f.id] = v;
+    Store.set('cc_fest_greet', m);
+    Sync.push('cc_fest_greet', m);
+    document.getElementById('festGreet').textContent = v;
+    toast('改好啦 ♡');
+    return true;
+  });
+}
+
+/* 首页：节日快到了的横幅 */
+function renderFestBanner() {
+  const el = document.getElementById('festBanner');
+  if (!el) return;
+  const f = Festival.active();
+  if (!f) { el.hidden = true; return; }
+  el.hidden = false;
+  el.innerHTML = `<span style="font-size:22px">${f.emoji}</span>
+    <span>${f.remain === 0 ? `${esc(f.name)} 到啦！` : `${esc(f.name)} 还有 ${f.remain} 天`} · <b>去庆祝 →</b></span>`;
+}
+
 /* ---------- 通用：删除 ---------- */
 /* 墓碑：记住删过的 id，防止另一台设备把它"合并"回来（v1.3.8） */
 function addTomb(key, id) {
@@ -837,7 +945,7 @@ function delRecord(key, id) {
 }
 
 /* ---------- 弹窗骨架 ---------- */
-const modalState = { emoji: null, img: null, mood: null, noteFrom: null, noteTo: null, annivEmoji: null, quizWho: 'cc' };
+const modalState = { emoji: null, img: null, mood: null, noteFrom: null, noteTo: null, annivEmoji: null, quizWho: 'cc', festWho: '我们' };
 
 function openModal(title, bodyHTML, onOk) {
   document.getElementById('modalTitle').textContent = title;
@@ -1113,7 +1221,7 @@ async function openCardModal() {
 }
 
 /* ---------- 数据备份 / 恢复（v1.0.3） ---------- */
-const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_start_date', 'cc_tomb'];
+const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_start_date', 'cc_tomb'];
 
 function exportBackup() {
   const data = {
@@ -1157,6 +1265,9 @@ function importBackupFile(file) {
 
 document.getElementById('btnReport').onclick = () => openReport();
 document.getElementById('btnCard').onclick = () => openCardModal();
+document.getElementById('btnFest').onclick = () => { location.hash = '#festival'; };
+document.getElementById('festGreetBtn').onclick = () => editFestGreet();
+document.getElementById('festWishBtn').onclick = () => openFestWishModal();
 document.getElementById('btnExport').onclick = exportBackup;
 document.getElementById('btnImport').onclick = () => document.getElementById('importFile').click();
 document.getElementById('importFile').onchange = e => {
