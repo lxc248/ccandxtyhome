@@ -104,14 +104,24 @@ const CC_QUOTES = [
   ['你是我翘首以盼的惊喜，也是我细水长流的日常。', '我们俩'],
 ];
 
-/* ---------- localStorage 封装 ---------- */
+/* ---------- localStorage 封装（v1.5.0：加内存缓存，避免每次 get 都 JSON.parse） ---------- */
 const Store = {
+  _c: {},                                  // 内存缓存：key -> 值
+  invalidate() { this._c = {}; },          // 别的标签页改了 → 清掉缓存
   get(key, def = null) {
-    try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; }
-    catch { return def; }
+    if (key in this._c) return this._c[key];
+    try {
+      const v = localStorage.getItem(key);
+      const val = v ? JSON.parse(v) : def;
+      this._c[key] = val;
+      return val;
+    } catch { return def; }
   },
-  set(key, val) { localStorage.setItem(key, JSON.stringify(val)); },
-  del(key) { localStorage.removeItem(key); },
+  set(key, val) {
+    this._c[key] = val;
+    localStorage.setItem(key, JSON.stringify(val));
+  },
+  del(key) { delete this._c[key]; localStorage.removeItem(key); },
 };
 
 /* 初始数据 */

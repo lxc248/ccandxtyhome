@@ -24,6 +24,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     route();
     window.addEventListener('hashchange', route);
     if (typeof renderSecurityBadge === 'function') renderSecurityBadge();
+
+    /* v1.5.0：切回页面 → 自动再拉一次云端（不用手动刷新了） */
+    let lastPull = Date.now();
+    document.addEventListener('visibilitychange', async () => {
+      if (document.visibilityState !== 'visible') return;
+      if (Date.now() - lastPull < 15000) return;
+      lastPull = Date.now();
+      if (Sync.enabled() && Sync.dataKey()) {
+        await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_tomb']);
+        render(location.hash.replace('#', '') || 'home');
+      }
+    });
+    window.addEventListener('storage', () => { if (typeof Store.invalidate === 'function') Store.invalidate(); });
   }
 });
 
@@ -1530,6 +1543,26 @@ function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function escAttr(s) { return esc(s); }
 
+
+/* ---------- 键盘：Esc 关弹窗 / n 写记录 / 「/」搜日常（v1.5.0） ---------- */
+document.addEventListener('keydown', e => {
+  const tg = e.target || {};
+  const tag = String(tg.tagName || '').toLowerCase();
+  const typing = tag === 'input' || tag === 'textarea' || tg.isContentEditable;
+
+  if (e.key === 'Escape') {
+    const mask = document.getElementById('modalMask');
+    if (mask && !mask.hidden) { closeModal(); return; }
+  }
+  if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+
+  if (e.key === 'n' || e.key === 'N') { e.preventDefault(); openDailyModal(); }
+  if (e.key === '/') {
+    e.preventDefault();
+    if (location.hash !== '#daily') location.hash = '#daily';
+    setTimeout(() => { const s = document.getElementById('dailySearch'); if (s) s.focus(); }, 80);
+  }
+});
 
 /* ---------- Service Worker：离线 + 可装到桌面（v1.3.0，仅 https 生效） ---------- */
 if ('serviceWorker' in navigator) {
