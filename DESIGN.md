@@ -83,3 +83,10 @@
 - 页面切换：`route()` 记 `data-dir=l|r` → 右翻从右滑入 16px，左翻从左侧滑入（`pageInL/R` + `--dur-3 --ease-out`）
 - `prefers-reduced-motion: reduce` → 全局把 animation / transition 压到 0.001ms、scroll 变瞬时
 - 所有 transition 一律写 var，不再写死秒数
+## 对比度（v1.9.5 · WCAG AA）
+
+- 正文次要色 `--ink-soft` 全部调深（默认 #7A5B52 / sakura #7C5468 / forest #446B4F / ocean #42637A），
+  vs `--cream-bg` ≥ 5.4、vs `--card-cream` ≥ 5.4
+- 新增 `--primary-text`（#B24E2F / #B53B67 / #35784A / #2971A0；深色用 #FFB79E）
+  —— 原来橙色系（#FF7043）当文字只有 2.6:1，现在 53 处文字色统一走它，最低 4.61
+- `node tools/check.mjs` 第 10 项会自动算这 5 个主题的对比度，低于 4.5 直接报错

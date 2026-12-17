@@ -96,5 +96,31 @@ if (!/aria-label=/.test(html)) wa('HTML 里没有 aria-label');
 if (css.includes('#FFF1E2')) wa('CSS 里还有硬编码颜色 #FFF1E2（深色模式可能翻车）');
 if (before9 === fail) ok('基础无障碍 / 深色检查通过');
 
+
+console.log('\n=== 10. 颜色对比度（WCAG AA ≥ 4.5）===');
+{
+  const pick = (re) => [...css.matchAll(re)].map(m => m[1].toUpperCase());
+  const bgs = pick(/--cream-bg:(#[0-9A-Fa-f]{6})/g);
+  const bgs2 = pick(/--card-cream:(#[0-9A-Fa-f]{6})/g);
+  const inks = pick(/--ink-soft:(#[0-9A-Fa-f]{6})/g);
+  const accs = pick(/--primary-text:(#[0-9A-Fa-f]{6})/g);
+  const lum = h => {
+    const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255)
+      .map(v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const cr = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  let worst = 99, lowList = [];
+  for (let i = 0; i < bgs.length; i++) {
+    for (const [name, col] of [['ink-soft', inks[i]], ['primary-text', accs[i]]]) {
+      if (!col) { lowList.push(`主题${i} 缺 ${name}`); continue; }
+      const a = cr(col, bgs[i]), b = cr(col, bgs2[i] || bgs[i]);
+      worst = Math.min(worst, a, b);
+      if (a < 4.5 || b < 4.5) lowList.push(`主题${i} ${name} ${col}: bg ${a.toFixed(2)} / cream ${b.toFixed(2)}`);
+    }
+  }
+  if (lowList.length) bad('对比度不足：' + lowList.join(' | '));
+  else ok(`${bgs.length} 个主题的 ink-soft / primary-text 对比度都 ≥ 4.5（最低 ${worst.toFixed(2)}）`);
+}
 console.log(`\n${fail ? '❌' : '✅'} 结果：${fail} 个错误 · ${warn} 个提醒`);
 process.exit(fail ? 1 : 0);
