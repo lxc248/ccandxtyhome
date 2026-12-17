@@ -10,10 +10,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   async function onUnlocked() {
     if (Sync.enabled() && Sync.dataKey()) {
       await Sync.init();
-      await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_tomb']);
+      await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_guess', 'cc_tomb']);
       seedData();     // ★ v1.4.2：拉完云端再决定要不要播种（以前每台新设备都补一条 → 云端 5 条重复）
       // 首屏把本地已有数据也推上去（首次启用云同步 / 换设备时很有用）
-      ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq'].forEach(k => {
+      ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_guess'].forEach(k => {
         const v = Store.get(k);
         const hasData = v && (Array.isArray(v) ? v.length : Object.keys(v).length);
         if (hasData) Sync.push(k, v);
@@ -36,7 +36,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (Date.now() - lastPull < 15000) return;
       lastPull = Date.now();
       if (Sync.enabled() && Sync.dataKey()) {
-        await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_tomb']);
+        await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_guess', 'cc_tomb']);
         render(location.hash.replace('#', '') || 'home');
       }
     });
@@ -81,7 +81,7 @@ function render(page) {
   if (page === 'year')        renderYear();
   if (page === 'calendar')    renderCalendar();
   if (page === 'week')        renderWeek();
-  if (page === 'game')        renderGame();
+  if (page === 'game') { renderGame(); renderGameTabs(gameTab); }
   if (typeof renderBadges === 'function') renderBadges();
   observeReveal();
 }
@@ -1743,7 +1743,7 @@ async function openCardModal() {
 }
 
 /* ---------- 数据备份 / 恢复（v1.0.3） ---------- */
-const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_start_date', 'cc_tomb'];
+const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_guess', 'cc_start_date', 'cc_tomb'];
 
 function exportBackup() {
   const data = {
@@ -1796,6 +1796,14 @@ document.getElementById('btnCal').onclick = () => { location.hash = '#calendar';
   if (bgm) bgm.onclick = () => { location.hash = '#game'; };
   const mgr = document.getElementById('mgRestart');
   if (mgr) mgr.onclick = () => renderGame();
+  const tm1 = document.getElementById('tabMg');
+  if (tm1) tm1.onclick = () => renderGameTabs('mg');
+  const tg1 = document.getElementById('tabGg');
+  if (tg1) tg1.onclick = () => renderGameTabs('gg');
+  const ggo1 = document.getElementById('ggOwn');
+  if (ggo1) ggo1.onclick = () => ggStartOwn();
+  const ggb1 = document.getElementById('ggGuessBtn');
+  if (ggb1) ggb1.onclick = () => ggGuessStart();
   const bwk = document.getElementById('btnWeek');
   if (bwk) bwk.onclick = () => { weekOffset = 0; location.hash = '#week'; };
   const wkp = document.getElementById('wkPrev');
@@ -2522,6 +2530,157 @@ function mgWin() {
   document.getElementById('mgTip').textContent =
     `🎉 全部配对成功！用了 ${st.moves} 步、${s} 秒${isBest ? '（新纪录 ✨）' : ''}`;
   toast('🎉 配对完成！');
+}
+
+/* ---------- 🤔 默契猜词（v1.7.7） ---------- */
+const GG_QS = [
+  ['更想吃火锅还是烤肉？', '火锅', '烤肉'],
+  ['周末更想出门还是宅家？', '出门', '宅家'],
+  ['闹别扭了更想被哄还是想静静？', '被哄', '静静'],
+  ['更喜欢小猫还是小狗？', '小猫', '小狗'],
+  ['更想去海边还是爬山？', '海边', '爬山'],
+  ['更常熬夜还是更常早起？', '熬夜', '早起'],
+  ['更爱甜口还是咸口？', '甜口', '咸口'],
+  ['更喜欢看电影还是追剧？', '电影', '追剧'],
+  ['礼物想要实用的还是惊喜的？', '实用', '惊喜'],
+  ['更想一起做饭还是点外卖？', '做饭', '外卖'],
+  ['被夸可爱还是被夸厉害？', '可爱', '厉害'],
+  ['更想去成都还是大理？', '成都', '大理'],
+];
+let gameTab = 'mg';
+let ggState = null;
+
+function ggList() { return Store.get('cc_guess', []) || []; }
+
+function renderGameTabs(which) {
+  gameTab = which;
+  const mg = document.getElementById('mgPanel'), gg = document.getElementById('ggPanel');
+  if (mg) mg.hidden = which !== 'mg';
+  if (gg) gg.hidden = which !== 'gg';
+  const tm = document.getElementById('tabMg'), tg = document.getElementById('tabGg');
+  if (tm) tm.classList.toggle('active', which === 'mg');
+  if (tg) tg.classList.toggle('active', which === 'gg');
+  if (which === 'gg') renderGuessHome();
+  else if (!document.getElementById('mgGrid').children.length) renderGame();
+}
+
+function renderGuessHome() {
+  ggState = null;
+  const body = document.getElementById('ggBody');
+  const tip = document.getElementById('ggTip');
+  if (!body) return;
+  const list = ggList().slice().reverse();
+  const mine = meCode() ? meName() : '';
+  if (tip) tip.textContent = '出 5 道题，两个人各选一次，看看有多懂对方';
+  body.innerHTML = list.length ? `
+    <div class="card gg-card">
+      <h3 class="gg-q">已经出过的题</h3>
+      ${list.slice(0, 8).map(x => `<div class="gg-his">
+        <span class="gg-his-who">${esc(x.who || '我们')}</span>
+        <span class="gg-his-d">${esc(x.created || '')}</span>
+        <span class="gg-his-n">5 题</span>
+      </div>`).join('')}
+    </div>` : '';
+}
+
+function ggPick5() {
+  const idx = GG_QS.map((_, i) => i);
+  for (let i = idx.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [idx[i], idx[j]] = [idx[j], idx[i]];
+  }
+  return idx.slice(0, 5);
+}
+
+function ggStartOwn() {
+  ggState = { mode: 'own', qids: ggPick5(), answers: [], cur: 0 };
+  ggDraw();
+}
+
+function ggGuessStart() {
+  const list = ggList();
+  const other = meCode() ? list.filter(x => x.who !== meName()) : list;
+  if (!other.length) { toast('TA 还没出过题，让 TA 先点「✍️ 我来出题」'); return; }
+  const rec = other[other.length - 1];
+  ggState = { mode: 'guess', rec, qids: rec.qids.slice(), answers: [], cur: 0 };
+  ggDraw();
+}
+
+function ggDraw() {
+  const st = ggState;
+  if (!st) return;
+  const i = st.cur;
+  const q = GG_QS[st.qids[i]];
+  const body = document.getElementById('ggBody');
+  body.innerHTML = `
+    <div class="card gg-card">
+      <div class="gg-prog">第 ${i + 1} / 5 题${st.mode === 'guess' ? ` · 猜 ${esc(st.rec.who)} 的答案` : ''}</div>
+      <h3 class="gg-q">${esc(q[0])}</h3>
+      <div class="gg-opts">
+        <button class="gg-opt" data-a="0"><b>A</b> ${esc(q[1])}</button>
+        <button class="gg-opt" data-a="1"><b>B</b> ${esc(q[2])}</button>
+      </div>
+      <button class="gg-cancel" id="ggCancel">先不玩了</button>
+    </div>`;
+  body.querySelectorAll('.gg-opt').forEach(b => b.onclick = () => ggAnswer(+b.dataset.a));
+  const c = document.getElementById('ggCancel');
+  if (c) c.onclick = () => renderGuessHome();
+}
+
+function ggAnswer(a) {
+  const st = ggState;
+  if (!st) return;
+  st.answers.push(a);
+  st.cur++;
+  if (st.cur < 5) return ggDraw();
+  if (st.mode === 'own') return ggSaveOwn();
+  return ggShowResult();
+}
+
+function ggSaveOwn() {
+  const st = ggState;
+  const who = meCode() ? meName() : '我们';
+  const list = ggList();
+  list.push({ id: uid(), who, qids: st.qids, answers: st.answers, created: todayStr() });
+  Store.set('cc_guess', list);
+  Sync.push('cc_guess', list);
+  ggState = null;
+  document.getElementById('ggBody').innerHTML = `
+    <div class="card gg-card gg-done">
+      <div class="gg-big">✍️</div>
+      <h3 class="gg-q">出好啦！</h3>
+      <p class="gg-tip">现在轮到 ${esc(otherName())} 了 —— 让 TA 点「🤔 我猜 TA 的」，看看有多懂你</p>
+    </div>`;
+  toast('5 道题已经出好啦 ♡');
+}
+
+function ggShowResult() {
+  const st = ggState;
+  const rec = st.rec;
+  const score = st.answers.filter((a, i) => a === rec.answers[i]).length;
+  const pct = score * 20;
+  const msg = pct >= 80 ? '太懂了！几乎是一个人 ♡'
+    : pct >= 60 ? '相当有默契呀 ☺'
+      : pct >= 40 ? '还行，还有进步空间 ˃̣̣̥᷄⌓˂̣̣̥᷅'
+        : '……回去好好聊聊 🙂';
+  document.getElementById('ggBody').innerHTML = `
+    <div class="card gg-card gg-done">
+      <div class="gg-score">${pct}<span>分</span></div>
+      <p class="gg-tip">${score} / 5 题猜对 · 这是 ${esc(rec.who || '')} 的题 · ${msg}</p>
+      <div class="gg-review">${rec.qids.map((qi, i) => {
+        const q = GG_QS[qi];
+        const mine = st.answers[i], theirs = rec.answers[i];
+        const ok = mine === theirs;
+        return `<div class="gg-row ${ok ? 'ok' : 'no'}">
+          <span class="gg-row-q">${esc(q[0])}</span>
+          <span class="gg-row-a">${ok ? `都选 ${esc(q[1 + theirs])} ✓` : `你 ${esc(q[1 + mine])} · TA ${esc(q[1 + theirs])} ✗`}</span>
+        </div>`;
+      }).join('')}</div>
+      <button class="btn btn-ghost" id="ggBack">再玩一次</button>
+    </div>`;
+  const b = document.getElementById('ggBack');
+  if (b) b.onclick = () => renderGuessHome();
+  ggState = null;
 }
 
 function renderCalendar() {

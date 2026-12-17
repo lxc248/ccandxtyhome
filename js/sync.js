@@ -123,7 +123,7 @@ const Sync = (() => {
   }
 
   /* 数组类数据：按 id 合并（避免两台设备互相覆盖） */
-  const ARRAY_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_notes', 'cc_anniv', 'cc_letters'];
+  const ARRAY_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_notes', 'cc_anniv', 'cc_letters', 'cc_guess'];
 
   /* 墓碑（删过的 id）合并：{ key: [id, ...] } 取并集 */
   function mergeTomb(a, b) {
