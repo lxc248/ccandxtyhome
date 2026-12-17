@@ -133,5 +133,29 @@ console.log('\n=== 11. schema 版本 / 迁移登记 ===');
   else if (maxTo !== ver) bad(`SCHEMA_VERSION=${ver} 但最大迁移 to=${maxTo}（不一致）`);
   else ok(`SCHEMA_VERSION=${ver} 与迁移清单对得上（to: ${seq}）`);
 }
+
+console.log('\n=== 12. 内容量（语录 / 题库 / 徽章）===');
+{
+  const data = read('js/data.js');
+  const countOf = (src, name, re) => {
+    const i = src.indexOf('const ' + name);
+    const j = src.indexOf('\n];', i);
+    return (i < 0 || j < 0) ? 0 : (src.slice(i, j).match(re) || []).length;
+  };
+  const inv = {
+    CC_QUOTES: countOf(data, 'CC_QUOTES', /^\s{2}\[/gm),
+    CC_DQ: countOf(data, 'CC_DQ', /^\s{2}'/gm),
+    CC_QA: countOf(data, 'CC_QA', /^\s{2}'/gm),
+    CC_IDEAS: countOf(data, 'CC_IDEAS', /^\s{2}\[/gm),
+    CC_BADGES: countOf(data, 'CC_BADGES', /\{ id:/g),
+    GG_QS: countOf(app, 'GG_QS', /^\s{2}\[/gm),
+  };
+  const min = { CC_QUOTES: 15, CC_DQ: 45, CC_QA: 28, CC_IDEAS: 35, CC_BADGES: 8, GG_QS: 18 };
+  const low = Object.keys(min).filter(k => inv[k] < min[k]);
+  console.log('    ' + JSON.stringify(inv));
+  if (low.length) bad('内容量低于下限：' + low.map(k => k + ' ' + inv[k] + ' < ' + min[k]).join(', '));
+  else ok('6 类内容量都达标 → 语录 ' + inv.CC_QUOTES + ' · 每日一题 ' + inv.CC_DQ + ' · 默契小考 ' + inv.CC_QA +
+    ' · 一起做点什么 ' + inv.CC_IDEAS + ' · 徽章 ' + inv.CC_BADGES + ' · 猜词 ' + inv.GG_QS);
+}
 console.log(`\n${fail ? '❌' : '✅'} 结果：${fail} 个错误 · ${warn} 个提醒`);
 process.exit(fail ? 1 : 0);
