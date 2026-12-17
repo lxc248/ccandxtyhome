@@ -2024,6 +2024,8 @@ document.getElementById('btnStats').onclick = () => { location.hash = '#stats'; 
 document.getElementById('btnYear').onclick = () => { location.hash = '#year'; };
 document.getElementById('btnCal').onclick = () => { location.hash = '#calendar'; };
   /* 📅 周报（v1.7.5） */
+  const bsl = document.getElementById('btnSlim');
+  if (bsl) bsl.onclick = () => slimPhotos();
   const bze = document.getElementById('btnZipExport');
   if (bze) bze.onclick = () => exportZip();
   const bzi = document.getElementById('btnZipImport');
@@ -4016,11 +4018,82 @@ function renderStats() {
       const d = Math.floor((Date.now() - bd) / 86400000);
       ago = d <= 0 ? '今天' : d === 1 ? '昨天' : `${d} 天前`;
     } else if (bd) ago = '很久以前';
+    const ip = inlinePhotoStats();
     sinfo.textContent = `这台设备本地存了 ${mb.toFixed(2)} MB（浏览器上限约 5 MB）· 上次备份：${ago} · ` +
+      (ip.n ? `内嵌大图 ${ip.n} 张占 ${(ip.bytes / 1048576).toFixed(2)} MB —— 点下面「🧹 给照片瘦身」能省下来 · ` : '') +
       (mb > 3.5 ? '⚠️ 快满了：先「📦 导出 zip」备份一份，把大照片删掉或只留云端'
         : '定期「📦 导出 zip」备份一下更安心');
   }
 
+}
+
+/* ---------- 🧹 照片瘦身（v1.8.5） ---------- */
+function inlinePhotoStats() {
+  const list = Store.get('cc_daily', []) || [];
+  let n = 0, bytes = 0;
+  list.forEach(r => {
+    if (typeof r.img === 'string' && r.img.startsWith('data:')) { n++; bytes += r.img.length; }
+  });
+  const cover = Store.get('cc_cover');
+  if (typeof cover === 'string' && cover.startsWith('data:')) { n++; bytes += cover.length; }
+  return { n, bytes };
+}
+
+function recompressDataURL(dataUrl, maxSide, quality) {
+  return new Promise(res => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        let w = img.width, h = img.height;
+        if (Math.max(w, h) > maxSide) {
+          const r = maxSide / Math.max(w, h);
+          w = Math.round(w * r); h = Math.round(h * r);
+        }
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        res(c.toDataURL('image/jpeg', quality));
+      } catch (e) { res(dataUrl); }
+    };
+    img.onerror = () => res(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
+async function slimPhotos() {
+  const st0 = inlinePhotoStats();
+  if (!st0.n) { toast('没有内嵌的大图了，已经很苗条 ♡'); return; }
+  const canCloud = Sync.enabled() && Sync.dataKey();
+  toast('正在瘦身…（先传云端，传不上就压缩）');
+  const list = Store.get('cc_daily', []) || [];
+  let moved = 0, squeezed = 0;
+  for (const r of list) {
+    if (typeof r.img !== 'string' || !r.img.startsWith('data:')) continue;
+    let url = null;
+    if (canCloud) { try { url = await Sync.uploadPhoto(r.img); } catch (e) { url = null; } }
+    if (url) { r.img = url; moved++; continue; }
+    const small = await recompressDataURL(r.img, 900, 0.72);
+    if (small && small.length < r.img.length) { r.img = small; squeezed++; }
+  }
+  Store.set('cc_daily', list);
+  Sync.push('cc_daily', list);
+
+  const cover = Store.get('cc_cover');
+  if (typeof cover === 'string' && cover.startsWith('data:')) {
+    let url = null;
+    if (canCloud) { try { url = await Sync.uploadPhoto(cover); } catch (e) { url = null; } }
+    if (url) Store.set('cc_cover', url);
+    else {
+      const small = await recompressDataURL(cover, 800, 0.7);
+      if (small && small.length < cover.length) Store.set('cc_cover', small);
+    }
+    Sync.push('cc_cover', Store.get('cc_cover'));
+  }
+
+  const st1 = inlinePhotoStats();
+  const saved = Math.max(0, st0.bytes - st1.bytes);
+  renderStats();
+  toast(`瘦身完成：${moved} 张搬去云端 · ${squeezed} 张压缩 · 省下 ${(saved / 1048576).toFixed(2)} MB ♡`);
 }
 
 /* ---------- 全局搜索（v1.5.5） ---------- */
