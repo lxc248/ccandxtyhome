@@ -972,6 +972,10 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
 
+/* 纪念日：提醒 + 导入日历（v1.6.5） */
+.anniv-ops{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:4px 0 18px}
+.anniv-ops .btn{padding:9px 16px;font-size:13.5px}
+
 /* ============================================================
    回收站（v1.6.4）
    ============================================================ */

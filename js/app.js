@@ -25,6 +25,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.addEventListener('hashchange', route);
     if (typeof renderSecurityBadge === 'function') renderSecurityBadge();
     if (typeof showSplash === 'function') showSplash();
+    setTimeout(() => { if (typeof maybeNotify === 'function') maybeNotify(); }, 1500);
 
     /* v1.5.0：切回页面 → 自动再拉一次云端（不用手动刷新了） */
     let lastPull = Date.now();
@@ -1680,6 +1681,10 @@ document.getElementById('btnCal').onclick = () => { location.hash = '#calendar';
   document.getElementById('calPrev').onclick = () => { calM--; if (calM < 0) { calM = 11; calY--; } renderCalendar(); };
   const dqS = document.getElementById('dqSave');
   if (dqS) dqS.onclick = () => saveDQ();
+  const anb = document.getElementById('annivNotify');
+  if (anb) anb.onclick = () => annivNotifyOn();
+  const aic = document.getElementById('annivIcs');
+  if (aic) aic.onclick = () => annivIcs();
   document.getElementById('calNext').onclick = () => { calM++; if (calM > 11) { calM = 0; calY++; } renderCalendar(); };
 document.getElementById('coverEditBtn').onclick = () => pickCover();
 document.getElementById('coverEmptyBtn').onclick = () => pickCover();
@@ -1871,6 +1876,69 @@ function petAct(kind) {
   renderPet();
   if (after > before) { celebrate(); toast(`小团子长大啦 → Lv.${after} ${PET_NAMES[after - 1]} 🎉`); }
   else toast({ feed: '小团子吃得好开心 ♡', pat: '它蹭了蹭你的手 ♡', play: '一起玩球好开心 ♪' }[kind]);
+}
+
+/* ---------- 纪念日提醒 + 导出 .ics（v1.6.5） ---------- */
+function annivIcs() {
+  const list = (typeof annivList === 'function' ? annivList() : []) || [];
+  const out = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ccandxtyhome//我们的纪念日//CN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+  list.forEach((a, i) => {
+    if (!a.date) return;
+    const [y, m, d] = a.date.split('-');
+    const dt = `${y}${m}${d}`;
+    out.push('BEGIN:VEVENT');
+    out.push(`UID:cc-anniv-${i}-${dt}@ccandxtyhome.info`);
+    out.push(`DTSTAMP:${dt}T000000Z`);
+    out.push(`DTSTART;VALUE=DATE:${dt}`);
+    out.push('RRULE:FREQ=YEARLY');
+    out.push(`SUMMARY:${a.emoji || '💗'} ${a.name}`);
+    if (a.note) out.push(`DESCRIPTION:${a.note}`);
+    out.push('BEGIN:VALARM', 'TRIGGER:-P1D', 'ACTION:DISPLAY', 'DESCRIPTION:明天就是纪念日啦', 'END:VALARM');
+    out.push('END:VEVENT');
+  });
+  out.push('END:VCALENDAR');
+  const blob = new Blob([out.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = '我们的纪念日.ics';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+  toast(`日历文件已下载（${list.length} 个日子）→ 用手机「日历」打开它 📆`);
+}
+
+function annivNotifyOn() {
+  if (!('Notification' in window)) { toast('这个浏览器不支持通知 ˙ᗜ˙'); return; }
+  if (Notification.permission === 'granted') {
+    toast('提醒已经开着啦 —— 快到纪念日会弹出来 🔔');
+    maybeNotify(true);
+    return;
+  }
+  Notification.requestPermission().then(p => {
+    if (p === 'granted') {
+      toast('好啦 —— 快到纪念日我会提醒你 🔔');
+      maybeNotify(true);
+    } else {
+      toast('没给权限，那就没法提醒啦 ˙ᗜ˙');
+    }
+  });
+}
+
+function maybeNotify(force) {
+  try {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const na = (typeof nextAnniv === 'function' ? nextAnniv() : null);
+    if (!na || na.remain > 3) return;                 // 只在 3 天内提醒
+    if (!force && Store.get('cc_notify_last') === todayStr()) return;
+    Store.set('cc_notify_last', todayStr());
+    new Notification('💗 纪念日快到啦', {
+      body: `${na.name} 还有 ${na.remain} 天（${fmtDate(na.date)}）`,
+      icon: 'img/icon-192.png',
+      tag: 'cc-anniv',
+    });
+  } catch (e) {}
 }
 
 /* ---------- 每日一题（v1.6.3） ---------- */
