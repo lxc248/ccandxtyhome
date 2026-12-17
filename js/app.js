@@ -2050,6 +2050,16 @@ document.getElementById('btnCal').onclick = () => { location.hash = '#calendar';
   if (ggo1) ggo1.onclick = () => ggStartOwn();
   const ggb1 = document.getElementById('ggGuessBtn');
   if (ggb1) ggb1.onclick = () => ggGuessStart();
+  const bmore = document.getElementById('btnMore');
+  if (bmore) bmore.onclick = () => {
+    const box = document.getElementById('footerMore');
+    if (!box) return;
+    const willOpen = box.hidden;
+    box.hidden = !willOpen;
+    bmore.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    bmore.textContent = willOpen ? '收起 ⌃' : '更多 ⌄';
+    if (willOpen) box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  };
   const bwk = document.getElementById('btnWeek');
   if (bwk) bwk.onclick = () => { weekOffset = 0; location.hash = '#week'; };
   const wkp = document.getElementById('wkPrev');
@@ -4027,6 +4037,17 @@ const SEARCH_KINDS = [
     title: r => r.title, body: r => r.text || '', date: r => r.created },
   { key: 'cc_anniv',    label: '纪念日',   emoji: '🎂', page: 'anniversary',
     title: r => r.name, body: () => '', date: r => r.date },
+  /* v1.8.4：搜索也覆盖 今天想对你说 / 猜词 / 语音 */
+  { key: 'cc_say',      label: '今天想对你说', emoji: '💌', page: 'home',
+    title: r => `${codeName(r.who) || '我们'}：${r.text || ''}`, body: () => '', date: r => r.date },
+  { key: 'cc_guess',    label: '默契猜词', emoji: '🤔', page: 'game',
+    title: r => `${r.who || '我们'} 出的 5 道题`, date: r => r.created,
+    body: r => (r.qids || []).map((qi, i) => {
+      const q = (typeof GG_QS !== 'undefined' && GG_QS[qi]) ? GG_QS[qi] : null;
+      return q ? `${q[0]}${q[1 + ((r.answers || [])[i] || 0)]}` : '';
+    }).join(' ') },
+  { key: 'cc_voice',    label: '语音留言', emoji: '🎙', page: 'notes',
+    title: r => `${r.who || '我们'} 的语音`, body: r => (r.dur ? r.dur + '″' : ''), date: r => r.created },
 ];
 
 function snippetOf(text, kw) {
@@ -4040,7 +4061,7 @@ function runSearch(q) {
   const res = document.getElementById('searchRes');
   const kw = (q || '').trim().toLowerCase();
   if (!kw) {
-    res.innerHTML = '<div class="search-hint">输入关键词，搜遍 日常 · 心愿 · 胶囊 · 悄悄话 · 情书 · 纪念日</div>';
+    res.innerHTML = '<div class="search-hint">输入关键词，搜遍 日常 · 心愿 · 胶囊 · 悄悄话 · 情书 · 纪念日 · 今天想对你说 · 猜词 · 语音</div>';
     return;
   }
   let total = 0;

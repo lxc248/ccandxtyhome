@@ -973,6 +973,16 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 }
 
 /* ============================================================
+   页脚「更多」抽屉（v1.8.4）
+   ============================================================ */
+.footer-more{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 8px;max-width:660px;
+  margin:10px auto 0;padding:12px 14px;border:2px dashed var(--line);border-radius:16px;
+  background:var(--card-cream);animation:fadeUp .2s ease both}
+.footer-more .footer-link{padding:5px 10px;border:1.5px solid var(--line);border-radius:999px;
+  background:var(--card-bg)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+
+/* ============================================================
    🤝 双人互动（v1.8.0）
    ============================================================ */
 .tl-like{border:1.5px solid var(--ink);background:var(--card-bg);border-radius:999px;padding:1px 9px;

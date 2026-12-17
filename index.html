@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="css/style.css?v=1.8.3">
+<link rel="stylesheet" href="css/style.css?v=1.8.4">
 </head>
 <body>
 
@@ -640,34 +640,29 @@
   <footer class="footer">
     <p>Made with <span class="f-heart">♥</span> by CC &amp; 小汤圆 · <span id="footerDays"></span></p>
     <p class="footer-ops">
-      <button class="footer-link" id="btnExport" title="把记录导出成一个备份文件存起来">导出备份</button>
-      <span class="footer-dot">·</span>
-      <button class="footer-link" id="btnImport" title="用备份文件恢复记录">恢复备份</button>
-      <input type="file" id="importFile" accept=".json,application/json" hidden>
-      <span class="footer-dot">·</span>
-      <button class="footer-link" id="btnInstall" title="把「我们的小家」装到手机桌面">📲 添加到主屏幕</button>
-      <span class="footer-dot">·</span>
-      <button class="footer-link" id="btnReport" title="看看我们的小报告">📊 我们的小报告</button>
-      <span class="footer-dot">·</span>
-      <button class="footer-link" id="btnCard" title="生成一张只属于我们的纪念卡">🖼 纪念卡</button>
-      <span class="footer-dot">·</span>
-      <button class="footer-link" id="btnFest" title="节日庆祝页">🎄 节日</button>
-      <span class="footer-dot">·</span>
       <button class="footer-link" id="btnStats" title="我们的数据看板">📈 数据</button>
       <span class="footer-dot">·</span>
       <button class="footer-link" id="btnMovie" title="播放我们的回忆小电影">🎬 小电影</button>
       <span class="footer-dot">·</span>
-      <button class="footer-link" id="btnYear" title="我们的年度报告">🎞 年度报告</button>
-      <span class="footer-dot">·</span>
       <button class="footer-link" id="btnCal" title="我们的日历">📅 日历</button>
       <span class="footer-dot">·</span>
-      <button class="footer-link" id="btnGame" title="小小游戏">🎮 小游戏</button>
-      <span class="footer-dot">·</span>
-      <button class="footer-link" id="btnWeek" title="这一周的小结">📅 周报</button>
-      <span class="footer-dot">·</span>
       <button class="footer-link" id="btnMe" title="切换我是谁">🤝 选身份</button>
+      <span class="footer-dot">·</span>
+      <button class="footer-link" id="btnMore" title="更多功能" aria-expanded="false" aria-controls="footerMore">更多 ⌄</button>
     </p>
-    <p class="footer-ver">v1.8.3 · ccandxtyhome.info · <button id="secBadge" class="sec-badge">🔒 云端自检中…</button></p>
+    <div class="footer-more" id="footerMore" hidden>
+      <button class="footer-link" id="btnExport" title="把记录导出成一个备份文件存起来">导出备份</button>
+      <button class="footer-link" id="btnImport" title="用备份文件恢复记录">恢复备份</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+      <button class="footer-link" id="btnInstall" title="把「我们的小家」装到手机桌面">📲 添加到主屏幕</button>
+      <button class="footer-link" id="btnReport" title="看看我们的小报告">📊 我们的小报告</button>
+      <button class="footer-link" id="btnCard" title="生成一张只属于我们的纪念卡">🖼 纪念卡</button>
+      <button class="footer-link" id="btnFest" title="节日庆祝页">🎄 节日</button>
+      <button class="footer-link" id="btnYear" title="我们的年度报告">🎞 年度报告</button>
+      <button class="footer-link" id="btnGame" title="小小游戏">🎮 小游戏</button>
+      <button class="footer-link" id="btnWeek" title="这一周的小结">📅 周报</button>
+    </div>
+    <p class="footer-ver">v1.8.4 · ccandxtyhome.info · <button id="secBadge" class="sec-badge">🔒 云端自检中…</button></p>
   </footer>
 </div>
 
@@ -767,11 +762,11 @@
 <!-- 小吐司提示 -->
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="js/data.js?v=1.8.3"></script>
-<script src="js/config.js?v=1.8.3"></script>
-<script src="js/sync.js?v=1.8.3"></script>
-<script src="js/lock.js?v=1.8.3"></script>
-<script src="js/festival.js?v=1.8.3"></script>
-<script src="js/app.js?v=1.8.3"></script>
+<script src="js/data.js?v=1.8.4"></script>
+<script src="js/config.js?v=1.8.4"></script>
+<script src="js/sync.js?v=1.8.4"></script>
+<script src="js/lock.js?v=1.8.4"></script>
+<script src="js/festival.js?v=1.8.4"></script>
+<script src="js/app.js?v=1.8.4"></script>
 </body>
 </html>
