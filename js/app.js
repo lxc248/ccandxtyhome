@@ -47,7 +47,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 /* ---------- 路由 ---------- */
 function route() {
   const hash = location.hash.replace('#', '') || 'home';
-  const valid = ['home', 'daily', 'anniversary', 'wishes', 'memories', 'capsules', 'notes', 'quiz', 'festival', 'story', 'letter', 'stats', 'year', 'calendar', 'week'];
+  const valid = ['home', 'daily', 'anniversary', 'wishes', 'memories', 'capsules', 'notes', 'quiz', 'festival', 'story', 'letter', 'stats', 'year', 'calendar', 'week', 'game'];
   const page = valid.includes(hash) ? hash : 'home';
 
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -81,6 +81,7 @@ function render(page) {
   if (page === 'year')        renderYear();
   if (page === 'calendar')    renderCalendar();
   if (page === 'week')        renderWeek();
+  if (page === 'game')        renderGame();
   if (typeof renderBadges === 'function') renderBadges();
   observeReveal();
 }
@@ -1791,6 +1792,10 @@ document.getElementById('btnStats').onclick = () => { location.hash = '#stats'; 
 document.getElementById('btnYear').onclick = () => { location.hash = '#year'; };
 document.getElementById('btnCal').onclick = () => { location.hash = '#calendar'; };
   /* 📅 周报（v1.7.5） */
+  const bgm = document.getElementById('btnGame');
+  if (bgm) bgm.onclick = () => { location.hash = '#game'; };
+  const mgr = document.getElementById('mgRestart');
+  if (mgr) mgr.onclick = () => renderGame();
   const bwk = document.getElementById('btnWeek');
   if (bwk) bwk.onclick = () => { weekOffset = 0; location.hash = '#week'; };
   const wkp = document.getElementById('wkPrev');
@@ -2420,6 +2425,103 @@ function renderWeek() {
       ? `这是我们在一起的第 ${Math.max(1, win)} 周 · 写了 ${daily.length} 条日常${photos ? '、' + photos + ' 张照片' : ''}${moodDays.length ? '、' + moodDays.length + ' 天记了心情' : ''}${daily.length >= 5 ? ' · 这周好充实呀 ♡' : ' · 慢慢写，一直写 ♡'}`
       : `${label}还没有记录，慢一点也没关系 ♡`;
   }
+}
+
+/* ---------- 🎮 记忆翻牌（v1.7.6） ---------- */
+let mgState = null;
+
+function renderGame() {
+  const grid = document.getElementById('mgGrid');
+  if (!grid) return;
+  const daily = (Store.get('cc_daily', []) || []);
+  let picks = daily.filter(r => r.img || r.vid).slice(0, 6);
+  daily.filter(r => !(r.img || r.vid)).forEach(r => { if (picks.length < 6) picks.push(r); });
+  const FB = [['🍜', '火锅'], ['🎡', '游乐园'], ['🎬', '看电影'], ['🌸', '散步'], ['🧋', '奶茶'], ['🎂', '生日']];
+  while (picks.length < 6) {
+    const f = FB[picks.length] || ['✨', '回忆'];
+    picks.push({ emoji: f[0], title: f[1] });
+  }
+
+  const cards = [];
+  picks.slice(0, 6).forEach((r, i) => {
+    const front = r.img
+      ? `<img class="mg-img" src="${escAttr(r.img)}" alt="">`
+      : `<span class="mg-emo">${r.emoji || '✨'}</span>`;
+    const label = r.img ? '' : `<span class="mg-lb">${esc(String(r.title || '').slice(0, 8))}</span>`;
+    cards.push({ k: i, html: front + label });
+    cards.push({ k: i, html: front + label });
+  });
+  for (let i = cards.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cards[i], cards[j]] = [cards[j], cards[i]];
+  }
+
+  mgState = { first: null, lock: false, moves: 0, matched: 0, t0: 0, timer: null };
+  grid.innerHTML = cards.map((c, idx) => `
+    <button class="mg-card" data-k="${c.k}" data-idx="${idx}" aria-label="卡片 ${idx + 1}">
+      <span class="mg-in mg-back">?</span>
+      <span class="mg-in mg-front" hidden>${c.html}</span>
+    </button>`).join('');
+  grid.querySelectorAll('.mg-card').forEach(btn => btn.onclick = () => mgFlip(btn));
+
+  document.getElementById('mgMoves').textContent = '0';
+  document.getElementById('mgTime').textContent = '0:00';
+  const best = Store.get('cc_game_best');
+  document.getElementById('mgBest').textContent = best && best.moves ? `${best.moves} 步` : '—';
+  document.getElementById('mgTip').textContent = '点两张一样的卡片就配对成功';
+}
+
+function mgFlip(btn) {
+  const st = mgState;
+  if (!st || st.lock || btn.classList.contains('open') || btn.classList.contains('done')) return;
+  if (!st.t0) { st.t0 = Date.now(); st.timer = setInterval(mgTick, 250); }
+  btn.classList.add('open');
+  btn.querySelector('.mg-back').hidden = true;
+  btn.querySelector('.mg-front').hidden = false;
+  if (!st.first) { st.first = btn; return; }
+  const a = st.first, b = btn;
+  st.first = null;
+  st.moves++;
+  document.getElementById('mgMoves').textContent = st.moves;
+  if (a.dataset.k === b.dataset.k) {
+    a.classList.add('done'); b.classList.add('done');
+    st.matched++;
+    if (st.matched === 6) mgWin();
+  } else {
+    st.lock = true;
+    setTimeout(() => {
+      [a, b].forEach(c => {
+        c.classList.remove('open');
+        c.querySelector('.mg-back').hidden = false;
+        c.querySelector('.mg-front').hidden = true;
+      });
+      st.lock = false;
+    }, 650);
+  }
+}
+
+function mgTick() {
+  const st = mgState;
+  if (!st || !st.t0) return;
+  const s = Math.floor((Date.now() - st.t0) / 1000);
+  const el = document.getElementById('mgTime');
+  if (el) el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+function mgWin() {
+  const st = mgState;
+  if (!st) return;
+  clearInterval(st.timer);
+  const s = Math.floor((Date.now() - st.t0) / 1000);
+  const best = Store.get('cc_game_best');
+  const isBest = !best || !best.moves || st.moves < best.moves;
+  if (isBest) {
+    Store.set('cc_game_best', { moves: st.moves, time: s });
+    document.getElementById('mgBest').textContent = `${st.moves} 步`;
+  }
+  document.getElementById('mgTip').textContent =
+    `🎉 全部配对成功！用了 ${st.moves} 步、${s} 秒${isBest ? '（新纪录 ✨）' : ''}`;
+  toast('🎉 配对完成！');
 }
 
 function renderCalendar() {

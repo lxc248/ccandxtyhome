@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="css/style.css?v=1.7.5">
+<link rel="stylesheet" href="css/style.css?v=1.7.6">
 </head>
 <body>
 
@@ -532,6 +532,22 @@
       <p class="wk-sum" id="wkSum"></p>
     </section>
 
+    <!-- ============ 小小游戏（v1.7.6） ============ -->
+    <section id="page-game" class="page">
+      <div class="page-head">
+        <h2 class="page-title">🎮 小小游戏</h2>
+        <p class="page-sub">拿我们自己的回忆玩两局</p>
+      </div>
+      <div class="card mg-head">
+        <div class="mg-stat"><b id="mgMoves">0</b><span>步数</span></div>
+        <div class="mg-stat"><b id="mgTime">0:00</b><span>时间</span></div>
+        <div class="mg-stat"><b id="mgBest">—</b><span>最好成绩</span></div>
+        <button class="btn btn-ghost" id="mgRestart">↻ 重开</button>
+      </div>
+      <div class="mg-grid" id="mgGrid"></div>
+      <p class="mg-tip" id="mgTip">点两张一样的卡片就配对成功</p>
+    </section>
+
     <!-- ============ 日历（v1.6.2） ============ -->
     <section id="page-calendar" class="page">
       <div class="page-head">
@@ -576,11 +592,13 @@
       <span class="footer-dot">·</span>
       <button class="footer-link" id="btnCal" title="我们的日历">📅 日历</button>
       <span class="footer-dot">·</span>
+      <button class="footer-link" id="btnGame" title="小小游戏">🎮 小游戏</button>
+      <span class="footer-dot">·</span>
       <button class="footer-link" id="btnWeek" title="这一周的小结">📅 周报</button>
       <span class="footer-dot">·</span>
       <button class="footer-link" id="btnMe" title="切换我是谁">🤝 选身份</button>
     </p>
-    <p class="footer-ver">v1.7.5 · ccandxtyhome.info · <button id="secBadge" class="sec-badge">🔒 云端自检中…</button></p>
+    <p class="footer-ver">v1.7.6 · ccandxtyhome.info · <button id="secBadge" class="sec-badge">🔒 云端自检中…</button></p>
   </footer>
 </div>
 
@@ -680,11 +698,11 @@
 <!-- 小吐司提示 -->
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="js/data.js?v=1.7.5"></script>
-<script src="js/config.js?v=1.7.5"></script>
-<script src="js/sync.js?v=1.7.5"></script>
-<script src="js/lock.js?v=1.7.5"></script>
-<script src="js/festival.js?v=1.7.5"></script>
-<script src="js/app.js?v=1.7.5"></script>
+<script src="js/data.js?v=1.7.6"></script>
+<script src="js/config.js?v=1.7.6"></script>
+<script src="js/sync.js?v=1.7.6"></script>
+<script src="js/lock.js?v=1.7.6"></script>
+<script src="js/festival.js?v=1.7.6"></script>
+<script src="js/app.js?v=1.7.6"></script>
 </body>
 </html>

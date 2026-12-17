@@ -973,6 +973,28 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 }
 
 /* ============================================================
+   🎮 记忆翻牌（v1.7.6）
+   ============================================================ */
+.mg-head{display:flex;align-items:center;gap:16px;padding:12px 16px;margin-bottom:14px;flex-wrap:wrap}
+.mg-stat{display:flex;flex-direction:column;align-items:center;min-width:62px}
+.mg-stat b{font-family:"Baloo 2",cursive;font-size:20px}
+.mg-stat span{font-size:11.5px;color:var(--ink-soft)}
+.mg-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(max-width:560px){.mg-grid{gap:8px}}
+.mg-card{aspect-ratio:1/1;border:2px solid var(--ink);border-radius:16px;background:var(--card-cream);
+  box-shadow:var(--shadow-sm);display:flex;align-items:center;justify-content:center;overflow:hidden;
+  font-family:inherit;cursor:pointer;padding:0}
+.mg-in{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;height:100%}
+.mg-back{font-family:"Baloo 2",cursive;font-size:34px;color:var(--primary);
+  background:repeating-linear-gradient(45deg,var(--card-cream),var(--card-cream) 8px,#FFF1E2 8px,#FFF1E2 16px)}
+.mg-card.open{background:var(--card-bg)}
+.mg-card.done{border-color:var(--primary);box-shadow:0 0 0 3px rgba(255,138,101,.22)}
+.mg-img{width:100%;height:100%;object-fit:cover}
+.mg-emo{font-size:36px}
+.mg-lb{font-size:12px;color:var(--ink-soft)}
+.mg-tip{text-align:center;font-size:13.5px;color:var(--ink-soft);margin:14px 0 4px}
+
+/* ============================================================
    📅 这一周（v1.7.5）
    ============================================================ */
 .wk-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;margin-bottom:14px}
