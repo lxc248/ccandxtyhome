@@ -1,6 +1,24 @@
 # 更新记录 · CC & 小汤圆 · 我们的小家
 
-> 最新在最上面 · 当前版本：**v1.9.3**
+> 最新在最上面 · 当前版本：**v1.9.4**
+
+## v1.9.4 (2026-12-17) —— 🛡 冲 S 级 ⑤：工程护栏（`tools/check.mjs` 一条命令自检 9 项）
+
+- 新增 **`tools/check.mjs`**（零依赖，`node tools/check.mjs` / `npm run check`，1 秒跑完）：
+  ```
+  1 版本一致性   页脚 / ?v= / sw CACHE / README / CHANGELOG 五处必须一样
+  2 重复 id
+  3 JS 里 getElementById 引用的 id 都能在 HTML 或模板里找到（264 个）
+  4 <use href="#i-…"> 图标都在 sprite 里
+  5 data-page / ⌘K 快捷前往的 page 都在 valid 路由表（17 个）
+  6 sw.js CORE 清单文件都在磁盘（13 个）
+  7 根目录没有 _ 开头的临时文件
+  8 6 个 JS 文件 node --check
+  9 prefers-reduced-motion / aria-label / 硬编码浅色
+  ```
+- 新增 `package.json`（`npm run check` / `npm run serve`，无任何依赖）
+- README 加了「工程护栏」一节 + 文件树里补上 `tools/`
+- 当场跑了一次：**0 个错误 · 0 个提醒** ✅
 
 ## v1.9.3 (2026-12-17) —— 🖌 冲 S 级 ④：手绘 SVG 图标（emoji → 线条图标）
 

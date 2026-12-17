@@ -1,0 +1,10 @@
+{
+  "name": "cc-love-site",
+  "private": true,
+  "version": "1.9.4",
+  "description": "CC & 小汤圆 · 我们的小家（纯静态站点：GitHub Pages + Supabase）",
+  "scripts": {
+    "check": "node tools/check.mjs",
+    "serve": "python -m http.server 8000"
+  }
+}

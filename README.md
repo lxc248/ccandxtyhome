@@ -1,7 +1,7 @@
 # CC & 小汤圆 · 我们的小家 💗
 
 > 奶油手绘风的情侣记录小站：日常、纪念日、心愿、回忆、时光胶囊、悄悄话、情书、小游戏、足迹地图、数据打包…
-> 在一起的日子：**2026 年 8 月 19 日** · 当前版本：**v1.9.3**（更新记录见 [CHANGELOG.md](CHANGELOG.md) · 路线图见 [ROADMAP.md](ROADMAP.md)）
+> 在一起的日子：**2026 年 8 月 19 日** · 当前版本：**v1.9.4**（更新记录见 [CHANGELOG.md](CHANGELOG.md) · 路线图见 [ROADMAP.md](ROADMAP.md)）
 >
 > 🔒 HTTPS 已开启 · 📲 可添加到手机主屏幕（manifest + service worker）
 > 数据互通：已接入 Supabase（`js/config.js`）· 云端数据用暗号（`x-cc-key` 请求头 + RLS 行级策略）保护
@@ -82,6 +82,8 @@ cc-love-site/
 ├── sw.js               # Service Worker（network-first）
 ├── manifest.webmanifest
 ├── img/                # 头像 / 图标 / favicon
+├── tools/check.mjs     # 工程护栏：一条命令自检 9 项
+├── package.json        # npm run check / npm run serve
 └── DESIGN.md · ROADMAP.md · CHANGELOG.md · SUPABASE_SQL.md
 ```
 
@@ -99,3 +101,24 @@ cc-love-site/
 | 每周 | 数据页「📦 导出 zip」存一份到手机（双保险）|
 | 每月 | Supabase 里看一眼 `cc_data`（应有 14 行左右）· 确认 RLS 还拦得住（无 header 应返回 `[]`）|
 | 出问题时 | 数据页「📦 从 zip 恢复」；或控制台里看 `localStorage`；换设备就重新输一次暗号（`cc_data_key` 会被重写）|
+
+## 工程护栏（一条命令自检）
+
+```bash
+node tools/check.mjs        # 或 npm run check
+```
+
+会检查 9 件事（零依赖，1 秒跑完）：
+
+```
+1 版本一致性      页脚 / ?v= / sw.js CACHE / README / CHANGELOG 五处必须一样
+2 重复 id         index.html 里的 id 不许重复
+3 id 引用          app.js 里 getElementById 的每个 id 都能找到（含模板里生成的）
+4 SVG 图标        <use href="#i-…"> 都在 sprite 里
+5 路由            data-page / ⌘K 快捷前往的 page 都在 valid 路由表里
+6 sw.js 清单      CORE 里的文件都在磁盘上
+7 临时文件        根目录不许有 _ 开头的文件
+8 JS 语法         node --check 6 个 js 文件
+9 无障碍/深色     prefers-reduced-motion · aria-label · 硬编码浅色
+```
+

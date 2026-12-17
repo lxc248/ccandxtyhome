@@ -1,0 +1,100 @@
+#!/usr/bin/env node
+/* ============================================================
+   tools/check.mjs · 工程护栏（v1.9.4）
+   零依赖 · node tools/check.mjs
+   查：版本一致性 / 重复 id / JS 引用的 id 是否存在 / svg 图标引用 /
+       data-page 合法性 / sw 清单文件存在 / 残留临时文件 / JS 语法
+   ============================================================ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = p => fs.readFileSync(path.join(ROOT, p), 'utf8');
+
+let fail = 0, warn = 0;
+const ok = (m) => console.log('  ✅ ' + m);
+const bad = (m) => { fail++; console.log('  ❌ ' + m); };
+const wa = (m) => { warn++; console.log('  ⚠️  ' + m); };
+
+const html = read('index.html');
+const css = read('css/style.css');
+const app = read('js/app.js');
+const syn = read('js/sync.js');
+const sw = read('sw.js');
+const readme = read('README.md');
+const changelog = read('CHANGELOG.md');
+
+console.log('\n=== 1. 版本一致性 ===');
+const vFooter = (html.match(/v(\d+\.\d+\.\d+) · ccandxtyhome\.info/) || [])[1];
+const vAssets = [...new Set([...html.matchAll(/\?v=(\d+\.\d+\.\d+)/g)].map(m => m[1]))];
+const vSw = (sw.match(/cc-home-v(\d+\.\d+\.\d+)/) || [])[1];
+const vReadme = (readme.match(/当前版本：\*\*v(\d+\.\d+\.\d+)\*\*/) || [])[1];
+const vChangelog = (changelog.match(/\*\*v(\d+\.\d+\.\d+)\*\*/) || [])[1];
+const versions = { 页脚: vFooter, 资源参数: vAssets.join(','), 'sw.js': vSw, README: vReadme, CHANGELOG: vChangelog };
+console.log('    ' + JSON.stringify(versions));
+const set = new Set(Object.values(versions));
+if (set.size === 1 && vFooter) ok(`版本五处一致：v${vFooter}`);
+else bad(`版本不一致：${JSON.stringify(versions)}`);
+
+console.log('\n=== 2. HTML 重复 id ===');
+const ids = [...html.matchAll(/id="([^"]+)"/g)].map(m => m[1]);
+const dup = ids.filter((x, i) => ids.indexOf(x) !== i);
+if (dup.length) bad('重复 id: ' + [...new Set(dup)].join(', '));
+else ok(`无重复 id（共 ${ids.length} 个）`);
+
+console.log('\n=== 3. JS 里 getElementById 引用的 id 是否存在 ===');
+const idSet = new Set([...html.matchAll(/id="([^"]+)"/g)].map(m => m[1]));
+for (const m of app.matchAll(/id="([^"]+)"/g)) idSet.add(m[1]);          // 模板字符串里动态生成的
+const refs = new Set([...app.matchAll(/getElementById\(['"]([^'"]+)['"]\)/g)].map(m => m[1]));
+for (const m of app.matchAll(/getElementById\(`([^`$]+)`\)/g)) refs.add(m[1]);
+const missing = [...refs].filter(x => !idSet.has(x));
+if (missing.length) bad('找不到的 id: ' + missing.join(', '));
+else ok(`JS 引用的 ${refs.size} 个 id 都能在 HTML/模板里找到`);
+
+console.log('\n=== 4. SVG 图标引用 ===');
+const symbols = new Set([...html.matchAll(/<symbol id="(i-[^"]+)"/g)].map(m => m[1]));
+const uses = new Set([...html.matchAll(/<use href="#([^"]+)"/g)].map(m => m[1]));
+const badUse = [...uses].filter(u => !symbols.has(u));
+if (badUse.length) bad('用了不存在的图标: ' + badUse.join(', '));
+else ok(`${uses.size} 个图标引用都能对上（sprite 共 ${symbols.size} 个）`);
+
+console.log('\n=== 5. data-page 是否都在路由表 ===');
+const valid = new Set(((app.match(/const valid = \[([^\]]+)\]/) || [])[1] || '').split(',').map(s => s.trim().replace(/^'|'$/g, '')).filter(Boolean));
+const pages = new Set([...html.matchAll(/data-page="([^"]+)"/g)].map(m => m[1]));
+for (const m of app.matchAll(/data-page="([^"]+)"/g)) pages.add(m[1]);
+[...pages].forEach(x => { if (x.includes('\$')) pages.delete(x); });   // 模板占位符跳过
+for (const m of app.matchAll(/page: '([a-z]+)'/g)) pages.add(m[1]);      // NAV_GROUPS 里的快捷前往
+const badPage = [...pages].filter(p => !valid.has(p));
+if (badPage.length) bad('不在路由表的 data-page: ' + badPage.join(', '));
+else ok(`${pages.size} 个 data-page 都在路由表里（共 ${valid.size} 个页面）`);
+
+console.log('\n=== 6. sw.js 清单里的文件都在 ===');
+const core = [...((sw.match(/const CORE = \[([\s\S]*?)\];/) || [])[1] || '').matchAll(/'([^']+)'/g)].map(m => m[1])
+  .filter(p => p !== './' && p !== './index.html');
+const missFile = core.filter(p => !fs.existsSync(path.join(ROOT, p)));
+if (missFile.length) bad('sw 清单缺文件: ' + missFile.join(', '));
+else ok(`sw 清单 ${core.length} 个文件都在磁盘上`);
+
+console.log('\n=== 7. 残留临时文件 ===');
+const junk = fs.readdirSync(ROOT).filter(f => f.startsWith('_'));
+if (junk.length) bad('根目录有临时文件: ' + junk.join(', '));
+else ok('没有 _ 开头的临时文件');
+
+console.log('\n=== 8. JS 语法 ===');
+for (const f of ['js/data.js', 'js/config.js', 'js/sync.js', 'js/lock.js', 'js/festival.js', 'js/app.js']) {
+  try { execFileSync(process.execPath, ['--check', path.join(ROOT, f)], { stdio: 'pipe' }); }
+  catch (e) { bad(`${f} 语法错误\n${String(e.stderr || e.message).slice(0, 300)}`); }
+}
+if (!fail) ok('6 个 JS 文件 node --check 全过');
+
+console.log('\n=== 9. 其它 ===');
+const before9 = fail;
+if (!/prefers-reduced-motion/.test(css)) wa('CSS 里没有 prefers-reduced-motion');
+if (!/aria-label=/.test(html)) wa('HTML 里没有 aria-label');
+if (css.includes('#FFF1E2')) wa('CSS 里还有硬编码颜色 #FFF1E2（深色模式可能翻车）');
+if (before9 === fail) ok('基础无障碍 / 深色检查通过');
+
+console.log(`\n${fail ? '❌' : '✅'} 结果：${fail} 个错误 · ${warn} 个提醒`);
+process.exit(fail ? 1 : 0);
