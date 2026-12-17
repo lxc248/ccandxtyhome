@@ -365,7 +365,7 @@ function renderDaily() {
         ${r.vid ? `<video class="tl-vid" src="${escAttr(r.vid)}" controls preload="metadata" playsinline></video>` : ''}
         <div class="tl-foot">
           <span class="tl-daynum">相恋第 ${Math.max(1, loveDays(r.date))} 天</span>
-          <button class="tl-like${(r.likes || []).includes(meCode()) && meCode() ? ' on' : ''}" onclick="toggleLike('${escAttr(r.id)}')" title="${(r.likes || []).length ? (r.likes || []).map(x => codeName(x)).filter(Boolean).join('、') + ' 点了心' : '给这条点个心'}">
+          <button class="tl-like${(r.likes || []).includes(meCode()) && meCode() ? ' on' : ''}" onclick="toggleLike('${escAttr(r.id)}', this)" aria-label="点赞" title="${(r.likes || []).length ? (r.likes || []).map(x => codeName(x)).filter(Boolean).join('、') + ' 点了心' : '给这条点个心'}">
             ${(r.likes || []).length ? '❤️ ' + (r.likes || []).length : '🤍'}
           </button>
           <span class="tl-ops">
@@ -1938,6 +1938,7 @@ async function exportZip() {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  try { Store.set('cc_backup_done', Date.now()); } catch (e) {}
   toast(`zip 打包好啦：data.json + ${nPhotos} 张照片 ♡`);
   return blob;
 }
@@ -1992,7 +1993,7 @@ function exportBackup() {
   a.click();
   a.remove();
   URL.revokeObjectURL(a.href);
-  try { Store.set('cc_backup_done', 1); } catch {}
+  try { Store.set('cc_backup_done', Date.now()); } catch {}
   toast('备份文件已下载 ♡');
 }
 
@@ -2305,7 +2306,7 @@ function codeName(c) { return c === 'cc' ? CC.BOY.name : c === 'girl' ? CC.GIRL.
 
 /* ---------- 🤝 双人互动（v1.8.0） ---------- */
 /* ❤️ 给日常点个心 */
-function toggleLike(id) {
+function toggleLike(id, el) {
   const code = meCode();
   if (!code) { toast('先在页脚选一下你是谁 🤝'); return; }
   const list = Store.get('cc_daily', []) || [];
@@ -2320,6 +2321,15 @@ function toggleLike(id) {
   }
   Store.set('cc_daily', list);
   Sync.push('cc_daily', list);
+  /* v1.8.3：只改这个按钮，不用把整条时间线重画一遍 */
+  if (el) {
+    const n = r.likes.length;
+    el.classList.toggle('on', r.likes.includes(code));
+    el.textContent = n ? `❤️ ${n}` : '🤍';
+    el.title = n ? r.likes.map(x => codeName(x)).filter(Boolean).join('、') + ' 点了心' : '给这条点个心';
+    el.setAttribute('aria-label', n ? `已点 ${n} 个心` : '点赞');
+    return;
+  }
   if (document.getElementById('page-daily').classList.contains('active')) renderDaily();
   else render(location.hash.replace('#', '') || 'home');
 }
@@ -3990,7 +4000,13 @@ function renderStats() {
       }
     } catch (e) {}
     const mb = bytes / 1048576;
-    sinfo.textContent = `这台设备本地存了 ${mb.toFixed(2)} MB（浏览器一般上限 ~5 MB）· ` +
+    const bd = Store.get('cc_backup_done');
+    let ago = '还没备份过';
+    if (typeof bd === 'number' && bd > 1e12) {
+      const d = Math.floor((Date.now() - bd) / 86400000);
+      ago = d <= 0 ? '今天' : d === 1 ? '昨天' : `${d} 天前`;
+    } else if (bd) ago = '很久以前';
+    sinfo.textContent = `这台设备本地存了 ${mb.toFixed(2)} MB（浏览器上限约 5 MB）· 上次备份：${ago} · ` +
       (mb > 3.5 ? '⚠️ 快满了：先「📦 导出 zip」备份一份，把大照片删掉或只留云端'
         : '定期「📦 导出 zip」备份一下更安心');
   }

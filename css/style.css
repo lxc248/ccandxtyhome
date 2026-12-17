@@ -1127,7 +1127,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
    ============================================================ */
 .tl-author.me{background:var(--butter);color:var(--ink)}
 .st-who{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-@media(max-width:560px){.st-who{grid-template-columns:1fr}}
+@media(max-width:560px){.st-who{grid-template-columns:repeat(3,1fr);gap:8px}.st-who-item{padding:10px 4px}.st-who-item b{font-size:20px}.st-who-item span{font-size:11px}}
 .st-who-item{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 10px;
   border:2px solid var(--ink);border-radius:14px;background:var(--card-cream);text-align:center}
 .st-who-item b{font-family:"Baloo 2",cursive;font-size:26px;color:var(--primary-deep)}
