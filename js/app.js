@@ -10,10 +10,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   async function onUnlocked() {
     if (Sync.enabled() && Sync.dataKey()) {
       await Sync.init();
-      await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_trash', 'cc_tomb']);
+      await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_tomb']);
       seedData();     // ★ v1.4.2：拉完云端再决定要不要播种（以前每台新设备都补一条 → 云端 5 条重复）
       // 首屏把本地已有数据也推上去（首次启用云同步 / 换设备时很有用）
-      ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_trash'].forEach(k => {
+      ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq'].forEach(k => {
         const v = Store.get(k);
         const hasData = v && (Array.isArray(v) ? v.length : Object.keys(v).length);
         if (hasData) Sync.push(k, v);
@@ -34,7 +34,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (Date.now() - lastPull < 15000) return;
       lastPull = Date.now();
       if (Sync.enabled() && Sync.dataKey()) {
-        await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_trash', 'cc_tomb']);
+        await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_tomb']);
         render(location.hash.replace('#', '') || 'home');
       }
     });
@@ -958,13 +958,12 @@ function pseudoPeaks(id) {
 
 function delVoice(id) {
   const it = (Store.get('cc_voice', []) || []).find(v => v.id === id);
-  if (!confirm('删除这条语音留言吗？（会进回收站，7 天内还能恢复）')) return;
+  if (!confirm('删除这条语音留言吗？')) return;
   const list = (Store.get('cc_voice', []) || []).filter(v => v.id !== id);
   Store.set('cc_voice', list);
   Sync.push('cc_voice', list);
-  addTrash('cc_voice', it);
   renderVoice();
-  toast('已删除（可在回收站恢复）');
+  toast('已删除');
 }
 
 function abortVoice() {
@@ -1317,83 +1316,14 @@ function addTomb(key, id) {
   } catch (e) { /* 墓碑失败不影响删除本身 */ }
 }
 
-function untomb(key, id) {
-  try {
-    const t = Store.get('cc_tomb', {}) || {};
-    if (Array.isArray(t[key])) {
-      t[key] = t[key].filter(x => x !== id);
-      Store.set('cc_tomb', t);
-      Sync.push('cc_tomb', t);
-    }
-  } catch (e) {}
-}
-
-/* ---------- 回收站（v1.6.4） ---------- */
-function addTrash(key, item) {
-  if (!item) return;
-  const list = Store.get('cc_trash', []) || [];
-  list.unshift({ key, item, at: Date.now() });
-  const keep = list.filter(t => Date.now() - (t.at || 0) < 7 * 86400e3).slice(0, 60);
-  Store.set('cc_trash', keep);
-  Sync.push('cc_trash', keep);
-}
-
-function renderTrash() {
-  const box = document.getElementById('trashList');
-  if (!box) return;
-  const all = (Store.get('cc_trash', []) || []).filter(t => Date.now() - (t.at || 0) < 7 * 86400e3);
-  if (all.length !== (Store.get('cc_trash', []) || []).length) {
-    Store.set('cc_trash', all);
-    Sync.push('cc_trash', all);
-  }
-  if (!all.length) {
-    box.innerHTML = '<p class="st-empty">回收站是空的 —— 删掉的记录会在这儿躺 7 天</p>';
-    return;
-  }
-  const NAME = { cc_daily: '📔 日常', cc_wishes: '🌠 心愿', cc_capsules: '⏳ 胶囊', cc_notes: '💌 悄悄话', cc_letters: '💌 情书', cc_voice: '🎙 语音', cc_anniv: '🎂 纪念日' };
-  box.innerHTML = all.map((t, i) => {
-    const it = t.item || {};
-    const title = it.title || it.name || it.text || it.who || '（无标题）';
-    const days = Math.max(0, 7 - Math.floor((Date.now() - (t.at || 0)) / 86400e3));
-    return `<div class="trash-item">
-      <div class="trash-main">
-        <span class="trash-kind">${NAME[t.key] || t.key}</span>
-        <span class="trash-t">${esc(String(title).slice(0, 40))}</span>
-        <span class="trash-left">还能恢复 ${days} 天</span>
-      </div>
-      <button class="tl-op" onclick="restoreTrash(${i})">恢复</button>
-    </div>`;
-  }).join('');
-}
-
-function restoreTrash(i) {
-  const list = Store.get('cc_trash', []) || [];
-  const t = list[i];
-  if (!t) return;
-  const key = t.key;
-  const item = t.item;
-  const arr = Store.get(key, []) || [];
-  if (!arr.some(x => x.id === item.id)) arr.unshift(item);
-  Store.set(key, arr);
-  Sync.push(key, arr);
-  untomb(key, item.id);
-  list.splice(i, 1);
-  Store.set('cc_trash', list);
-  Sync.push('cc_trash', list);
-  renderTrash();
-  toast('已经恢复到原来的地方啦 ♡');
-}
-
 function delRecord(key, id) {
   const src = Store.get(key, []) || [];
-  const it = src.find(x => x.id === id);
-  if (!confirm('确定删除这一条吗？（会进回收站，7 天内还能恢复）')) return;
+  if (!confirm('确定删除这一条吗？（删掉就找不回来啦）')) return;
   let arr = src.filter(x => x.id !== id);
   if (!safeStoreSet(key, arr)) return;
   Sync.push(key, arr);
   addTomb(key, id);
-  addTrash(key, it);
-  toast('已删除（可在「📈 数据」页的回收站恢复）');
+  toast('已删除');
   render(location.hash.replace('#', '') || 'home');
 }
 
@@ -1549,19 +1479,19 @@ function memDeleteSelected() {
   const list = allPhotos();
   const ids = Array.from(memSel).map(i => (list[i] || {}).id).filter(Boolean);
   if (!ids.length) { toast('先点几张照片呀 ˙ᜊ˙'); return; }
-  if (!confirm(`删除选中的 ${ids.length} 条记录？（会进回收站，7 天内可恢复）`)) return;
+  if (!confirm(`删除选中的 ${ids.length} 条记录？（删掉就找不回来啦）`)) return;
   const daily = Store.get('cc_daily', []) || [];
   const dead = daily.filter(r => ids.includes(r.id));
   const keep = daily.filter(r => !ids.includes(r.id));
   Store.set('cc_daily', keep);
-  dead.forEach(r => { addTomb('cc_daily', r.id); addTrash('cc_daily', r); });
+  dead.forEach(r => addTomb('cc_daily', r.id));
   Sync.push('cc_daily', keep);
   memSel.clear();
   memSelecting = false;
   renderMemories();
   updateMemBar();
   renderBadges();
-  toast(`删了 ${ids.length} 条（可在「📈 数据」页回收站恢复）`);
+  toast(`删了 ${ids.length} 条`);
 }
 /* v1.5.4：手机左右滑动切图 / 下滑关闭 */
 (function lbSwipe() {
@@ -1809,7 +1739,7 @@ async function openCardModal() {
 }
 
 /* ---------- 数据备份 / 恢复（v1.0.3） ---------- */
-const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_trash', 'cc_start_date', 'cc_tomb'];
+const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_start_date', 'cc_tomb'];
 
 function exportBackup() {
   const data = {
@@ -3026,7 +2956,6 @@ function renderStats() {
     ? topPl.map(([p, c]) => `<span class="st-place">📍 ${esc(p)}${c > 1 ? ` ×${c}` : ''}</span>`).join('')
     : `<p class="st-empty">还没记过地点 —— 写日常的时候填一下「📍 地点」就有啦</p>`;
 
-  if (typeof renderTrash === 'function') renderTrash();
 }
 
 /* ---------- 全局搜索（v1.5.5） ---------- */
@@ -3168,16 +3097,15 @@ function closeLetterView() {
 
 function delLetter() {
   if (!letterCur) return;
-  if (!confirm('删掉这封情书吗？（会进回收站，7 天内还能恢复）')) return;
+  if (!confirm('删掉这封情书吗？')) return;
   const dead = letterCur;
   const arr = (Store.get('cc_letters', []) || []).filter(x => x.id !== dead.id);
   Store.set('cc_letters', arr);
   addTomb('cc_letters', dead.id);
-  addTrash('cc_letters', dead);
   Sync.push('cc_letters', arr);
   closeLetterView();
   renderLetters();
-  toast('已删除（可在回收站恢复）');
+  toast('已删除');
 }
 
 function openLetterModal(id = null) {
