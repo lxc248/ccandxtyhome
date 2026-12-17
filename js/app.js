@@ -25,6 +25,15 @@ function migrateGoneKey() {
 
 async function onUnlocked() {
     migrateGoneKey();
+    /* v1.8.6：先用本地数据把界面画出来（秒开），云端拉回来后再重画一遍 */
+    route();
+    window.addEventListener('hashchange', route);
+    if (typeof renderSecurityBadge === 'function') renderSecurityBadge();
+    if (typeof showSplash === 'function') showSplash();
+    if (typeof applyMe === 'function') applyMe();
+    setTimeout(() => { if (!meCode()) { try { openMePicker(true); } catch (e) {} } }, 2200);
+    setTimeout(() => { if (typeof maybeNotify === 'function') maybeNotify(); }, 1500);
+
     if (Sync.enabled() && Sync.dataKey()) {
       await Sync.init();
       await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_guess', 'cc_say', 'cc_gone']);
@@ -35,16 +44,11 @@ async function onUnlocked() {
         const hasData = v && (Array.isArray(v) ? v.length : Object.keys(v).length);
         if (hasData) Sync.push(k, v);
       });
+      route();        // 云端数据到了 → 再画一遍
     } else {
       seedData();
+      route();
     }
-    route();
-    window.addEventListener('hashchange', route);
-    if (typeof renderSecurityBadge === 'function') renderSecurityBadge();
-    if (typeof showSplash === 'function') showSplash();
-    if (typeof applyMe === 'function') applyMe();
-    setTimeout(() => { if (!meCode()) { try { openMePicker(true); } catch (e) {} } }, 2200);
-    setTimeout(() => { if (typeof maybeNotify === 'function') maybeNotify(); }, 1500);
 
     /* v1.5.0：切回页面 → 自动再拉一次云端（不用手动刷新了） */
     let lastPull = Date.now();
@@ -70,8 +74,11 @@ function route() {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById('page-' + page).classList.add('active');
 
-  document.querySelectorAll('.nav-link').forEach(a =>
-    a.classList.toggle('active', a.dataset.nav === page));
+  document.querySelectorAll('.nav-link').forEach(a => {
+    const on = a.dataset.nav === page;
+    a.classList.toggle('active', on);
+    if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
   document.getElementById('nav').classList.remove('open');
 
   render(page);
@@ -105,11 +112,29 @@ function render(page) {
 }
 
 /* ---------- 相恋天数 ---------- */
+let daysShown = null;
 function renderDays() {
   const d = loveDays();
   greetLine();
   document.getElementById('daysBadge').textContent = d;
-  document.getElementById('daysBig').textContent = d;
+  const big = document.getElementById('daysBig');
+  /* v1.8.6：天数从上次的数滚上来（只在第一次 / 换天时动） */
+  if (big) {
+    const noMove = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (daysShown === null || daysShown === d || noMove) {
+      big.textContent = d;
+    } else {
+      const from = daysShown, t0 = performance.now(), dur = 520;
+      const step = now => {
+        const p = Math.min(1, (now - t0) / dur);
+        const e = 1 - Math.pow(1 - p, 3);
+        big.textContent = Math.round(from + (d - from) * e);
+        if (p < 1) requestAnimationFrame(step); else big.textContent = d;
+      };
+      requestAnimationFrame(step);
+    }
+    daysShown = d;
+  }
   document.getElementById('footerDays').textContent = `今天是我们在一起的第 ${d} 天`;
   document.getElementById('statDays') && (document.getElementById('statDays').textContent = d);
 }
@@ -2558,14 +2583,34 @@ function renderDQ() {
   document.getElementById('dqGirl').value = cur.girl || '';
 
   const hist = Object.keys(all).filter(k => k !== ds).sort().reverse().slice(0, 5);
-  document.getElementById('dqHist').innerHTML = hist.length
-    ? `<div class="dq-hist-t">前几天的题目</div>` + hist.map(k => {
+  const totalDQ = Object.keys(all).length;
+  document.getElementById('dqHist').innerHTML =
+    (hist.length
+      ? `<div class="dq-hist-t">前几天的题目</div>` + hist.map(k => {
         const v = all[k] || {};
         const qq = CC_DQ[v.qi !== undefined ? v.qi : dqIndexOf(k)] || '';
         return `<div class="dq-h-item"><b>${fmtDate(k)} · ${esc(qq)}</b>
           <span>CC：</span>${esc(v.cc || '—')}<br><span>小汤圆：</span>${esc(v.girl || '—')}</div>`;
       }).join('')
-    : '';
+      : '') +
+    (totalDQ ? `<button class="dq-all" id="dqAll">📚 看全部 ${totalDQ} 天的问答 →</button>` : '');
+  const dqAllBtn = document.getElementById('dqAll');
+  if (dqAllBtn) dqAllBtn.onclick = () => openDQArchive();
+}
+
+/* v1.8.6：每日一题 · 全部归档 */
+function openDQArchive() {
+  const all = Store.get('cc_dq', {}) || {};
+  const keys = Object.keys(all).sort().reverse();
+  const html = keys.length
+    ? keys.map(k => {
+      const v = all[k] || {};
+      const qq = CC_DQ[v.qi !== undefined ? v.qi : dqIndexOf(k)] || '';
+      return `<div class="dq-h-item"><b>${fmtDate(k)} · ${esc(qq)}</b>
+        <span>CC：</span>${esc(v.cc || '—')}<br><span>小汤圆：</span>${esc(v.girl || '—')}</div>`;
+    }).join('')
+    : '<p class="hm-tip">还没有存过问答呢</p>';
+  openModal(`📚 每日一题 · 全部 ${keys.length} 天`, `<div class="dq-arch">${html}</div>`, () => true);
 }
 
 function saveDQ() {
@@ -2878,6 +2923,7 @@ function mgWin() {
   }
   document.getElementById('mgTip').textContent =
     `🎉 全部配对成功！用了 ${st.moves} 步、${s} 秒${isBest ? '（新纪录 ✨）' : ''}`;
+  if (typeof celebrate === 'function') celebrate();
   toast('🎉 配对完成！');
 }
 
@@ -3178,23 +3224,31 @@ function renderMap() {
     box.innerHTML = `<div class="empty" style="padding:26px 0"><p>地图上还空着 —— 去写一条带「📍 地点」的日常吧</p><button class="empty-cta" id="mapGoDaily">＋ 去写一条日常</button></div>`;
     const mgd = document.getElementById('mapGoDaily');
     if (mgd) mgd.onclick = () => { location.hash = '#daily'; };
+    ccMap = null;
     return;
   }
   if (!withGeo.length) {
     box.innerHTML = `<div class="empty" style="padding:26px 0"><p>这些地方我还不认识 —— 试着写成「武汉·江汉路」「成都」这种带城市的名字</p></div>`;
+    ccMap = null;
     return;
   }
-  box.innerHTML = '<div class="map-loading">地图加载中…</div>';
+  /* v1.8.6：地图实例复用 —— 不重复 create/remove，只换图钉 */
+  const reuse = ccMap && ccMap.getContainer() === box;
+  if (!reuse) box.innerHTML = '<div class="map-loading">地图加载中…</div>';
   loadLeaflet().then(ok => {
-    if (!ok) { box.innerHTML = '<div class="empty" style="padding:26px 0"><p>地图库没加载出来（可能没网）—— 下面是地点清单</p></div>'; return; }
-    if (ccMap) { try { ccMap.remove(); } catch (e) {} ccMap = null; }
-    box.innerHTML = '';
+    if (!ok) { box.innerHTML = '<div class="empty" style="padding:26px 0"><p>地图库没加载出来（可能没网）—— 下面是地点清单</p></div>'; ccMap = null; return; }
     const L = window.L;
     try {
-      ccMap = L.map(box, { scrollWheelZoom: false });
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 18, attribution: '© OpenStreetMap contributors',
-      }).addTo(ccMap);
+      if (!ccMap || ccMap.getContainer() !== box) {
+        box.innerHTML = '';
+        ccMap = L.map(box, { scrollWheelZoom: false });
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 18, attribution: '© OpenStreetMap contributors',
+        }).addTo(ccMap);
+        ccMap.__pins = L.layerGroup().addTo(ccMap);
+      }
+      if (!ccMap.__pins) ccMap.__pins = L.layerGroup().addTo(ccMap);
+      ccMap.__pins.clearLayers();
       withGeo.forEach(s => {
         const g = geoOf(s.name);
         const ic = L.divIcon({
@@ -3202,7 +3256,7 @@ function renderMap() {
           html: `<span>${s.emoji}</span><b>${s.count}</b>`,
           iconSize: [36, 36], iconAnchor: [18, 34],
         });
-        L.marker([g.lat, g.lng], { icon: ic }).addTo(ccMap)
+        L.marker([g.lat, g.lng], { icon: ic }).addTo(ccMap.__pins)
           .bindPopup(`<b>${esc(s.name)}</b><br>去了 ${s.count} 次 · ${esc(s.last)}`);
       });
       if (withGeo.length === 1) {

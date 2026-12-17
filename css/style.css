@@ -973,6 +973,13 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 }
 
 /* ============================================================
+   ✨ 大优化 ③⑤（v1.8.6）
+   ============================================================ */
+.dq-all{margin:10px auto 0;display:block;background:none;border:0;font-family:inherit;
+  font-size:13px;color:var(--primary-deep);text-decoration:underline;cursor:pointer}
+.dq-arch{max-height:60vh;overflow:auto;display:grid;gap:8px}
+
+/* ============================================================
    页脚「更多」抽屉（v1.8.4）
    ============================================================ */
 .footer-more{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 8px;max-width:660px;
@@ -1100,7 +1107,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
   font-family:inherit;cursor:pointer;padding:0}
 .mg-in{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;height:100%}
 .mg-back{font-family:"Baloo 2",cursive;font-size:34px;color:var(--primary);
-  background:repeating-linear-gradient(45deg,var(--card-cream),var(--card-cream) 8px,#FFF1E2 8px,#FFF1E2 16px)}
+  background:repeating-linear-gradient(45deg,var(--card-cream),var(--card-cream) 8px,var(--card-bg) 8px,var(--card-bg) 16px)}
 .mg-card.open{background:var(--card-bg)}
 .mg-card.done{border-color:var(--primary);box-shadow:0 0 0 3px rgba(255,138,101,.22)}
 .mg-img{width:100%;height:100%;object-fit:cover}
