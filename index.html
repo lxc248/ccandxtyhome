@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="css/style.css?v=1.9.1">
+<link rel="stylesheet" href="css/style.css?v=1.9.2">
 </head>
 <body>
 
@@ -466,49 +466,56 @@
         <h2 class="page-title">📈 我们的数据</h2>
         <p class="page-sub">看看这段时间，我们一起攒下了多少小日子</p>
       </div>
-      <div class="st-cards" id="stCards"></div>
-      <div class="card st-panel" id="stWhoPanel" hidden>
-        <h3 class="st-h">🤝 谁写的</h3>
-        <div class="st-who" id="stWho"></div>
+      <div class="game-tabs st-tabs">
+        <button class="game-tab active" id="stTabA" data-t="a">📊 概览</button>
+        <button class="game-tab" id="stTabB" data-t="b">🧰 工具 · 备份</button>
       </div>
-      <div class="card st-panel">
-        <h3 class="st-h">📅 每月记录</h3>
-        <div class="st-bars" id="stBars"></div>
+      <div id="stPaneA">
+        <div class="st-cards" id="stCards"></div>
+        <div class="card st-panel" id="stWhoPanel" hidden>
+          <h3 class="st-h">🤝 谁写的</h3>
+          <div class="st-who" id="stWho"></div>
+        </div>
+        <div class="card st-panel">
+          <h3 class="st-h">📅 每月记录</h3>
+          <div class="st-bars" id="stBars"></div>
+        </div>
+        <div class="card st-panel">
+          <h3 class="st-h">😊 最近 30 天的心情</h3>
+          <div class="st-moods" id="stMoods"></div>
+        </div>
+        <div class="card st-panel">
+          <h3 class="st-h">🏆 我们最常做的事</h3>
+          <div class="st-top" id="stTop"></div>
+        </div>
+        <div class="card st-panel">
+          <h3 class="st-h">📍 一起去过的地方</h3>
+          <div class="st-places" id="stPlaces"></div>
+          <p class="map-entry"><button class="btn btn-ghost" id="btnMap">🗺 在地图上看我们的足迹</button></p>
+        </div>
       </div>
-      <div class="card st-panel">
-        <h3 class="st-h">😊 最近 30 天的心情</h3>
-        <div class="st-moods" id="stMoods"></div>
+      <div id="stPaneB" hidden>
+        <div class="card st-panel">
+          <h3 class="st-h">📦 数据打包（zip）</h3>
+          <p class="hm-tip">把全部记录 + 里面的照片打成一个 zip 存到手机上；换手机时用它恢复。</p>
+          <p class="sh-entry">
+            <button class="btn btn-ghost" id="btnZipExport">📦 导出 zip</button>
+            <button class="btn btn-ghost" id="btnZipImport">📦 从 zip 恢复</button>
+          </p>
+          <input type="file" id="zipFile" accept=".zip" hidden>
+        </div>
+        <div class="card st-panel">
+          <h3 class="st-h">💾 本地存储</h3>
+          <p class="hm-tip" id="storeInfo">—</p>
+          <p class="sh-entry"><button class="btn btn-ghost" id="btnSlim">🧹 给照片瘦身</button></p>
+        </div>
+        <div class="card st-panel">
+          <h3 class="st-h">🌐 对外展示页</h3>
+          <p class="hm-tip">给朋友看的只读小页面 —— 你自己勾哪几条才打包，
+            不含悄悄话 / 情书 / 语音 / 定位，也没有暗号。</p>
+          <p class="sh-entry"><button class="btn btn-ghost" id="btnSharePage">🌐 生成对外展示页</button></p>
+        </div>
       </div>
-      <div class="card st-panel">
-        <h3 class="st-h">🏆 我们最常做的事</h3>
-        <div class="st-top" id="stTop"></div>
-      </div>
-      <div class="card st-panel">
-        <h3 class="st-h">📍 一起去过的地方</h3>
-        <div class="st-places" id="stPlaces"></div>
-        <p class="map-entry"><button class="btn btn-ghost" id="btnMap">🗺 在地图上看我们的足迹</button></p>
-      </div>
-      <div class="card st-panel">
-        <h3 class="st-h">📦 数据打包（zip）</h3>
-        <p class="hm-tip">把全部记录 + 里面的照片打成一个 zip 存到手机上；换手机时用它恢复。</p>
-        <p class="sh-entry">
-          <button class="btn btn-ghost" id="btnZipExport">📦 导出 zip</button>
-          <button class="btn btn-ghost" id="btnZipImport">📦 从 zip 恢复</button>
-        </p>
-        <input type="file" id="zipFile" accept=".zip" hidden>
-      </div>
-      <div class="card st-panel">
-        <h3 class="st-h">💾 本地存储</h3>
-        <p class="hm-tip" id="storeInfo">—</p>
-        <p class="sh-entry"><button class="btn btn-ghost" id="btnSlim">🧹 给照片瘦身</button></p>
-      </div>
-      <div class="card st-panel">
-        <h3 class="st-h">🌐 对外展示页</h3>
-        <p class="hm-tip">给朋友看的只读小页面 —— 你自己勾哪几条才打包，
-          不含悄悄话 / 情书 / 语音 / 定位，也没有暗号。</p>
-        <p class="sh-entry"><button class="btn btn-ghost" id="btnSharePage">🌐 生成对外展示页</button></p>
-      </div>
-
     </section>
 
     <!-- ============ 我们的足迹地图（v1.7.8） ============ -->
@@ -663,7 +670,7 @@
       <button class="footer-link" id="btnGame" title="小小游戏">🎮 小游戏</button>
       <button class="footer-link" id="btnWeek" title="这一周的小结">📅 周报</button>
     </div>
-    <p class="footer-ver">v1.9.1 · ccandxtyhome.info · <button id="secBadge" class="sec-badge">🔒 云端自检中…</button></p>
+    <p class="footer-ver">v1.9.2 · ccandxtyhome.info · <button id="secBadge" class="sec-badge">🔒 云端自检中…</button></p>
   </footer>
 </div>
 
@@ -763,11 +770,11 @@
 <!-- 小吐司提示 -->
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="js/data.js?v=1.9.1"></script>
-<script src="js/config.js?v=1.9.1"></script>
-<script src="js/sync.js?v=1.9.1"></script>
-<script src="js/lock.js?v=1.9.1"></script>
-<script src="js/festival.js?v=1.9.1"></script>
-<script src="js/app.js?v=1.9.1"></script>
+<script src="js/data.js?v=1.9.2"></script>
+<script src="js/config.js?v=1.9.2"></script>
+<script src="js/sync.js?v=1.9.2"></script>
+<script src="js/lock.js?v=1.9.2"></script>
+<script src="js/festival.js?v=1.9.2"></script>
+<script src="js/app.js?v=1.9.2"></script>
 </body>
 </html>

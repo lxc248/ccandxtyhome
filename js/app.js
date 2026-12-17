@@ -108,7 +108,7 @@ function render(page) {
   if (page === 'festival')    renderFestival();
   if (page === 'story')       renderStory();
   if (page === 'letter')      renderLetters();
-  if (page === 'stats')       renderStats();
+  if (page === 'stats') { stTab = 'a'; renderStats(); renderStatsTabs(); }
   if (page === 'year')        renderYear();
   if (page === 'calendar')    renderCalendar();
   if (page === 'week')        renderWeek();
@@ -2056,6 +2056,10 @@ document.getElementById('btnStats').onclick = () => { location.hash = '#stats'; 
 document.getElementById('btnYear').onclick = () => { location.hash = '#year'; };
 document.getElementById('btnCal').onclick = () => { location.hash = '#calendar'; };
   /* 📅 周报（v1.7.5） */
+  const stabA = document.getElementById('stTabA');
+  if (stabA) stabA.onclick = () => { stTab = 'a'; renderStatsTabs(); };
+  const stabB = document.getElementById('stTabB');
+  if (stabB) stabB.onclick = () => { stTab = 'b'; renderStatsTabs(); };
   const bsl = document.getElementById('btnSlim');
   if (bsl) bsl.onclick = () => slimPhotos();
   const bze = document.getElementById('btnZipExport');
@@ -3988,6 +3992,18 @@ function openSkinPicker() {
 }
 
 /* ---------- 我们的数据（v1.5.6） ---------- */
+let stTab = 'a';
+
+function renderStatsTabs() {
+  const a = document.getElementById('stPaneA'), b = document.getElementById('stPaneB');
+  if (!a || !b) return;
+  a.hidden = stTab !== 'a';
+  b.hidden = stTab !== 'b';
+  const ta = document.getElementById('stTabA'), tb = document.getElementById('stTabB');
+  if (ta) ta.classList.toggle('active', stTab === 'a');
+  if (tb) tb.classList.toggle('active', stTab === 'b');
+}
+
 function renderStats() {
   const daily = Store.get('cc_daily', []) || [];
   const wishes = Store.get('cc_wishes', []) || [];
