@@ -992,6 +992,13 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
   background:var(--primary);border:2px solid var(--ink);box-shadow:0 2px 0 rgba(93,64,55,.25);font-size:16px}
 .cc-pin b{position:absolute;top:-7px;right:-4px;background:#fff;border:1.5px solid var(--ink);border-radius:999px;
   font-size:10px;line-height:14px;padding:0 4px}
+.map-cities{display:grid;gap:9px}
+.map-city{display:flex;align-items:center;gap:10px;font-size:13.5px}
+.map-city-i{width:18px;text-align:center}
+.map-city-n{min-width:52px;font-weight:600}
+.map-city-b{flex:1;height:12px;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden;background:var(--card-cream)}
+.map-city-b i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--primary))}
+.map-city-c{font-size:12px;color:var(--ink-soft);white-space:nowrap}
 
 /* ============================================================
    🤔 默契猜词（v1.7.7）

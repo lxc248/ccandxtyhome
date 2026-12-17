@@ -2688,15 +2688,15 @@ function ggShowResult() {
 
 /* ---------- 🗺 我们的足迹地图（v1.7.8） ---------- */
 const CC_GEO = {
-  '武汉': [30.5928, 114.3055], '江汉路': [30.5852, 114.2967], '东湖': [30.5470, 114.3690],
-  '光谷': [30.5065, 114.4040], '欢乐谷': [30.5000, 114.4140], '江滩': [30.5980, 114.2960],
-  '黄鹤楼': [30.5446, 114.3003], '户部巷': [30.5496, 114.3009],
-  '成都': [30.5728, 104.0668], '春熙路': [30.6570, 104.0810], '宽窄巷子': [30.6690, 104.0540],
-  '重庆': [29.5630, 106.5516], '洪崖洞': [29.5634, 106.5810], '解放碑': [29.5570, 106.5770],
-  '大理': [25.6065, 100.2676], '洱海': [25.7900, 100.1800], '古城': [25.6930, 100.1610],
+  '武汉': [30.5928, 114.3055, '武汉'], '江汉路': [30.5852, 114.2967, '武汉'], '东湖': [30.5470, 114.3690, '武汉'],
+  '光谷': [30.5065, 114.4040, '武汉'], '欢乐谷': [30.5000, 114.4140, '武汉'], '江滩': [30.5980, 114.2960, '武汉'],
+  '黄鹤楼': [30.5446, 114.3003, '武汉'], '户部巷': [30.5496, 114.3009, '武汉'],
+  '成都': [30.5728, 104.0668, '成都'], '春熙路': [30.6570, 104.0810, '成都'], '宽窄巷子': [30.6690, 104.0540, '成都'],
+  '重庆': [29.5630, 106.5516, '重庆'], '洪崖洞': [29.5634, 106.5810, '重庆'], '解放碑': [29.5570, 106.5770, '重庆'],
+  '大理': [25.6065, 100.2676, '大理'], '洱海': [25.7900, 100.1800, '大理'], '古城': [25.6930, 100.1610, '大理'],
   '丽江': [26.8721, 100.2299], '昆明': [25.0389, 102.7183], '西双版纳': [22.0017, 100.7978],
   '北京': [39.9042, 116.4074], '上海': [31.2304, 121.4737], '广州': [23.1291, 113.2644],
-  '深圳': [22.5431, 114.0579], '杭州': [30.2741, 120.1551], '西湖': [30.2470, 120.1490],
+  '深圳': [22.5431, 114.0579], '杭州': [30.2741, 120.1551, '杭州'], '西湖': [30.2470, 120.1490, '杭州'],
   '西安': [34.3416, 108.9398], '南京': [32.0603, 118.7969], '长沙': [28.2282, 112.9388],
   '厦门': [24.4798, 118.0894], '青岛': [36.0671, 120.3826], '三亚': [18.2528, 109.5119],
   '苏州': [31.2989, 120.5853], '天津': [39.0842, 117.2009], '郑州': [34.7466, 113.6254],
@@ -2709,7 +2709,7 @@ const CC_GEO = {
   '新加坡': [1.3521, 103.8198], '巴黎': [48.8566, 2.3522], '伦敦': [51.5074, -0.1278],
 };
 
-let ccMap = null, leafletPromise = null;
+let ccMap = null, leafletPromise = null, mapYear = 'all';
 
 function loadLeaflet() {
   if (window.L) return Promise.resolve(true);
@@ -2738,16 +2738,29 @@ function geoOf(place) {
     if (place.indexOf(k) >= 0 && (!best || k.length > best.length)) best = k;
   });
   if (!best) return null;
-  const [lat, lng] = CC_GEO[best];
+  const [lat, lng, city] = CC_GEO[best];
   let h = 0;
   for (let i = 0; i < place.length; i++) h = (h * 31 + place.charCodeAt(i)) & 0xffff;
   const j1 = ((h % 1000) / 1000 - 0.5) * 0.02;
   const j2 = (((h >> 5) % 1000) / 1000 - 0.5) * 0.02;
-  return { key: best, lat: lat + j1, lng: lng + j2 };
+  return { key: best, city: city || best, lat: lat + j1, lng: lng + j2 };
 }
 
 function renderMap() {
-  const daily = Store.get('cc_daily', []) || [];
+  const all = Store.get('cc_daily', []) || [];
+
+  /* 年份筛选（v1.7.9） */
+  const years = [...new Set(all.filter(r => String(r.place || '').trim())
+    .map(r => (r.date || '').slice(0, 4)).filter(Boolean))].sort().reverse();
+  if (mapYear !== 'all' && !years.includes(mapYear)) mapYear = 'all';
+  const ybox = document.getElementById('mapYears');
+  if (ybox) {
+    ybox.innerHTML = `<button class="chip ${mapYear === 'all' ? 'active' : ''}" data-y="all">全部</button>` +
+      years.map(y => `<button class="chip ${mapYear === y ? 'active' : ''}" data-y="${y}">${y} 年</button>`).join('');
+    ybox.querySelectorAll('.chip').forEach(c => c.onclick = () => { mapYear = c.dataset.y; renderMap(); });
+  }
+
+  const daily = mapYear === 'all' ? all : all.filter(r => (r.date || '').startsWith(mapYear));
   const spots = {};
   daily.forEach(r => {
     const p = String(r.place || '').trim();
@@ -2759,7 +2772,28 @@ function renderMap() {
   });
   const list = Object.values(spots).sort((a, b) => b.count - a.count);
   const withGeo = list.filter(s => geoOf(s.name));
-  const cities = [...new Set(withGeo.map(s => geoOf(s.name).key))];
+  const cities = [...new Set(withGeo.map(s => geoOf(s.name).city))];
+
+  /* 🏙 城市排行（v1.7.9） */
+  const cityMap = {};
+  withGeo.forEach(s => {
+    const k = geoOf(s.name).city;
+    if (!cityMap[k]) cityMap[k] = { city: k, count: 0, spots: 0 };
+    cityMap[k].count += s.count;
+    cityMap[k].spots++;
+  });
+  const citiesRank = Object.values(cityMap).sort((a, b) => b.count - a.count);
+  const cbox = document.getElementById('mapCities');
+  if (cbox) {
+    cbox.innerHTML = citiesRank.length ? citiesRank.map((c, i) => `
+      <div class="map-city">
+        <span class="map-city-i">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '·'}</span>
+        <span class="map-city-n">${esc(c.city)}</span>
+        <span class="map-city-b"><i style="width:${Math.max(6, Math.round(c.count / citiesRank[0].count * 100))}%"></i></span>
+        <span class="map-city-c">${c.count} 次 · ${c.spots} 个地方</span>
+      </div>`).join('')
+      : `<div class="empty" style="padding:10px 0"><p>还没有能定位的城市 —— 地点写成「武汉·江汉路」这种就有啦</p></div>`;
+  }
 
   const cardsEl = document.getElementById('mapCards');
   if (cardsEl) cardsEl.innerHTML = [
@@ -2785,8 +2819,10 @@ function renderMap() {
 
   const sumEl = document.getElementById('mapSum');
   if (sumEl) {
+    const yr = todayStr().slice(0, 4);
+    const yrCities = [...new Set(all.filter(r => (r.date || '').startsWith(yr) && geoOf(String(r.place || '').trim())).map(r => geoOf(String(r.place || '').trim()).city))].length;
     sumEl.textContent = list.length
-      ? `我们去过 ${list.length} 个地方，走过 ${cities.length || '—'} 个城市 · 地图上每一个点，都是一天 ♡`
+      ? `我们去过 ${list.length} 个地方，走过 ${cities.length || '—'} 个城市 · 今年走过 ${yrCities} 个城市 · 地图上每一个点，都是一天 ♡`
       : '';
   }
 
