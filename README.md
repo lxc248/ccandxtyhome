@@ -1,7 +1,7 @@
 # CC & 小汤圆 · 我们的小家 💗
 
 > 奶油手绘风的情侣记录小站：日常、纪念日、心愿、回忆、时光胶囊、悄悄话、情书、小游戏、足迹地图、数据打包…
-> 在一起的日子：**2026 年 8 月 19 日** · 当前版本：**v1.8.1**（更新记录见 [CHANGELOG.md](CHANGELOG.md) · 路线图见 [ROADMAP.md](ROADMAP.md)）
+> 在一起的日子：**2026 年 8 月 19 日** · 当前版本：**v1.8.2**（更新记录见 [CHANGELOG.md](CHANGELOG.md) · 路线图见 [ROADMAP.md](ROADMAP.md)）
 >
 > 🔒 HTTPS 已开启 · 📲 可添加到手机主屏幕（manifest + service worker）
 > 数据互通：已接入 Supabase（`js/config.js`）· 云端数据用暗号（`x-cc-key` 请求头 + RLS 行级策略）保护
@@ -46,7 +46,7 @@ python -m http.server 8000
 ## 数据与同步
 
 - 数据存 `localStorage`，同时同步到 Supabase 表 `cc_data(key text PK, value jsonb, updated_at timestamptz)`
-- 数组类数据（日常/心愿/胶囊/悄悄话/纪念日/情书/猜词/今天想对你说）**按 id 合并**，删除写墓碑 `cc_tomb`
+- 数组类数据（日常/心愿/胶囊/悄悄话/纪念日/情书/猜词/今天想对你说）**按 id 合并**，删除写已删清单 `cc_gone`
 - 照片走 Storage（`cc-photos` 桶，私密）；小图内嵌 base64
 - RLS 策略只放行请求头 `x-cc-key = 暗号` 的请求（SQL 见 [SUPABASE_SQL.md](SUPABASE_SQL.md)，暗号已用占位符）
 - 离线也能用；联网后自动同步（`visibilitychange` 回来会拉一次）
@@ -75,7 +75,7 @@ cc-love-site/
 ├── js/
 │   ├── data.js         # 常量 / 工具 / 日期计算 / 图片压缩 / 题库
 │   ├── config.js       # Supabase 配置（留空 = 纯本地）
-│   ├── sync.js         # 云同步（拉取/推送/合并/墓碑/上传图片）
+│   ├── sync.js         # 云同步（拉取/推送/合并/已删清单/上传图片）
 │   ├── lock.js         # 暗号门（云端校验）
 │   ├── festival.js     # 节日庆祝页
 │   └── app.js          # 路由 / 渲染 / 弹窗 / 灯箱 / 小游戏 / 地图 / 导出

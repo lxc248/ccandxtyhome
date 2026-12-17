@@ -125,8 +125,8 @@ const Sync = (() => {
   /* 数组类数据：按 id 合并（避免两台设备互相覆盖） */
   const ARRAY_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_notes', 'cc_anniv', 'cc_letters', 'cc_guess', 'cc_say'];
 
-  /* 墓碑（删过的 id）合并：{ key: [id, ...] } 取并集 */
-  function mergeTomb(a, b) {
+  /* 已删清单（删过的 id）合并：{ key: [id, ...] } 取并集 */
+  function mergeGone(a, b) {
     const out = {};
     [a, b].forEach(t => {
       if (!t || typeof t !== 'object') return;
@@ -162,12 +162,12 @@ const Sync = (() => {
       const rows = {};
       (data || []).forEach(r => { rows[r.key] = r; });
 
-      // 墓碑两端取并集
-      const tomb = mergeTomb(Store.get('cc_tomb', {}) || {}, (rows['cc_tomb'] && rows['cc_tomb'].value) || {});
-      if (Object.keys(tomb).length) Store.set('cc_tomb', tomb);
+      // 已删清单两端取并集
+      const gone = mergeGone(Store.get('cc_gone', {}) || {}, (rows['cc_gone'] && rows['cc_gone'].value) || {});
+      if (Object.keys(gone).length) Store.set('cc_gone', gone);
 
       for (const key of keys) {
-        if (key === 'cc_tomb') continue;
+        if (key === 'cc_gone') continue;
         const row = rows[key];
         if (!row) continue;
 
@@ -180,7 +180,7 @@ const Sync = (() => {
           const map = new Map();
           remoteArr.forEach(x => { if (x && x.id) map.set(x.id, x); });
           if (Array.isArray(local)) local.forEach(x => { if (x && x.id && !map.has(x.id)) map.set(x.id, x); });
-          const dead = new Set(tomb[key] || []);
+          const dead = new Set(gone[key] || []);
           const merged = [...map.values()].filter(x => x && x.id && !dead.has(x.id));
 
           const sameIds = merged.length === remoteArr.length &&

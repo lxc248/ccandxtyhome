@@ -7,10 +7,27 @@ document.addEventListener('DOMContentLoaded', async () => {
   await Lock.init(onUnlocked);
 
   /* 解锁之后：先拉云端（请求自动带暗号头），再渲染 */
-  async function onUnlocked() {
+  /* v1.8.2：老设备里还存着旧 key cc_tomb → 搬到 cc_gone（一次性） */
+function migrateGoneKey() {
+  try {
+    const old = Store.get('cc_tomb');
+    if (!old || typeof old !== 'object') return;
+    const cur = Store.get('cc_gone', {}) || {};
+    const out = {};
+    [old, cur].forEach(t => Object.keys(t || {}).forEach(k => {
+      out[k] = Array.from(new Set([...(out[k] || []), ...(Array.isArray(t[k]) ? t[k] : [])]));
+    }));
+    Store.set('cc_gone', out);
+    localStorage.removeItem('cc_tomb');
+    Sync.push('cc_gone', out);
+  } catch (e) {}
+}
+
+async function onUnlocked() {
+    migrateGoneKey();
     if (Sync.enabled() && Sync.dataKey()) {
       await Sync.init();
-      await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_guess', 'cc_say', 'cc_tomb']);
+      await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_guess', 'cc_say', 'cc_gone']);
       seedData();     // ★ v1.4.2：拉完云端再决定要不要播种（以前每台新设备都补一条 → 云端 5 条重复）
       // 首屏把本地已有数据也推上去（首次启用云同步 / 换设备时很有用）
       ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_guess', 'cc_say'].forEach(k => {
@@ -36,7 +53,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (Date.now() - lastPull < 15000) return;
       lastPull = Date.now();
       if (Sync.enabled() && Sync.dataKey()) {
-        await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_guess', 'cc_say', 'cc_tomb']);
+        await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_guess', 'cc_say', 'cc_gone']);
         render(location.hash.replace('#', '') || 'home');
       }
     });
@@ -1337,16 +1354,16 @@ function renderStory() {
 }
 
 /* ---------- 通用：删除 ---------- */
-/* 墓碑：记住删过的 id，防止另一台设备把它"合并"回来（v1.3.8） */
-function addTomb(key, id) {
+/* 已删清单：记住删过的 id，防止另一台设备把它"合并"回来（v1.3.8） */
+function addGone(key, id) {
   try {
-    const t = Store.get('cc_tomb', {}) || {};
+    const t = Store.get('cc_gone', {}) || {};
     const arr = Array.isArray(t[key]) ? t[key] : [];
     if (!arr.includes(id)) arr.push(id);
     t[key] = arr;
-    Store.set('cc_tomb', t);
-    Sync.push('cc_tomb', t);
-  } catch (e) { /* 墓碑失败不影响删除本身 */ }
+    Store.set('cc_gone', t);
+    Sync.push('cc_gone', t);
+  } catch (e) { /* 已删清单失败不影响删除本身 */ }
 }
 
 function delRecord(key, id) {
@@ -1355,7 +1372,7 @@ function delRecord(key, id) {
   let arr = src.filter(x => x.id !== id);
   if (!safeStoreSet(key, arr)) return;
   Sync.push(key, arr);
-  addTomb(key, id);
+  addGone(key, id);
   toast('已删除');
   render(location.hash.replace('#', '') || 'home');
 }
@@ -1517,7 +1534,7 @@ function memDeleteSelected() {
   const dead = daily.filter(r => ids.includes(r.id));
   const keep = daily.filter(r => !ids.includes(r.id));
   Store.set('cc_daily', keep);
-  dead.forEach(r => addTomb('cc_daily', r.id));
+  dead.forEach(r => addGone('cc_daily', r.id));
   Sync.push('cc_daily', keep);
   memSel.clear();
   memSelecting = false;
@@ -1772,7 +1789,7 @@ async function openCardModal() {
 }
 
 /* ---------- 数据备份 / 恢复（v1.0.3） ---------- */
-const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_guess', 'cc_say', 'cc_start_date', 'cc_tomb'];
+const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_guess', 'cc_say', 'cc_start_date', 'cc_gone'];
 
 /* ---------- 📦 数据 zip 导出 / 导入（v1.7.11） ---------- */
 function crc32(u8) {
@@ -4123,7 +4140,7 @@ function delLetter() {
   const dead = letterCur;
   const arr = (Store.get('cc_letters', []) || []).filter(x => x.id !== dead.id);
   Store.set('cc_letters', arr);
-  addTomb('cc_letters', dead.id);
+  addGone('cc_letters', dead.id);
   Sync.push('cc_letters', arr);
   closeLetterView();
   renderLetters();
