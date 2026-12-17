@@ -483,6 +483,7 @@ function allPhotos() {
     .filter(r => r.img || r.vid)
     .sort((a, b) => b.date.localeCompare(a.date))
     .map(r => ({
+      id: r.id,
       src: r.img || '', vid: r.vid || '',
       cap: `${r.emoji || '✨'} ${r.title} · ${fmtDate(r.date)}`,
       date: r.date,
@@ -682,8 +683,20 @@ function renderMemories() {
           <div class="mem-cap">${esc(p.cap)}</div>
         </div>`).join('')}
     </div>`).join('');
-  grid.querySelectorAll('.mem-item').forEach(el =>
-    el.onclick = () => openLightbox(+el.dataset.i));
+  grid.querySelectorAll('.mem-item').forEach(el => {
+    const i = +el.dataset.i;
+    if (memSelecting && memSel.has(i)) el.classList.add('sel');
+    el.onclick = () => {
+      if (memSelecting) {
+        if (memSel.has(i)) memSel.delete(i); else memSel.add(i);
+        el.classList.toggle('sel', memSel.has(i));
+        updateMemBar();
+      } else {
+        openLightbox(i);
+      }
+    };
+  });
+  updateMemBar();
 }
 
 /* ---------- 时光胶囊（v1.1.0） ---------- */
@@ -1384,6 +1397,70 @@ function showLb() {
     img.hidden = false; img.src = p.src;
   }
   document.getElementById('lbCap').textContent = p.cap;
+  const cv = document.getElementById('lbCover');
+  if (cv) cv.hidden = !!p.vid;        // v1.6.7：视频不能当封面
+}
+
+/* v1.6.7：设为封面 / 保存原图 */
+function lbSetCover() {
+  const p = lbList[lbIdx];
+  if (!p || !p.src) { toast('视频不能当封面哦 ˙ᜊ˙'); return; }
+  Store.set('cc_cover', p.src);
+  Sync.push('cc_cover', p.src);
+  toast('封面换好啦 ♡（回首页看看）');
+}
+
+async function lbSave() {
+  const p = lbList[lbIdx];
+  if (!p) return;
+  const url = p.vid || p.src;
+  if (!url) return;
+  try {
+    const blob = await (await fetch(url)).blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `我们的回忆-${Date.now()}.${p.vid ? 'mp4' : 'jpg'}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    toast('已保存到下载 ♡');
+  } catch (e) {
+    window.open(url, '_blank');
+    toast('已在新标签打开 —— 长按 / 右键保存 ♡');
+  }
+}
+
+/* v1.6.7：相册多选 */
+let memSelecting = false;
+const memSel = new Set();
+
+function updateMemBar() {
+  const bar = document.getElementById('memBar');
+  const txt = document.getElementById('memBarTxt');
+  const sb = document.getElementById('memSelectBtn');
+  if (bar) bar.hidden = !memSelecting;
+  if (txt) txt.textContent = `已选 ${memSel.size} 张`;
+  if (sb) sb.textContent = memSelecting ? '✕ 退出多选' : '☑ 多选照片';
+}
+
+function memDeleteSelected() {
+  const list = allPhotos();
+  const ids = Array.from(memSel).map(i => (list[i] || {}).id).filter(Boolean);
+  if (!ids.length) { toast('先点几张照片呀 ˙ᜊ˙'); return; }
+  if (!confirm(`删除选中的 ${ids.length} 条记录？（会进回收站，7 天内可恢复）`)) return;
+  const daily = Store.get('cc_daily', []) || [];
+  const dead = daily.filter(r => ids.includes(r.id));
+  const keep = daily.filter(r => !ids.includes(r.id));
+  Store.set('cc_daily', keep);
+  dead.forEach(r => { addTomb('cc_daily', r.id); addTrash('cc_daily', r); });
+  Sync.push('cc_daily', keep);
+  memSel.clear();
+  memSelecting = false;
+  renderMemories();
+  updateMemBar();
+  renderBadges();
+  toast(`删了 ${ids.length} 条（可在「📈 数据」页回收站恢复）`);
 }
 /* v1.5.4：手机左右滑动切图 / 下滑关闭 */
 (function lbSwipe() {
@@ -1687,6 +1764,16 @@ document.getElementById('btnCal').onclick = () => { location.hash = '#calendar';
   if (aic) aic.onclick = () => annivIcs();
   const hcb = document.getElementById('homeCfgBtn');
   if (hcb) hcb.onclick = () => openHomeSettings();
+  const mbs = document.getElementById('memSelectBtn');
+  if (mbs) mbs.onclick = () => { memSelecting = !memSelecting; memSel.clear(); renderMemories(); updateMemBar(); };
+  const mdel = document.getElementById('memDel');
+  if (mdel) mdel.onclick = () => memDeleteSelected();
+  const mcan = document.getElementById('memCancel');
+  if (mcan) mcan.onclick = () => { memSelecting = false; memSel.clear(); renderMemories(); updateMemBar(); };
+  const lbc = document.getElementById('lbCover');
+  if (lbc) lbc.onclick = () => lbSetCover();
+  const lbs = document.getElementById('lbSave');
+  if (lbs) lbs.onclick = () => lbSave();
   document.getElementById('calNext').onclick = () => { calM++; if (calM > 11) { calM = 0; calY++; } renderCalendar(); };
 document.getElementById('coverEditBtn').onclick = () => pickCover();
 document.getElementById('coverEmptyBtn').onclick = () => pickCover();

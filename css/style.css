@@ -973,6 +973,26 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 }
 
 /* ============================================================
+   相册增强（v1.6.7）
+   ============================================================ */
+.lb-ops{display:flex;gap:10px;justify-content:center;margin-top:12px}
+.lb-op{padding:7px 14px;border-radius:999px;border:2px solid rgba(255,255,255,.5);
+  background:rgba(255,255,255,.12);color:#fff;font-family:inherit;font-size:13px}
+.lb-op:hover{background:rgba(255,255,255,.26)}
+.mem-bar{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 12px;
+  padding:10px 14px;border:2px solid var(--ink);border-radius:14px;background:var(--card-cream);
+  box-shadow:var(--shadow-sm)}
+.mem-bar-txt{font-size:13.5px}
+.mem-bar-btn{padding:6px 14px;border:2px solid var(--ink);border-radius:999px;font-size:13px;
+  background:var(--primary);color:#fff;font-family:inherit}
+.mem-bar-cancel{background:var(--card-bg);color:var(--ink)}
+.mem-tools{text-align:center;margin:2px 0 10px}
+.mem-item.sel{outline:4px solid var(--primary-deep);outline-offset:2px}
+.mem-item.sel::after{content:"✓";position:absolute;right:10px;top:10px;width:26px;height:26px;
+  border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;
+  justify-content:center;font-size:14px;border:2px solid #fff;z-index:2}
+
+/* ============================================================
    首页模块开关（v1.6.6）
    ============================================================ */
 .hm-entry{text-align:center;margin:6px 0 2px}
