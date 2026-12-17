@@ -3,7 +3,7 @@
    · network-first：优先联网拿最新版，断网才用缓存（永远不怕 stale）
    · 只缓存本站资源；Supabase / 字体 CDN 不缓存
    ============================================================ */
-const CACHE = 'cc-home-v1.7.11';
+const CACHE = 'cc-home-v1.7.12';
 const CORE = [
   './', './index.html', './manifest.webmanifest',
   './css/style.css',

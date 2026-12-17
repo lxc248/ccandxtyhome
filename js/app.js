@@ -90,10 +90,23 @@ function render(page) {
 /* ---------- 相恋天数 ---------- */
 function renderDays() {
   const d = loveDays();
+  greetLine();
   document.getElementById('daysBadge').textContent = d;
   document.getElementById('daysBig').textContent = d;
   document.getElementById('footerDays').textContent = `今天是我们在一起的第 ${d} 天`;
   document.getElementById('statDays') && (document.getElementById('statDays').textContent = d);
+}
+
+/* 首页问候语（v1.7.12） */
+function greetLine() {
+  const el = document.getElementById('greetLine');
+  if (!el) return;
+  if (!meCode()) { el.hidden = true; return; }
+  const h = new Date().getHours();
+  const w = h < 5 ? '夜深了' : h < 11 ? '早上好' : h < 14 ? '中午好' : h < 18 ? '下午好' : '晚上好';
+  const icon = h < 5 ? '🌙' : h < 11 ? '🌤' : h < 18 ? '☀️' : '🌙';
+  el.hidden = false;
+  el.textContent = `${w}，${meName()} ${icon}`;
 }
 
 /* ---------- 在一起的实时计时（v1.2.1）每秒跳一次 ---------- */
@@ -2269,8 +2282,10 @@ function openMePicker(first) {
   document.querySelectorAll('.me-card').forEach(b => b.onclick = () => {
     Store.set(ME_KEY, b.dataset.me);
     applyMe();
+    greetLine();
     document.querySelectorAll('.me-card').forEach(x => x.classList.toggle('on', x === b));
     toast(`你好，${meName()} ♡`);
+    setTimeout(() => { try { closeModal(); } catch (e) {} }, 420);
   });
 }
 
@@ -2612,7 +2627,9 @@ function renderWeek() {
   const listEl = document.getElementById('wkList');
   if (listEl) {
     if (!daily.length) {
-      listEl.innerHTML = `<div class="empty" style="padding:14px 0"><p>这周还没写东西 —— 去「日常」记一条吧 ✍️</p></div>`;
+      listEl.innerHTML = `<div class="empty" style="padding:14px 0"><p>这周还没写东西 —— 去「日常」记一条吧 ✍️</p><button class="empty-cta" id="wkGoDaily">＋ 去写一条日常</button></div>`;
+      const gc = document.getElementById('wkGoDaily');
+      if (gc) gc.onclick = () => { location.hash = '#daily'; };
     } else {
       listEl.innerHTML = daily.slice().sort((a, b) => a.date.localeCompare(b.date)).map(r => `
         <div class="wk-item">
@@ -2668,6 +2685,7 @@ function renderGame() {
       <span class="mg-in mg-back">?</span>
       <span class="mg-in mg-front" hidden>${c.html}</span>
     </button>`).join('');
+  grid.classList.remove('win');
   grid.querySelectorAll('.mg-card').forEach(btn => btn.onclick = () => mgFlip(btn));
 
   document.getElementById('mgMoves').textContent = '0';
@@ -2691,6 +2709,7 @@ function mgFlip(btn) {
   document.getElementById('mgMoves').textContent = st.moves;
   if (a.dataset.k === b.dataset.k) {
     a.classList.add('done'); b.classList.add('done');
+    const gd = document.getElementById('mgGrid'); if (gd) gd.classList.add('win');
     st.matched++;
     if (st.matched === 6) mgWin();
   } else {
@@ -3024,7 +3043,9 @@ function renderMap() {
   const box = document.getElementById('mapBox');
   if (!box) return;
   if (!list.length) {
-    box.innerHTML = `<div class="empty" style="padding:26px 0"><p>地图上还空着 —— 去写一条带「📍 地点」的日常吧</p></div>`;
+    box.innerHTML = `<div class="empty" style="padding:26px 0"><p>地图上还空着 —— 去写一条带「📍 地点」的日常吧</p><button class="empty-cta" id="mapGoDaily">＋ 去写一条日常</button></div>`;
+    const mgd = document.getElementById('mapGoDaily');
+    if (mgd) mgd.onclick = () => { location.hash = '#daily'; };
     return;
   }
   if (!withGeo.length) {

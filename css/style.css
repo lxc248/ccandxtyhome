@@ -973,6 +973,14 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 }
 
 /* ============================================================
+   ✨ 打磨（v1.7.12）
+   ============================================================ */
+.hd-greet{font-size:13px;color:var(--ink-soft);margin-bottom:2px;letter-spacing:.5px}
+@keyframes mgWin{0%{transform:scale(1)}45%{transform:scale(1.05)}100%{transform:scale(1)}}
+.mg-grid.win{animation:mgWin .5s ease}
+@media(prefers-reduced-motion:reduce){.mg-grid.win{animation:none}}
+
+/* ============================================================
    🌐 对外展示页（v1.7.10）
    ============================================================ */
 .sh-entry{text-align:center;margin-top:10px}
