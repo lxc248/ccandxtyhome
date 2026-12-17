@@ -10,10 +10,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   async function onUnlocked() {
     if (Sync.enabled() && Sync.dataKey()) {
       await Sync.init();
-      await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_tomb']);
+      await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_tomb']);
       seedData();     // ★ v1.4.2：拉完云端再决定要不要播种（以前每台新设备都补一条 → 云端 5 条重复）
       // 首屏把本地已有数据也推上去（首次启用云同步 / 换设备时很有用）
-      ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet'].forEach(k => {
+      ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq'].forEach(k => {
         const v = Store.get(k);
         const hasData = v && (Array.isArray(v) ? v.length : Object.keys(v).length);
         if (hasData) Sync.push(k, v);
@@ -33,7 +33,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (Date.now() - lastPull < 15000) return;
       lastPull = Date.now();
       if (Sync.enabled() && Sync.dataKey()) {
-        await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_tomb']);
+        await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_tomb']);
         render(location.hash.replace('#', '') || 'home');
       }
     });
@@ -70,7 +70,7 @@ function render(page) {
   if (page === 'memories')    renderMemories();
   if (page === 'capsules')    renderCapsules();
   if (page === 'notes')       renderNotes();
-  if (page === 'quiz')        renderQuiz();
+  if (page === 'quiz') { renderQuiz(); renderDQ(); }
   if (page === 'festival')    renderFestival();
   if (page === 'story')       renderStory();
   if (page === 'letter')      renderLetters();
@@ -1557,7 +1557,7 @@ async function openCardModal() {
 }
 
 /* ---------- 数据备份 / 恢复（v1.0.3） ---------- */
-const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_start_date', 'cc_tomb'];
+const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_start_date', 'cc_tomb'];
 
 function exportBackup() {
   const data = {
@@ -1606,6 +1606,8 @@ document.getElementById('btnStats').onclick = () => { location.hash = '#stats'; 
 document.getElementById('btnYear').onclick = () => { location.hash = '#year'; };
 document.getElementById('btnCal').onclick = () => { location.hash = '#calendar'; };
   document.getElementById('calPrev').onclick = () => { calM--; if (calM < 0) { calM = 11; calY--; } renderCalendar(); };
+  const dqS = document.getElementById('dqSave');
+  if (dqS) dqS.onclick = () => saveDQ();
   document.getElementById('calNext').onclick = () => { calM++; if (calM > 11) { calM = 0; calY++; } renderCalendar(); };
 document.getElementById('coverEditBtn').onclick = () => pickCover();
 document.getElementById('coverEmptyBtn').onclick = () => pickCover();
@@ -1797,6 +1799,49 @@ function petAct(kind) {
   renderPet();
   if (after > before) { celebrate(); toast(`小团子长大啦 → Lv.${after} ${PET_NAMES[after - 1]} 🎉`); }
   else toast({ feed: '小团子吃得好开心 ♡', pat: '它蹭了蹭你的手 ♡', play: '一起玩球好开心 ♪' }[kind]);
+}
+
+/* ---------- 每日一题（v1.6.3） ---------- */
+function dqIndexOf(ds) {
+  const d = new Date(ds + 'T00:00:00');
+  return Math.abs(Math.floor(d.getTime() / 86400000)) % CC_DQ.length;
+}
+
+function renderDQ() {
+  const q = document.getElementById('dqQ');
+  if (!q) return;
+  const ds = todayStr();
+  const qi = dqIndexOf(ds);
+  document.getElementById('dqDate').textContent = fmtDate(ds);
+  q.textContent = CC_DQ[qi];
+
+  const all = Store.get('cc_dq', {}) || {};
+  const cur = all[ds] || {};
+  document.getElementById('dqCc').value = cur.cc || '';
+  document.getElementById('dqGirl').value = cur.girl || '';
+
+  const hist = Object.keys(all).filter(k => k !== ds).sort().reverse().slice(0, 5);
+  document.getElementById('dqHist').innerHTML = hist.length
+    ? `<div class="dq-hist-t">前几天的题目</div>` + hist.map(k => {
+        const v = all[k] || {};
+        const qq = CC_DQ[v.qi !== undefined ? v.qi : dqIndexOf(k)] || '';
+        return `<div class="dq-h-item"><b>${fmtDate(k)} · ${esc(qq)}</b>
+          <span>CC：</span>${esc(v.cc || '—')}<br><span>小汤圆：</span>${esc(v.girl || '—')}</div>`;
+      }).join('')
+    : '';
+}
+
+function saveDQ() {
+  const ds = todayStr();
+  const all = Store.get('cc_dq', {}) || {};
+  const cc = document.getElementById('dqCc').value.trim();
+  const girl = document.getElementById('dqGirl').value.trim();
+  if (!cc && !girl) { toast('至少写一个人的回答呀 ˙ᗜ˙'); return; }
+  all[ds] = { qi: dqIndexOf(ds), cc, girl, ts: Date.now() };
+  Store.set('cc_dq', all);
+  Sync.push('cc_dq', all);
+  renderDQ();
+  toast(cc && girl ? '今天的答案都存好啦 ♡' : '存好了 —— 等 TA 来答 ♡');
 }
 
 /* ---------- 日历视图（v1.6.2） ---------- */
