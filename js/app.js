@@ -10,10 +10,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   async function onUnlocked() {
     if (Sync.enabled() && Sync.dataKey()) {
       await Sync.init();
-      await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_guess', 'cc_tomb']);
+      await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_guess', 'cc_say', 'cc_tomb']);
       seedData();     // ★ v1.4.2：拉完云端再决定要不要播种（以前每台新设备都补一条 → 云端 5 条重复）
       // 首屏把本地已有数据也推上去（首次启用云同步 / 换设备时很有用）
-      ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_guess'].forEach(k => {
+      ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_guess', 'cc_say'].forEach(k => {
         const v = Store.get(k);
         const hasData = v && (Array.isArray(v) ? v.length : Object.keys(v).length);
         if (hasData) Sync.push(k, v);
@@ -36,7 +36,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (Date.now() - lastPull < 15000) return;
       lastPull = Date.now();
       if (Sync.enabled() && Sync.dataKey()) {
-        await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_guess', 'cc_tomb']);
+        await Sync.pullAll(['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_guess', 'cc_say', 'cc_tomb']);
         render(location.hash.replace('#', '') || 'home');
       }
     });
@@ -137,6 +137,7 @@ function renderHome() {
   if (typeof renderFestBanner === 'function') renderFestBanner();
   if (typeof renderCapBanner === 'function') renderCapBanner();
   if (typeof renderPet === 'function') renderPet();
+  if (typeof renderSay === 'function') renderSay();
   renderCover();
   renderHomeStats();
   renderBlind();
@@ -347,6 +348,9 @@ function renderDaily() {
         ${r.vid ? `<video class="tl-vid" src="${escAttr(r.vid)}" controls preload="metadata" playsinline></video>` : ''}
         <div class="tl-foot">
           <span class="tl-daynum">相恋第 ${Math.max(1, loveDays(r.date))} 天</span>
+          <button class="tl-like${(r.likes || []).includes(meCode()) && meCode() ? ' on' : ''}" onclick="toggleLike('${escAttr(r.id)}')" title="${(r.likes || []).length ? (r.likes || []).map(x => codeName(x)).filter(Boolean).join('、') + ' 点了心' : '给这条点个心'}">
+            ${(r.likes || []).length ? '❤️ ' + (r.likes || []).length : '🤍'}
+          </button>
           <span class="tl-ops">
             <button class="tl-op" onclick="editDaily('${escAttr(r.id)}')">编辑</button>
             <button class="tl-op" onclick="delRecord('cc_daily','${escAttr(r.id)}')">删除</button>
@@ -661,9 +665,10 @@ function renderWishes() {
       <div class="wish-body">
         <div class="wish-title">${esc(w.title)}</div>
         ${w.note ? `<div class="wish-note">${esc(w.note)}</div>` : ''}
-        <div class="wish-date">许愿于 ${fmtDate(w.created)}${w.done && w.doneAt ? ` · 实现于 ${fmtDate(w.doneAt)} 🎉` : ''}</div>
+        <div class="wish-date">许愿于 ${fmtDate(w.created)}${w.done && w.doneAt ? ` · 实现于 ${fmtDate(w.doneAt)} 🎉` : ''}${w.claim ? ` · 🎁 ${esc(codeName(w.claim))} 认领了` : ''}</div>
       </div>
       <span class="wish-ops">
+        ${!w.done ? `<button class="tl-op" onclick="claimWish('${escAttr(w.id)}')">${meCode() && w.claim === meCode() ? '✅ 已认领' : '🎁 我来实现'}</button>` : ''}
         <button class="tl-op" onclick="editWish('${escAttr(w.id)}')">编辑</button>
         <button class="tl-op" onclick="delRecord('cc_wishes','${escAttr(w.id)}')">删除</button>
       </span>
@@ -837,7 +842,16 @@ function editCapsule(id) { openCapsuleModal(id); }
 
 /* ---------- 悄悄话（v1.1.2） ---------- */
 function renderNotes() {
-  const list = Store.get('cc_notes', []).slice().sort((a, b) => (b.created || '').localeCompare(a.created || ''));
+  let list = Store.get('cc_notes', []) || [];
+  /* 已读回执（v1.8.0）：写给我（或我们）的悄悄话，我看见了就标「已读」 */
+  if (meCode()) {
+    let ch = false;
+    list.forEach(n => {
+      if (!n.read && (n.to === meName() || n.to === '我们')) { n.read = todayStr(); ch = true; }
+    });
+    if (ch) { Store.set('cc_notes', list); Sync.push('cc_notes', list); }
+  }
+  list = list.slice().sort((a, b) => (b.created || '').localeCompare(a.created || ''));
   const box = document.getElementById('noteList');
   box.innerHTML = list.map(n => `
     <div class="note-item reveal">
@@ -845,6 +859,7 @@ function renderNotes() {
       <div class="note-foot">
         <span class="note-from">${esc(n.from || '我')}<span class="note-arrow">→</span>${esc(n.to || 'TA')}</span>
         <span class="note-date">${esc(n.created || '')}</span>
+        ${n.read ? '<span class="note-read" title="对方已经看到这句悄悄话了">已读</span>' : ''}
         <span class="tl-ops">
           <button class="tl-op" onclick="editNote('${escAttr(n.id)}')">编辑</button>
           <button class="tl-op" onclick="delRecord('cc_notes','${escAttr(n.id)}')">删除</button>
@@ -1757,7 +1772,7 @@ async function openCardModal() {
 }
 
 /* ---------- 数据备份 / 恢复（v1.0.3） ---------- */
-const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_guess', 'cc_start_date', 'cc_tomb'];
+const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_guess', 'cc_say', 'cc_start_date', 'cc_tomb'];
 
 /* ---------- 📦 数据 zip 导出 / 导入（v1.7.11） ---------- */
 function crc32(u8) {
@@ -1999,6 +2014,8 @@ document.getElementById('btnCal').onclick = () => { location.hash = '#calendar';
     bzi.onclick = () => zfi.click();
     zfi.onchange = () => { if (zfi.files && zfi.files[0]) importZipFile(zfi.files[0]); };
   }
+  const sb1 = document.getElementById('sayBtn');
+  if (sb1) sb1.onclick = () => openSayModal();
   const bsh = document.getElementById('btnSharePage');
   if (bsh) bsh.onclick = () => openShareBuilder();
   const bmap = document.getElementById('btnMap');
@@ -2267,6 +2284,82 @@ function authorLabel(a) {
 }
 function authorIsMe(a) { return !!meCode() && a === meName(); }
 function authorIsOther(a) { return !!meCode() && a === otherName(); }
+function codeName(c) { return c === 'cc' ? CC.BOY.name : c === 'girl' ? CC.GIRL.name : ''; }
+
+/* ---------- 🤝 双人互动（v1.8.0） ---------- */
+/* ❤️ 给日常点个心 */
+function toggleLike(id) {
+  const code = meCode();
+  if (!code) { toast('先在页脚选一下你是谁 🤝'); return; }
+  const list = Store.get('cc_daily', []) || [];
+  const r = list.find(x => x.id === id);
+  if (!r) return;
+  r.likes = Array.isArray(r.likes) ? r.likes : [];
+  if (r.likes.includes(code)) {
+    r.likes = r.likes.filter(x => x !== code);
+  } else {
+    r.likes.push(code);
+    toast('给这条点了个心 ♡');
+  }
+  Store.set('cc_daily', list);
+  Sync.push('cc_daily', list);
+  if (document.getElementById('page-daily').classList.contains('active')) renderDaily();
+  else render(location.hash.replace('#', '') || 'home');
+}
+
+/* 🎁 认领心愿 */
+function claimWish(id) {
+  const code = meCode();
+  if (!code) { toast('先在页脚选一下你是谁 🤝'); return; }
+  const list = Store.get('cc_wishes', []) || [];
+  const w = list.find(x => x.id === id);
+  if (!w) return;
+  w.claim = (w.claim === code) ? '' : code;
+  Store.set('cc_wishes', list);
+  Sync.push('cc_wishes', list);
+  toast(w.claim ? `好，这个交给你 —— ${codeName(code)} 认领 ♡` : '取消认领了');
+  renderWishes();
+}
+
+/* 💌 今天想对你说 */
+function sayList() { return Store.get('cc_say', []) || []; }
+
+function renderSay() {
+  const box = document.getElementById('sayBody');
+  if (!box) return;
+  const today = todayStr();
+  const list = sayList().filter(s => s.date === today);
+  const mine = meCode();
+  const other = mine === 'cc' ? 'girl' : mine === 'girl' ? 'cc' : '';
+  const theirs = list.find(s => s.who === other);
+  const my = mine ? list.find(s => s.who === mine) : null;
+  box.innerHTML =
+    (theirs
+      ? `<div class="say-item"><span class="say-who">${esc(codeName(theirs.who))}</span><p>${esc(theirs.text)}</p></div>`
+      : `<p class="say-empty">${mine ? `${codeName(other)} 今天还没说这句话…` : '先选一下你是谁，才看得到 TA 写给你的话'}</p>`) +
+    (my ? `<div class="say-item mine"><span class="say-who">${esc(codeName(my.who))}（你）</span><p>${esc(my.text)}</p></div>` : '');
+}
+
+function openSayModal() {
+  const code = meCode();
+  if (!code) { toast('先在页脚选一下你是谁 🤝'); return; }
+  const today = todayStr();
+  const cur = sayList().find(s => s.date === today && s.who === code);
+  openModal('💌 今天想对你说', `
+    <div class="f-field"><label class="f-label">一句话就好（最多 60 字）</label>
+      <textarea class="f-textarea" id="f_say" maxlength="60" placeholder="今天想对 TA 说的一句话…">${cur ? esc(cur.text) : ''}</textarea></div>
+  `, () => {
+    const text = (document.getElementById('f_say').value || '').trim();
+    if (!text) { toast('写一句呀'); return false; }
+    const list = sayList().filter(s => !(s.date === today && s.who === code));
+    list.push({ id: uid(), date: today, who: code, text });
+    Store.set('cc_say', list);
+    Sync.push('cc_say', list);
+    renderSay();
+    toast('说好啦 ♡');
+    return true;
+  });
+}
 
 function openMePicker(first) {
   openModal(first ? '你是谁呀？🤝' : '切换身份 🤝', `
