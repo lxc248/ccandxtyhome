@@ -752,6 +752,15 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .search-gt{font-size:12.5px;color:var(--ink-soft);padding:6px 8px 4px}
 .search-item{display:block;width:100%;text-align:left;padding:9px 12px;border-radius:12px;
   border:2px solid transparent;background:transparent}
+/* v1.9.1：⌘K 快速前往 */
+.nav-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media(max-width:560px){.nav-grid{grid-template-columns:1fr}}
+.nav-item{display:grid;grid-template-columns:26px 1fr;grid-template-areas:"e t" "e d";align-items:center;
+  gap:1px 8px;border:2px solid var(--line);background:var(--card-bg)}
+.nav-item:hover{border-color:var(--ink)}
+.nav-item .ni-e{grid-area:e;font-size:19px}
+.nav-item .ni-t{grid-area:t;font-size:14px;font-weight:600;color:var(--ink)}
+.nav-item .ni-d{grid-area:d;font-size:11.5px;color:var(--ink-soft)}
 .search-item:hover{background:var(--card-cream);border-color:var(--line)}
 .si-title{display:block;font-size:14.5px;color:var(--ink)}
 .si-body{display:block;font-size:12.5px;color:var(--ink-soft);margin-top:2px;

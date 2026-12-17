@@ -4191,11 +4191,59 @@ function snippetOf(text, kw) {
   return (i > 12 ? '…' : '') + t.slice(Math.max(0, i - 12), i + 42) + '…';
 }
 
+/* v1.9.1：⌘K 面板的「快速前往」分组（17 个页面全可达） */
+const NAV_GROUPS = [
+  {
+    name: '记录', items: [
+      { page: 'daily', emoji: '📔', name: '日常记录', desc: '写一条今天' },
+      { page: 'wishes', emoji: '🌠', name: '心愿清单', desc: '一起实现的愿望' },
+      { page: 'capsules', emoji: '⏳', name: '时光胶囊', desc: '写给未来' },
+      { page: 'notes', emoji: '💌', name: '悄悄话 · 语音', desc: '贴在冰箱上的小纸条' },
+      { page: 'letter', emoji: '💌', name: '情书', desc: '一封封慢慢写' },
+    ]
+  },
+  {
+    name: '回忆', items: [
+      { page: 'memories', emoji: '🖼', name: '回忆相册', desc: '照片墙 · 视频' },
+      { page: 'story', emoji: '🎞', name: '我们的故事', desc: '按时间线看全部' },
+      { page: 'anniversary', emoji: '🎂', name: '纪念日', desc: '倒计时 · 提醒' },
+      { page: 'calendar', emoji: '📅', name: '日历', desc: '全年一览' },
+      { page: 'year', emoji: '🎞', name: '年度报告', desc: '这一年 + 分享长图' },
+      { page: 'week', emoji: '📅', name: '这一周', desc: '周报' },
+    ]
+  },
+  {
+    name: '玩 · 工具', items: [
+      { page: 'home', emoji: '🏠', name: '首页', desc: '天数 · 今日一句 · 小团子' },
+      { page: 'quiz', emoji: '❓', name: '问答', desc: '默契小考 · 每日一题' },
+      { page: 'game', emoji: '🎮', name: '小游戏', desc: '记忆翻牌 · 默契猜词' },
+      { page: 'map', emoji: '🗺', name: '足迹地图', desc: '我们去过的地方' },
+      { page: 'stats', emoji: '📈', name: '数据', desc: '看板 · zip · 展示页' },
+      { page: 'festival', emoji: '🎄', name: '节日', desc: '节日庆祝页' },
+    ]
+  },
+];
+
 function runSearch(q) {
   const res = document.getElementById('searchRes');
   const kw = (q || '').trim().toLowerCase();
   if (!kw) {
-    res.innerHTML = '<div class="search-hint">输入关键词，搜遍 日常 · 心愿 · 胶囊 · 悄悄话 · 情书 · 纪念日 · 今天想对你说 · 猜词 · 语音</div>';
+    res.innerHTML = NAV_GROUPS.map(g => `
+      <div class="search-group">
+        <div class="search-gt">${g.name}</div>
+        <div class="nav-grid">
+          ${g.items.map(it => `<button class="search-item nav-item" data-page="${it.page}">
+            <span class="ni-e">${it.emoji}</span>
+            <span class="ni-t">${it.name}</span>
+            <span class="ni-d">${it.desc}</span>
+          </button>`).join('')}
+        </div>
+      </div>`).join('') +
+      `<div class="search-hint">↑↓ 选择 · Enter 打开 · Esc 关闭 · 直接打字就搜全部记录</div>`;
+    res.querySelectorAll('.search-item').forEach(b => b.onclick = () => {
+      closeSearch();
+      location.hash = '#' + b.dataset.page;
+    });
     return;
   }
   let total = 0;
@@ -4541,7 +4589,21 @@ document.addEventListener('DOMContentLoaded', () => {
     window.__sTimer = setTimeout(() => runSearch(si.value), 120);
   });
   const ov = document.getElementById('searchOv');
-  if (ov) ov.addEventListener('click', e => { if (e.target === ov) closeSearch(); });
+  if (ov) {
+    ov.addEventListener('click', e => { if (e.target === ov) closeSearch(); });
+    /* v1.9.1：↑↓ 在结果 / 快速前往之间走，Enter 打开，直接打字就回到输入框 */
+    ov.addEventListener('keydown', e => {
+      const items = [...document.querySelectorAll('#searchRes .search-item')];
+      if (!items.length) return;
+      const i = items.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1 + items.length) % items.length].focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+      else if (e.key === 'Enter' && i >= 0) { e.preventDefault(); items[i].click(); }
+      else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && document.activeElement !== si && si) {
+        si.focus();
+      }
+    });
+  }
   runSearch('');
   // v1.5.7：皮肤
   try { applySkin(localStorage.getItem('cc_skin') || 'cream'); } catch (e) {}
