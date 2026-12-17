@@ -989,6 +989,19 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 }
 
 /* ============================================================
+   v1.9.8：性能 —— 屏外内容延迟渲染（content-visibility）
+   ============================================================ */
+.tl-item, .mem-item, .wish-item, .note-item, .cap-item,
+.wk-item, .map-row, .mg-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 130px;
+}
+.pet-card, .say-card, .quote-grid, .quick-grid, .blind, .ms-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 220px;
+}
+
+/* ============================================================
    v1.9.3：手绘 SVG 图标
    ============================================================ */
 .ic{width:1em;height:1em;display:inline-block;vertical-align:-.12em;fill:none;

@@ -443,7 +443,7 @@ function renderDaily() {
         ${(r.tags || []).length ? `<span class="tl-tags">${(r.tags || []).map(t => '#' + esc(t)).join(' ')}</span>` : ''}
         </div>
         ${r.text ? `<p class="tl-text">${esc(r.text).replace(/\n/g, '<br>')}</p>` : ''}
-        ${r.img ? `<img class="tl-img" src="${escAttr(r.img)}" alt="${esc(r.title)}" loading="lazy" data-lb="${esc(r.title)} - ${fmtDate(r.date)}">` : ''}
+        ${r.img ? `<img class="tl-img" src="${escAttr(r.img)}" alt="${esc(r.title)}" loading="lazy" decoding="async" data-lb="${esc(r.title)} - ${fmtDate(r.date)}">` : ''}
         ${r.vid ? `<video class="tl-vid" src="${escAttr(r.vid)}" controls preload="metadata" playsinline></video>` : ''}
         <div class="tl-foot">
           <span class="tl-daynum">相恋第 ${Math.max(1, loveDays(r.date))} 天</span>
@@ -845,7 +845,7 @@ function renderMemories() {
         <div class="mem-item reveal${p.vid ? ' mem-video' : ''}" data-i="${p.i}">
           ${p.vid
             ? `<video src="${escAttr(p.vid)}" preload="metadata" muted playsinline></video><span class="mem-play">▶</span>`
-            : `<img src="${escAttr(p.src)}" alt="${escAttr(p.cap)}" loading="lazy">`}
+            : `<img src="${escAttr(p.src)}" alt="${escAttr(p.cap)}" loading="lazy" decoding="async">`}
           <div class="mem-cap">${esc(p.cap)}</div>
         </div>`).join('')}
     </div>`).join('');
@@ -2907,7 +2907,7 @@ function renderGame() {
   const cards = [];
   picks.slice(0, 6).forEach((r, i) => {
     const front = r.img
-      ? `<img class="mg-img" src="${escAttr(r.img)}" alt="">`
+      ? `<img class="mg-img" src="${escAttr(r.img)}" alt="" loading="lazy" decoding="async">`
       : `<span class="mg-emo">${r.emoji || '✨'}</span>`;
     const label = r.img ? '' : `<span class="mg-lb">${esc(String(r.title || '').slice(0, 8))}</span>`;
     cards.push({ k: i, html: front + label });
@@ -3572,7 +3572,7 @@ function renderYear() {
   if (ph) {
     panel.hidden = false;
     document.getElementById('yrPhoto').innerHTML =
-      `<div class="yr-photo"><img src="${escAttr(ph.img)}" alt=""></div>
+      `<div class="yr-photo"><img src="${escAttr(ph.img)}" alt="" loading="lazy" decoding="async"></div>
        <div class="yr-photo-cap">${ph.emoji || '✨'} ${esc(ph.title)} · ${fmtDate(ph.date)}</div>`;
   } else {
     panel.hidden = true;

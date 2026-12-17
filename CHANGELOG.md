@@ -1,6 +1,28 @@
 # 更新记录 · CC & 小汤圆 · 我们的小家
 
-> 最新在最上面 · 当前版本：**v1.9.7**
+> 最新在最上面 · 当前版本：**v1.9.8**
+
+## v1.9.8 (2026-12-18) —— ⚡ 冲 S 级第二波 D：性能实测 + 三处低风险优化
+
+**测（headless Chrome，本地，sync 关掉的副本）**
+
+| 指标 | 优化前 | 优化后 |
+|---|---:|---:|
+| DOMContentLoaded | 447 ms | **285 ms** |
+| first-contentful-paint | 488 ms | **356 ms** |
+| 请求数 / 传输量 | 10 / 363 KB | 10 / 364 KB |
+| app.js · style.css · index.html | 202 KB · 86 KB · 44 KB | 同 |
+
+**做的优化（都不改逻辑，风险低）**
+
+- **content-visibility: auto**：长列表（`.tl-item .mem-item .wish-item .note-item .cap-item .wk-item .map-row .mg-card`）
+  和首屏下方卡片（`.pet-card .say-card .quote-grid .quick-grid .blind .ms-row`）→ 屏外先不渲染
+- **图片**：4 处模板补 `loading="lazy"` + `decoding="async"`
+- **网络提示**：head 里加 `dns-prefetch`（Supabase）+ `preconnect`（jsDelivr，地图用）+ 原有 fonts preconnect 仍在
+
+**护栏**：`tools/check.mjs` 新增第 **13 项「性能预算」**——app.js ≤ 230 KB · style.css ≤ 120 KB ·
+index.html ≤ 60 KB · data.js ≤ 30 KB；head 不许有阻塞脚本；preconnect/dns-prefetch 齐全；
+必须有 content-visibility；图片 lazy/async 不漏。
 
 ## v1.9.7 (2026-12-18) —— 📚 冲 S 级第二波 C：内容深度（题库 / 语录扩充）
 

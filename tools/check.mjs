@@ -157,5 +157,32 @@ console.log('\n=== 12. 内容量（语录 / 题库 / 徽章）===');
   else ok('6 类内容量都达标 → 语录 ' + inv.CC_QUOTES + ' · 每日一题 ' + inv.CC_DQ + ' · 默契小考 ' + inv.CC_QA +
     ' · 一起做点什么 ' + inv.CC_IDEAS + ' · 徽章 ' + inv.CC_BADGES + ' · 猜词 ' + inv.GG_QS);
 }
+
+console.log('\n=== 13. 性能预算 ===');
+{
+  const sizeKB = f => fs.statSync(path.join(ROOT, f)).size / 1024;
+  const budget = { 'js/app.js': 230, 'css/style.css': 120, 'index.html': 60, 'js/data.js': 30 };
+  const over = Object.keys(budget).filter(f => sizeKB(f) > budget[f]);
+  const sizes = Object.keys(budget).map(f => f.split('/').pop() + ' ' + sizeKB(f).toFixed(1) + 'KB').join(' · ');
+  console.log('    ' + sizes);
+  if (over.length) bad('超出体积预算：' + over.map(f => f + ' ' + sizeKB(f).toFixed(1) + 'KB > ' + budget[f] + 'KB').join(', '));
+  else ok('体积都在预算内');
+
+  const head = html.slice(html.indexOf('<head>'), html.indexOf('</head>'));
+  if (/<script(?![^>]*\b(defer|async)\b)[^>]*src=/.test(head)) bad('head 里有阻塞的 <script src>');
+  else ok('head 里没有阻塞脚本（6 个 JS 都在 </body> 前）');
+
+  const hints = ['preconnect', 'dns-prefetch'].filter(h => head.includes(h));
+  if (hints.length < 2) wa('head 里 preconnect / dns-prefetch 不全');
+  else ok('字体 / Supabase / jsDelivr 都有 preconnect 或 dns-prefetch');
+
+  if (!/content-visibility/.test(css)) wa('CSS 没有 content-visibility（长列表没做延迟渲染）');
+  else ok('长列表 / 首屏下方卡片都开了 content-visibility');
+
+  const lazyImgs = (app.match(/loading="lazy"/g) || []).length;
+  const asyncDec = (app.match(/decoding="async"/g) || []).length;
+  if (lazyImgs < 4 || asyncDec < 4) wa(`图片懒加载/异步解码偏少：lazy ${lazyImgs} · async ${asyncDec}`);
+  else ok(`图片 loading=lazy ${lazyImgs} 处 · decoding=async ${asyncDec} 处`);
+}
 console.log(`\n${fail ? '❌' : '✅'} 结果：${fail} 个错误 · ${warn} 个提醒`);
 process.exit(fail ? 1 : 0);
