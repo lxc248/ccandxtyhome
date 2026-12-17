@@ -47,7 +47,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 /* ---------- 路由 ---------- */
 function route() {
   const hash = location.hash.replace('#', '') || 'home';
-  const valid = ['home', 'daily', 'anniversary', 'wishes', 'memories', 'capsules', 'notes', 'quiz', 'festival', 'story', 'letter', 'stats', 'year', 'calendar'];
+  const valid = ['home', 'daily', 'anniversary', 'wishes', 'memories', 'capsules', 'notes', 'quiz', 'festival', 'story', 'letter', 'stats', 'year', 'calendar', 'week'];
   const page = valid.includes(hash) ? hash : 'home';
 
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -80,6 +80,7 @@ function render(page) {
   if (page === 'stats')       renderStats();
   if (page === 'year')        renderYear();
   if (page === 'calendar')    renderCalendar();
+  if (page === 'week')        renderWeek();
   if (typeof renderBadges === 'function') renderBadges();
   observeReveal();
 }
@@ -1789,6 +1790,13 @@ document.getElementById('btnFest').onclick = () => { location.hash = '#festival'
 document.getElementById('btnStats').onclick = () => { location.hash = '#stats'; };
 document.getElementById('btnYear').onclick = () => { location.hash = '#year'; };
 document.getElementById('btnCal').onclick = () => { location.hash = '#calendar'; };
+  /* 📅 周报（v1.7.5） */
+  const bwk = document.getElementById('btnWeek');
+  if (bwk) bwk.onclick = () => { weekOffset = 0; location.hash = '#week'; };
+  const wkp = document.getElementById('wkPrev');
+  if (wkp) wkp.onclick = () => { weekOffset--; renderWeek(); };
+  const wkn = document.getElementById('wkNext');
+  if (wkn) wkn.onclick = () => { if (weekOffset < 0) { weekOffset++; renderWeek(); } else { toast('还没到下一周呢 🙂'); } };
   document.getElementById('calPrev').onclick = () => { calM--; if (calM < 0) { calM = 11; calY--; } renderCalendar(); };
   const dqS = document.getElementById('dqSave');
   if (dqS) dqS.onclick = () => saveDQ();
@@ -2350,6 +2358,69 @@ async function yearShareImage() {
 
 /* ---------- 日历视图（v1.6.2） ---------- */
 let calY = null, calM = null;
+
+/* ---------- 📅 这一周（v1.7.5） ---------- */
+let weekOffset = 0;
+
+function weekMonday(offset) {
+  const d = new Date(todayStr() + 'T00:00:00');
+  const dow = (d.getDay() + 6) % 7;              // 0 = 周一
+  d.setDate(d.getDate() - dow + (offset || 0) * 7);
+  return d;
+}
+
+function renderWeek() {
+  const mon = weekMonday(weekOffset);
+  const sun = new Date(mon); sun.setDate(sun.getDate() + 6);
+  const s = todayStr(mon), e = todayStr(sun);
+  const label = weekOffset === 0 ? '这一周' : weekOffset === -1 ? '上一周' : `${fmtDate(s)} 那周`;
+  const rangeEl = document.getElementById('wkRange');
+  if (rangeEl) rangeEl.innerHTML = `<b>${esc(label)}</b><span>${fmtDate(s)} → ${fmtDate(e)}</span>`;
+
+  const daily = (Store.get('cc_daily', []) || []).filter(r => r.date >= s && r.date <= e);
+  const photos = daily.filter(r => r.img || r.vid).length;
+  const moods = Store.get('cc_moods', {}) || {};
+  const moodDays = Object.keys(moods).filter(k => k >= s && k <= e);
+  const letters = (Store.get('cc_letters', []) || []).filter(l => (l.created || '') >= s && (l.created || '') <= e).length;
+  const notes = (Store.get('cc_notes', []) || []).filter(n => (n.created || '') >= s && (n.created || '') <= e).length;
+
+  const cardsEl = document.getElementById('wkCards');
+  if (cardsEl) cardsEl.innerHTML = [
+    [daily.length, '条日常'], [photos, '张照片/视频'], [moodDays.length, '天心情'], [letters + notes, '封情书/悄悄话'],
+  ].map(c => `<div class="st-card"><div class="st-num">${c[0]}</div><div class="st-lb">${c[1]}</div></div>`).join('');
+
+  const mbox = document.getElementById('wkMoods');
+  const WD = ['一', '二', '三', '四', '五', '六', '日'];
+  if (mbox) mbox.innerHTML = WD.map((w, i) => {
+    const d = new Date(mon); d.setDate(d.getDate() + i);
+    const ds = todayStr(d);
+    return `<div class="wk-mood${ds === todayStr() ? ' today' : ''}">
+      <span class="wk-wd">周${w}</span><b>${moods[ds] || '·'}</b><span class="wk-d">${+ds.slice(8)}</span></div>`;
+  }).join('');
+
+  const listEl = document.getElementById('wkList');
+  if (listEl) {
+    if (!daily.length) {
+      listEl.innerHTML = `<div class="empty" style="padding:14px 0"><p>这周还没写东西 —— 去「日常」记一条吧 ✍️</p></div>`;
+    } else {
+      listEl.innerHTML = daily.slice().sort((a, b) => a.date.localeCompare(b.date)).map(r => `
+        <div class="wk-item">
+          <span class="wk-date">${r.date.slice(5)}</span>
+          <span class="wk-emoji">${r.emoji || '✨'}</span>
+          <span class="wk-t">${esc(r.title || '')}</span>
+          ${r.author ? `<span class="wk-au">${esc(authorLabel(r.author))}</span>` : ''}
+        </div>`).join('');
+    }
+  }
+
+  const sumEl = document.getElementById('wkSum');
+  if (sumEl) {
+    const win = Math.floor((new Date(s) - new Date(startDate())) / 86400000 / 7) + 1;
+    sumEl.textContent = daily.length
+      ? `这是我们在一起的第 ${Math.max(1, win)} 周 · 写了 ${daily.length} 条日常${photos ? '、' + photos + ' 张照片' : ''}${moodDays.length ? '、' + moodDays.length + ' 天记了心情' : ''}${daily.length >= 5 ? ' · 这周好充实呀 ♡' : ' · 慢慢写，一直写 ♡'}`
+      : `${label}还没有记录，慢一点也没关系 ♡`;
+  }
+}
 
 function renderCalendar() {
   if (calY === null) {

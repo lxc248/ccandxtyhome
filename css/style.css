@@ -973,6 +973,30 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 }
 
 /* ============================================================
+   📅 这一周（v1.7.5）
+   ============================================================ */
+.wk-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;margin-bottom:14px}
+.wk-range{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.wk-range b{font-family:"ZCOOL KuaiLe",cursive;font-size:18px}
+.wk-range span{font-size:12.5px;color:var(--ink-soft)}
+.wk-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+@media(max-width:560px){.wk-cards{grid-template-columns:repeat(2,1fr)}}
+.wk-moods{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.wk-mood{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;
+  border:2px dashed var(--line);border-radius:12px;background:var(--card-cream)}
+.wk-mood.today{border-style:solid;border-color:var(--primary)}
+.wk-mood b{font-size:20px;line-height:1}
+.wk-wd{font-size:11.5px;color:var(--ink-soft)}
+.wk-d{font-size:11px;color:var(--ink-soft)}
+.wk-item{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px dashed var(--line)}
+.wk-item:last-child{border-bottom:0}
+.wk-date{font-family:"Baloo 2",cursive;font-size:13px;color:var(--ink-soft);min-width:44px}
+.wk-emoji{font-size:18px}
+.wk-t{flex:1;font-size:14px}
+.wk-au{font-size:11.5px;padding:1px 8px;border:1.5px solid var(--ink);border-radius:999px;background:var(--card-bg)}
+.wk-sum{text-align:center;font-size:13.5px;color:var(--ink-soft);margin:16px 0 4px;line-height:1.8}
+
+/* ============================================================
    双人身份（v1.7.3）
    ============================================================ */
 .tl-author.me{background:var(--butter);color:var(--ink)}
