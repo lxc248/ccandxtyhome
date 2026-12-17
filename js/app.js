@@ -848,12 +848,68 @@ function renderVoice() {
     box.innerHTML = `<div class="empty" style="padding:12px 0"><p>还没有语音留言 —— 按「● 录一条」说句话吧 🎙</p></div>`;
     return;
   }
-  box.innerHTML = list.map(v => `
+  box.innerHTML = list.map(v => {
+    const peaks = (Array.isArray(v.peaks) && v.peaks.length) ? v.peaks : pseudoPeaks(v.id);
+    return `
     <div class="voice-item">
-      <audio controls preload="none" src="${escAttr(v.src)}"></audio>
+      <div class="voice-wave" title="点一下跳到这个位置">
+        ${peaks.map(p => `<i style="height:${Math.max(10, Math.round(p * 100))}%"></i>`).join('')}
+      </div>
+      <audio class="voice-audio" controls preload="metadata" src="${escAttr(v.src)}"></audio>
       <span class="voice-meta">${esc(v.who || '我们')} · ${esc(v.created || '')}${v.dur ? ' · ' + v.dur + '″' : ''}</span>
       <button class="tl-op" onclick="delVoice('${escAttr(v.id)}')">删除</button>
-    </div>`).join('');
+    </div>`;
+  }).join('');
+
+  // 点波形条 → 跳到对应进度
+  box.querySelectorAll('.voice-wave').forEach(w => {
+    w.onclick = e => {
+      const item = w.closest('.voice-item');
+      const au = item && item.querySelector('audio');
+      if (!au || !isFinite(au.duration)) return;
+      const r = w.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+      try { au.currentTime = au.duration * ratio; au.play(); } catch (err) {}
+    };
+  });
+}
+
+/* 用 WebAudio 解码，算出真实波形（v1.6.8） */
+async function computePeaks(dataUrl) {
+  try {
+    const buf = await (await fetch(dataUrl)).arrayBuffer();
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    const ac = new AC();
+    const ab = await ac.decodeAudioData(buf);
+    const ch = ab.getChannelData(0);
+    const N = 34;
+    const step = Math.max(1, Math.floor(ch.length / N));
+    const peaks = [];
+    for (let i = 0; i < N; i++) {
+      let m = 0;
+      for (let j = i * step; j < (i + 1) * step; j += 16) {
+        const v = Math.abs(ch[j] || 0);
+        if (v > m) m = v;
+      }
+      peaks.push(Math.round(Math.min(1, m * 1.6) * 100) / 100);
+    }
+    try { ac.close(); } catch (e) {}
+    return peaks;
+  } catch (e) { return null; }
+}
+
+/* 没有真实波形的旧留言 → 用 id 生成一个稳定的假波形 */
+function pseudoPeaks(id) {
+  let h = 0;
+  const s = String(id || 'x');
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) & 0xffff;
+  const out = [];
+  for (let i = 0; i < 34; i++) {
+    h = (h * 1103515245 + 12345) & 0x7fffffff;
+    out.push(0.25 + ((h >> 8) % 70) / 100);
+  }
+  return out;
 }
 
 function delVoice(id) {
@@ -879,7 +935,7 @@ function openVoiceModal() {
     return;
   }
   modalState.voiceWho = '我们';
-  voiceRec.data = null; voiceRec.dur = 0; voiceRec.chunks = [];
+  voiceRec.data = null; voiceRec.dur = 0; voiceRec.chunks = []; voiceRec.peaks = null;
 
   openModal('🎙 录一条语音留言', `
     <div class="voice-rec">
@@ -899,7 +955,7 @@ function openVoiceModal() {
     if (!voiceRec.data) { toast('还没录音呢 ˙ᗜ˙'); return false; }
     let src = voiceRec.data;
     if (Sync.enabled()) { const url = await Sync.uploadPhoto(src); if (url) src = url; }
-    const item = { id: uid(), who: modalState.voiceWho, created: todayStr(), dur: Math.round(voiceRec.dur), src };
+    const item = { id: uid(), who: modalState.voiceWho, created: todayStr(), dur: Math.round(voiceRec.dur), src, peaks: voiceRec.peaks || null };
     const list = Store.get('cc_voice', []) || [];
     list.unshift(item);
     if (!safeStoreSet('cc_voice', list)) return false;
@@ -950,6 +1006,7 @@ function openVoiceModal() {
     const fr = new FileReader();
     fr.onload = () => {
       voiceRec.data = fr.result;
+      computePeaks(fr.result).then(p => { if (p) voiceRec.peaks = p; });
       const pv = document.getElementById('voicePreview');
       const au = document.getElementById('voiceAudio');
       if (au) au.src = fr.result;
@@ -1543,6 +1600,7 @@ document.getElementById('addLetterBtn').onclick = () => openLetterModal();
 document.getElementById('lvClose').onclick = () => closeLetterView();
 document.getElementById('lvEdit').onclick = () => { const id = letterCur && letterCur.id; closeLetterView(); openLetterModal(id); };
 document.getElementById('lvDel').onclick = () => delLetter();
+document.getElementById('lvSpeak').onclick = () => speakLetter();
 document.getElementById('addAnnivBtn').onclick = () => openCustomAnnivModal();
 document.getElementById('blindBtn').onclick = () => showRandomMemory();
 document.getElementById('rlBtn').onclick = () => spinIdea();
@@ -2577,6 +2635,34 @@ function closeSearch() {
   document.getElementById('searchOv').hidden = true;
 }
 
+/* ---------- 情书朗读 TTS（v1.6.8） ---------- */
+function updateSpeakBtn(on) {
+  const b = document.getElementById('lvSpeak');
+  if (b) b.textContent = on ? '⏹ 停止朗读' : '🔊 朗读';
+}
+
+function speakLetter() {
+  if (!('speechSynthesis' in window)) { toast('这个浏览器不支持朗读 ˙ᜊ˙'); return; }
+  const ss = window.speechSynthesis;
+  if (ss.speaking) { ss.cancel(); updateSpeakBtn(false); return; }
+  if (!letterCur || !letterCur.text) { toast('这封信还没有正文呀'); return; }
+  const text = `${letterCur.title ? letterCur.title + '。' : ''}${letterCur.text}`;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'zh-CN';
+  u.rate = 0.95;
+  u.pitch = 1.05;
+  u.onend = () => updateSpeakBtn(false);
+  u.onerror = () => updateSpeakBtn(false);
+  ss.cancel();
+  ss.speak(u);
+  updateSpeakBtn(true);
+}
+
+function stopSpeak() {
+  try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+  updateSpeakBtn(false);
+}
+
 /* ---------- 情书（v1.5.2） ---------- */
 let letterCur = null;
 
@@ -2614,6 +2700,7 @@ function openLetterView(id) {
 
 function closeLetterView() {
   document.getElementById('letterView').hidden = true;
+  if (typeof stopSpeak === 'function') stopSpeak();
   letterCur = null;
 }
 

@@ -973,6 +973,16 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 }
 
 /* ============================================================
+   语音波形 + 情书朗读（v1.6.8）
+   ============================================================ */
+.voice-wave{display:flex;align-items:flex-end;gap:2px;height:34px;flex:1 1 140px;min-width:120px;
+  cursor:pointer;padding:2px 0}
+.voice-wave i{flex:1;min-width:2px;border-radius:2px 2px 0 0;
+  background:linear-gradient(180deg,var(--pink),var(--primary));opacity:.85}
+.voice-wave:hover i{opacity:1}
+.voice-item .voice-audio{flex:1 1 170px;min-width:120px;height:36px}
+
+/* ============================================================
    相册增强（v1.6.7）
    ============================================================ */
 .lb-ops{display:flex;gap:10px;justify-content:center;margin-top:12px}
