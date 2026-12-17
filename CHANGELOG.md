@@ -1,6 +1,16 @@
 # 更新记录 · CC & 小汤圆 · 我们的小家
 
-> 最新在最上面 · 当前版本：**v1.8.6**
+> 最新在最上面 · 当前版本：**v1.9.0**
+
+## v1.9.0 (2026-12-17) —— 🎬 冲 S 级 ①：动效令牌化 + 页面层级转场
+
+- **动效令牌**（写进 `:root` 和 DESIGN.md）：`--dur-1 .12s`（立即反馈）/ `--dur-2 .2s`（常规）/
+  `--dur-3 .28s`（层级）/ `--dur-4 .5s`（大动效）；`--ease-out` / `--bounce` / `--ease-in-out`
+  · 全站 **44 处** transition 全部换成 var（不再写死秒数）
+- **页面层级转场**：`route()` 记 `data-dir = l / r`
+  · 往后面的页面走（首页 → 日常 → …）从右滑入 16px，往回走从左边滑入（`pageInL` / `pageInR`，`--dur-3 --ease-out`）
+  · 实测：home→daily `dir=l`，daily→home `dir=r` ✅
+- **全局「减少动效」**：`prefers-reduced-motion: reduce` 时所有 animation/transition 压到 0.001ms、scroll 变瞬时
 
 ## v1.8.6 (2026-12-17) —— ⚡ 大优化 ③⑤（地图复用 / 秒开 / 小甜点）
 

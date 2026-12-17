@@ -66,13 +66,20 @@ async function onUnlocked() {
 });
 
 /* ---------- 路由 ---------- */
+let lastRouteIdx = -1;
 function route() {
   const hash = location.hash.replace('#', '') || 'home';
   const valid = ['home', 'daily', 'anniversary', 'wishes', 'memories', 'capsules', 'notes', 'quiz', 'festival', 'story', 'letter', 'stats', 'year', 'calendar', 'week', 'game', 'map'];
   const page = valid.includes(hash) ? hash : 'home';
+  const idx = valid.indexOf(page);
 
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.getElementById('page-' + page).classList.add('active');
+  const curEl = document.getElementById('page-' + page);
+  /* v1.9.0：页面层级转场 —— 往右翻（index 变大）从右滑入，往左翻从左边滑入 */
+  if (lastRouteIdx >= 0 && idx !== lastRouteIdx) curEl.dataset.dir = idx > lastRouteIdx ? 'l' : 'r';
+  else curEl.removeAttribute('data-dir');
+  lastRouteIdx = idx;
+  curEl.classList.add('active');
 
   document.querySelectorAll('.nav-link').forEach(a => {
     const on = a.dataset.nav === page;

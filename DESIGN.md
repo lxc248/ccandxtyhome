@@ -67,3 +67,19 @@
 - 移动端优先适配（375px 起测），触控目标 ≥44px
 - 所有 SVG 头像/贴纸内联，不依赖外链图片
 - 中文注释齐全；代码分文件：`index.html` / `css/style.css` / `js/app.js` / `js/data.js` / `js/sync.js` / `js/lock.js`
+
+## 动效规范（v1.9.0）
+
+| 令牌 | 值 | 用在哪 |
+|---|---|---|
+| `--dur-1` | .12s | 立即反馈：按压、hover 微调 |
+| `--dur-2` | .2s | 常规：按钮、chip、卡片 hover |
+| `--dur-3` | .28s | 层级：浮层、页面切换 |
+| `--dur-4` | .5s | 大动效：进度条、庆祝 |
+| `--ease-out` | cubic-bezier(.22,.9,.3,1) | 进入 / 位移 |
+| `--bounce` | cubic-bezier(.34,1.56,.64,1) | 弹性（按钮、卡片）|
+| `--ease-in-out` | cubic-bezier(.5,0,.5,1) | 循环 / 淡入淡出 |
+
+- 页面切换：`route()` 记 `data-dir=l|r` → 右翻从右滑入 16px，左翻从左侧滑入（`pageInL/R` + `--dur-3 --ease-out`）
+- `prefers-reduced-motion: reduce` → 全局把 animation / transition 压到 0.001ms、scroll 变瞬时
+- 所有 transition 一律写 var，不再写死秒数
