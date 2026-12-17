@@ -44,7 +44,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 /* ---------- 路由 ---------- */
 function route() {
   const hash = location.hash.replace('#', '') || 'home';
-  const valid = ['home', 'daily', 'anniversary', 'wishes', 'memories', 'capsules', 'notes', 'quiz', 'festival', 'story', 'letter', 'stats', 'year'];
+  const valid = ['home', 'daily', 'anniversary', 'wishes', 'memories', 'capsules', 'notes', 'quiz', 'festival', 'story', 'letter', 'stats', 'year', 'calendar'];
   const page = valid.includes(hash) ? hash : 'home';
 
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -76,6 +76,7 @@ function render(page) {
   if (page === 'letter')      renderLetters();
   if (page === 'stats')       renderStats();
   if (page === 'year')        renderYear();
+  if (page === 'calendar')    renderCalendar();
   if (typeof renderBadges === 'function') renderBadges();
   observeReveal();
 }
@@ -1603,6 +1604,9 @@ document.getElementById('btnCard').onclick = () => openCardModal();
 document.getElementById('btnFest').onclick = () => { location.hash = '#festival'; };
 document.getElementById('btnStats').onclick = () => { location.hash = '#stats'; };
 document.getElementById('btnYear').onclick = () => { location.hash = '#year'; };
+document.getElementById('btnCal').onclick = () => { location.hash = '#calendar'; };
+  document.getElementById('calPrev').onclick = () => { calM--; if (calM < 0) { calM = 11; calY--; } renderCalendar(); };
+  document.getElementById('calNext').onclick = () => { calM++; if (calM > 11) { calM = 0; calY++; } renderCalendar(); };
 document.getElementById('coverEditBtn').onclick = () => pickCover();
 document.getElementById('coverEmptyBtn').onclick = () => pickCover();
 document.getElementById('coverDelBtn').onclick = () => removeCover();
@@ -1793,6 +1797,65 @@ function petAct(kind) {
   renderPet();
   if (after > before) { celebrate(); toast(`小团子长大啦 → Lv.${after} ${PET_NAMES[after - 1]} 🎉`); }
   else toast({ feed: '小团子吃得好开心 ♡', pat: '它蹭了蹭你的手 ♡', play: '一起玩球好开心 ♪' }[kind]);
+}
+
+/* ---------- 日历视图（v1.6.2） ---------- */
+let calY = null, calM = null;
+
+function renderCalendar() {
+  if (calY === null) {
+    const n = new Date();
+    calY = n.getFullYear(); calM = n.getMonth();
+  }
+  const daily = Store.get('cc_daily', []) || [];
+  const moods = Store.get('cc_moods', {}) || {};
+  const anniv = (typeof annivList === 'function' ? annivList() : []) || [];
+  const byDate = {};
+  daily.forEach(r => { if (r.date) (byDate[r.date] = byDate[r.date] || []).push(r); });
+
+  document.getElementById('calTitle').textContent = `${calY} 年 ${calM + 1} 月`;
+
+  const firstDow = (new Date(calY, calM, 1).getDay() + 6) % 7;   // 周一为第一列
+  const daysInMonth = new Date(calY, calM + 1, 0).getDate();
+  const cells = [];
+  for (let i = 0; i < firstDow; i++) cells.push('<div class="cal-cell cal-empty"></div>');
+  for (let d = 1; d <= daysInMonth; d++) {
+    const ds = `${calY}-${String(calM + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const recs = byDate[ds] || [];
+    const mood = moods[ds] || '';
+    const hasAnniv = anniv.some(a => (a.date || '').slice(5) === ds.slice(5));
+    cells.push(`<button class="cal-cell${ds === todayStr() ? ' is-today' : ''}${recs.length ? ' has-rec' : ''}" data-date="${ds}">
+      <span class="cal-d">${d}</span>
+      <span class="cal-i">${mood || (recs.length ? (recs[0].emoji || '●') : '')}</span>
+      ${hasAnniv ? '<span class="cal-h">💗</span>' : ''}
+    </button>`);
+  }
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = cells.join('');
+  grid.querySelectorAll('.cal-cell[data-date]').forEach(b => b.onclick = () => showCalDay(b.dataset.date));
+
+  const monthKey = `${calY}-${String(calM + 1).padStart(2, '0')}`;
+  showCalDay(todayStr().startsWith(monthKey) ? todayStr() : '');
+}
+
+function showCalDay(ds) {
+  const box = document.getElementById('calDay');
+  if (!box) return;
+  if (!ds) { box.innerHTML = '<p class="cal-empty-tip">点上面任意一天，看看那天发生了什么 ✨</p>'; return; }
+  const recs = (Store.get('cc_daily', []) || []).filter(r => r.date === ds);
+  const mood = (Store.get('cc_moods', {}) || {})[ds] || '';
+  box.innerHTML = `
+    <div class="cal-day-head">
+      <span class="cal-day-date">${fmtDate(ds)}${ds === todayStr() ? ' · 今天' : ''}</span>
+      ${mood ? `<span class="cal-day-mood">${mood}</span>` : ''}
+    </div>
+    ${recs.length ? recs.map(r => `
+      <div class="cal-rec">
+        <div class="cal-rec-t">${r.emoji || '✨'} ${esc(r.title || '')}</div>
+        ${r.text ? `<div class="cal-rec-x">${esc(r.text).slice(0, 80)}</div>` : ''}
+        ${r.place ? `<div class="cal-rec-p">📍 ${esc(r.place)}</div>` : ''}
+      </div>`).join('')
+      : '<p class="cal-empty-tip">这天还没有记录 —— <a href="#daily">去写一条 →</a></p>'}`;
 }
 
 /* ---------- 年度报告（v1.6.1） ---------- */

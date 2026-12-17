@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="css/style.css?v=1.6.1">
+<link rel="stylesheet" href="css/style.css?v=1.6.2">
 </head>
 <body>
 
@@ -458,6 +458,25 @@
       </div>
       <p class="yr-foot" id="yrFoot"></p>
     </section>
+
+    <!-- ============ 日历（v1.6.2） ============ -->
+    <section id="page-calendar" class="page">
+      <div class="page-head">
+        <h2 class="page-title">📅 我们的日历</h2>
+        <p class="page-sub">哪天有记录、哪天有心情，一眼看全年</p>
+      </div>
+      <div class="card cal-wrap">
+        <div class="cal-head">
+          <button class="cal-nav" id="calPrev" aria-label="上个月">‹</button>
+          <div class="cal-title" id="calTitle">2026 年 12 月</div>
+          <button class="cal-nav" id="calNext" aria-label="下个月">›</button>
+        </div>
+        <div class="cal-week"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+        <div class="cal-grid" id="calGrid"></div>
+        <p class="cal-legend">emoji = 那天的心情 / 记录主题　·　💗 = 纪念日　·　橙色圈 = 今天</p>
+      </div>
+      <div class="card cal-day" id="calDay"></div>
+    </section>
   </main>
 
   <footer class="footer">
@@ -481,8 +500,10 @@
       <button class="footer-link" id="btnMovie" title="播放我们的回忆小电影">🎬 小电影</button>
       <span class="footer-dot">·</span>
       <button class="footer-link" id="btnYear" title="我们的年度报告">🎞 年度报告</button>
+      <span class="footer-dot">·</span>
+      <button class="footer-link" id="btnCal" title="我们的日历">📅 日历</button>
     </p>
-    <p class="footer-ver">v1.6.1 · ccandxtyhome.info · <button id="secBadge" class="sec-badge">🔒 云端自检中…</button></p>
+    <p class="footer-ver">v1.6.2 · ccandxtyhome.info · <button id="secBadge" class="sec-badge">🔒 云端自检中…</button></p>
   </footer>
 </div>
 
@@ -558,11 +579,11 @@
 <!-- 小吐司提示 -->
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="js/data.js?v=1.6.1"></script>
-<script src="js/config.js?v=1.6.1"></script>
-<script src="js/sync.js?v=1.6.1"></script>
-<script src="js/lock.js?v=1.6.1"></script>
-<script src="js/festival.js?v=1.6.1"></script>
-<script src="js/app.js?v=1.6.1"></script>
+<script src="js/data.js?v=1.6.2"></script>
+<script src="js/config.js?v=1.6.2"></script>
+<script src="js/sync.js?v=1.6.2"></script>
+<script src="js/lock.js?v=1.6.2"></script>
+<script src="js/festival.js?v=1.6.2"></script>
+<script src="js/app.js?v=1.6.2"></script>
 </body>
 </html>
