@@ -25,6 +25,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.addEventListener('hashchange', route);
     if (typeof renderSecurityBadge === 'function') renderSecurityBadge();
     if (typeof showSplash === 'function') showSplash();
+    if (typeof applyMe === 'function') applyMe();
     setTimeout(() => { if (!meCode()) { try { openMePicker(true); } catch (e) {} } }, 2200);
     setTimeout(() => { if (typeof maybeNotify === 'function') maybeNotify(); }, 1500);
 
@@ -321,7 +322,7 @@ function renderDaily() {
         <div class="tl-head">
           <span class="tl-emoji">${r.emoji || '✨'}</span>
           <span class="tl-title">${esc(r.title)}</span>
-          ${r.author ? `<span class="tl-author">${esc(r.author)}</span>` : ''}
+          ${r.author ? `<span class="tl-author${authorIsMe(r.author) ? ' me' : ''}" title="${esc(r.author)}">${esc(authorLabel(r.author))}</span>` : ''}
           ${r.place ? `<span class="tl-place">📍 ${esc(r.place)}</span>` : ''}
         ${(r.tags || []).length ? `<span class="tl-tags">${(r.tags || []).map(t => '#' + esc(t)).join(' ')}</span>` : ''}
         </div>
@@ -2024,6 +2025,17 @@ function applyMe() {
   if (el) el.textContent = meCode() ? `🤝 我是 ${meName()}` : '🤝 选身份';
 }
 
+/* 身份标签：我 / TA（v1.7.4） */
+function authorLabel(a) {
+  if (!a) return '';
+  if (!meCode()) return a;
+  if (a === meName()) return '我';
+  if (a === otherName()) return 'TA';
+  return a;
+}
+function authorIsMe(a) { return !!meCode() && a === meName(); }
+function authorIsOther(a) { return !!meCode() && a === otherName(); }
+
 function openMePicker(first) {
   openModal(first ? '你是谁呀？🤝' : '切换身份 🤝', `
     <p class="hm-tip">选一下你是 ${CC.BOY.name} 还是 ${CC.GIRL.name} ——
@@ -2965,6 +2977,24 @@ function renderStats() {
   ];
   document.getElementById('stCards').innerHTML = cards.map(c =>
     `<div class="st-card"><div class="st-num">${c.n}</div><div class="st-lb">${c.lb}</div></div>`).join('');
+
+  // 🤝 谁写的（v1.7.4）
+  const whoPanel = document.getElementById('stWhoPanel');
+  const whoBox = document.getElementById('stWho');
+  if (whoPanel && whoBox) {
+    if (!meCode()) {
+      whoPanel.hidden = true;
+    } else {
+      whoPanel.hidden = false;
+      const mine = daily.filter(r => r.author === meName()).length;
+      const theirs = daily.filter(r => r.author === otherName()).length;
+      const both = daily.filter(r => !r.author || r.author === '我们').length;
+      whoBox.innerHTML = `
+        <div class="st-who-item"><b>${mine}</b><span>我（${esc(meName())}）写的</span></div>
+        <div class="st-who-item"><b>${theirs}</b><span>TA（${esc(otherName())}）写的</span></div>
+        <div class="st-who-item"><b>${both}</b><span>一起写的</span></div>`;
+    }
+  }
 
   // 最近 6 个月的记录数
   const now = new Date();

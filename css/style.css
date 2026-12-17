@@ -975,6 +975,13 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 /* ============================================================
    双人身份（v1.7.3）
    ============================================================ */
+.tl-author.me{background:var(--butter);color:var(--ink)}
+.st-who{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:560px){.st-who{grid-template-columns:1fr}}
+.st-who-item{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 10px;
+  border:2px solid var(--ink);border-radius:14px;background:var(--card-cream);text-align:center}
+.st-who-item b{font-family:"Baloo 2",cursive;font-size:26px;color:var(--primary-deep)}
+.st-who-item span{font-size:12.5px;color:var(--ink-soft)}
 .me-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 .me-card{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 10px;
   border:2px dashed var(--line);border-radius:16px;background:var(--card-cream);
