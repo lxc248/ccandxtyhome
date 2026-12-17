@@ -2587,7 +2587,7 @@ const Movie = (() => {
    还带 WebAudio 合成的背景音乐（混进视频里） */
 const MovieExport = (() => {
   const W = 720, H = 1280, SLIDE = 3.2, FADE = 0.45;
-  let raf = null, rec = null, chunks = [], audioCtx = null, stopTune = null, running = false, curBlob = null;
+  let raf = null, rec = null, chunks = [], audioCtx = null, stopTune = null, running = false, curBlob = null, curMime = '';
 
   /* 把「回忆小电影」的数据抽出来（不是 HTML，是画布要用的结构） */
   function slidesData() {
@@ -2758,7 +2758,14 @@ const MovieExport = (() => {
   }
 
   function pickMime() {
-    const cands = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    // v1.7.2：安卓 Chrome 能录 mp4 就优先 mp4（相册/微信都最稳），不行再退回 webm
+    const cands = [
+      'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+      'video/mp4',
+      'video/webm;codecs=vp9,opus',
+      'video/webm;codecs=vp8,opus',
+      'video/webm',
+    ];
     for (const m of cands) if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m;
     return '';
   }
@@ -2793,6 +2800,7 @@ const MovieExport = (() => {
     if (tuneStream) tuneStream.getAudioTracks().forEach(tr => stream.addTrack(tr));
 
     let mime = pickMime();
+    curMime = mime || 'video/webm';
     try {
       rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 2500000 } : undefined);
     } catch (e) {
@@ -2802,7 +2810,7 @@ const MovieExport = (() => {
     }
     chunks = [];
     rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-    rec.onstop = () => finish(new Blob(chunks, { type: 'video/webm' }));
+    rec.onstop = () => finish(new Blob(chunks, { type: curMime || 'video/webm' }));
 
     const total = slides.length * SLIDE + 0.4;
     const t0 = performance.now();
@@ -2829,12 +2837,13 @@ const MovieExport = (() => {
     const dl = document.getElementById('mvexDl');
     dl.href = url;
     dl.hidden = false;
-    dl.download = `我们的回忆-${todayStr()}.webm`;
+    const isMp4 = curMime.includes('mp4');
+    dl.download = `我们的回忆-${todayStr()}.${isMp4 ? 'mp4' : 'webm'}`;
     const pv = document.getElementById('mvexPrev');
     pv.src = url;
     pv.hidden = false;
     document.getElementById('mvexTitle').textContent = '🎉 视频生成好啦！';
-    document.getElementById('mvexTip').textContent = `大小 ${(blob.size / 1048576).toFixed(1)} MB · 直接下载发微信（iPhone 也能播）`;
+    document.getElementById('mvexTip').textContent = `大小 ${(blob.size / 1048576).toFixed(1)} MB · ${isMp4 ? 'mp4' : 'webm'} · 安卓相册可直接播放，发微信也没问题`;
     setBar(1, '100%');
   }
 
