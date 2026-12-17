@@ -271,6 +271,7 @@ function showRandomMemory() {  const body = document.getElementById('blindBody')
 /* ---------- 日常记录 ---------- */
 let dailyFilterYM = 'all';
 let dailyKeyword = '';
+let dailyFilterTag = 'all';        // v1.6.9：按标签筛选
 
 function renderDaily() {
   const list = Store.get('cc_daily', []);
@@ -288,9 +289,25 @@ function renderDaily() {
     yms.map(ym => `<button class="chip ${dailyFilterYM===ym?'active':''}" data-ym="${ym}">${ym.split('-')[0]}年${+ym.split('-')[1]}月</button>`).join('');
   fBox.querySelectorAll('.chip').forEach(c => c.onclick = () => { dailyFilterYM = c.dataset.ym; renderDaily(); });
 
+  // 🏷 标签筛选（v1.6.9）
+  const tagCount = {};
+  list.forEach(r => (r.tags || []).forEach(t => { tagCount[t] = (tagCount[t] || 0) + 1; }));
+  const tagNames = Object.keys(tagCount).sort((a, b) => tagCount[b] - tagCount[a]);
+  if (dailyFilterTag !== 'all' && !tagNames.includes(dailyFilterTag)) dailyFilterTag = 'all';
+  const tagBox = document.getElementById('dailyTags');
+  if (tagBox) {
+    tagBox.hidden = tagNames.length === 0;
+    tagBox.innerHTML = tagNames.length
+      ? `<button class="chip ${dailyFilterTag === 'all' ? 'active' : ''}" data-tag="all">全部标签</button>` +
+        tagNames.map(t => `<button class="chip ${dailyFilterTag === t ? 'active' : ''}" data-tag="${escAttr(t)}">#${esc(t)} ${tagCount[t]}</button>`).join('')
+      : '';
+    tagBox.querySelectorAll('.chip').forEach(c => c.onclick = () => { dailyFilterTag = c.dataset.tag; renderDaily(); });
+  }
+
   const kw = dailyKeyword.toLowerCase();
   const show = (dailyFilterYM === 'all' ? list : list.filter(r => r.date.startsWith(dailyFilterYM)))
-    .filter(r => !kw || [r.title, r.text, r.place, r.date].join(' ').toLowerCase().includes(kw))
+    .filter(r => dailyFilterTag === 'all' || (r.tags || []).includes(dailyFilterTag))
+    .filter(r => !kw || [r.title, r.text, r.place, r.date, (r.tags || []).join(' ')].join(' ').toLowerCase().includes(kw))
     .sort((a, b) => b.date.localeCompare(a.date));
 
   const tl = document.getElementById('dailyTimeline');
@@ -305,6 +322,7 @@ function renderDaily() {
           <span class="tl-title">${esc(r.title)}</span>
           ${r.author ? `<span class="tl-author">${esc(r.author)}</span>` : ''}
           ${r.place ? `<span class="tl-place">📍 ${esc(r.place)}</span>` : ''}
+        ${(r.tags || []).length ? `<span class="tl-tags">${(r.tags || []).map(t => '#' + esc(t)).join(' ')}</span>` : ''}
         </div>
         ${r.text ? `<p class="tl-text">${esc(r.text).replace(/\n/g, '<br>')}</p>` : ''}
         ${r.img ? `<img class="tl-img" src="${escAttr(r.img)}" alt="${esc(r.title)}" loading="lazy" data-lb="${esc(r.title)} - ${fmtDate(r.date)}">` : ''}
@@ -390,6 +408,25 @@ function openMoodPicker(date) {
   });
 }
 
+/* 🏷 标签：输入框下面的一排「常用标签」快捷按钮（v1.6.9） */
+function tagSuggestHTML() {
+  const all = [];
+  (Store.get('cc_daily', []) || []).forEach(x => (x.tags || []).forEach(t => { if (!all.includes(t)) all.push(t); }));
+  if (!all.length) return '';
+  return `<div class="f-tag-sug">${all.slice(0, 8).map(t =>
+    `<button type="button" class="f-tag-btn" data-t="${escAttr(t)}">#${esc(t)}</button>`).join('')}</div>`;
+}
+
+function bindTagSuggest() {
+  document.querySelectorAll('.f-tag-btn').forEach(b => b.onclick = () => {
+    const inp = document.getElementById('f_tags');
+    if (!inp) return;
+    const cur = (inp.value || '').split(/[\s,，]+/).filter(Boolean);
+    if (!cur.includes(b.dataset.t)) cur.push(b.dataset.t);
+    inp.value = cur.slice(0, 6).join(' ');
+  });
+}
+
 /* 通用：本地写入的配额兜底（localStorage 满 / crypto 不可用） */
 function safeStoreSet(key, val) {
   try {
@@ -420,6 +457,10 @@ function openDailyModal(id = null) {
       <input class="f-input" id="f_title" maxlength="30" placeholder="比如：好天气春游" value="${r ? escAttr(r.title) : ''}"></div>
     <div class="f-field"><label class="f-label">📍 地点（可以不填）</label>
       <input class="f-input" id="f_place" maxlength="20" placeholder="比如：武汉·江滩" value="${r ? escAttr(r.place || '') : ''}"></div>
+    <div class="f-field"><label class="f-label">🏷 标签（空格分隔，最多 6 个）</label>
+      <input class="f-input" id="f_tags" maxlength="60" placeholder="比如：旅行 美食 第一次" value="${r && r.tags ? escAttr(r.tags.join(' ')) : ''}">
+      ${tagSuggestHTML()}
+    </div>
     <div class="f-field"><label class="f-label">写点什么</label>
       <textarea class="f-textarea" id="f_text" maxlength="600" placeholder="今天发生了什么开心的事呀…">${r ? esc(r.text || '') : ''}</textarea></div>
     <div class="f-field"><label class="f-label">配一张照片 / 一段视频（可以不填）</label>
@@ -439,6 +480,8 @@ function openDailyModal(id = null) {
       text: document.getElementById('f_text').value.trim(),
       img: modalState.img || (r ? r.img : null),
       vid: (r && r.vid) || null,
+      tags: (document.getElementById('f_tags').value || '')
+        .split(/[\s,，]+/).map(s => s.replace(/^#/, '').trim()).filter(Boolean).slice(0, 6),
     };
     /* v1.3.9：新照片先试着传云端 Storage（省 localStorage）；
        传不上去（桶没建）就继续用 base64 内嵌 */
@@ -474,6 +517,7 @@ function openDailyModal(id = null) {
   });
   bindEmojiPicker();
   bindImgPicker();
+  bindTagSuggest();
 }
 function editDaily(id) { openDailyModal(id); }
 
@@ -2570,7 +2614,7 @@ function renderStats() {
 /* ---------- 全局搜索（v1.5.5） ---------- */
 const SEARCH_KINDS = [
   { key: 'cc_daily',    label: '日常',     emoji: '📔', page: 'daily',
-    title: r => r.title, body: r => [r.text, r.place].filter(Boolean).join(' · '), date: r => r.date },
+    title: r => r.title, body: r => [r.text, r.place, (r.tags || []).join(' ')].filter(Boolean).join(' · '), date: r => r.date },
   { key: 'cc_wishes',   label: '心愿',     emoji: '🌠', page: 'wishes',
     title: r => r.title, body: r => r.note || '', date: r => r.created },
   { key: 'cc_capsules', label: '时光胶囊', emoji: '⏳', page: 'capsules',
