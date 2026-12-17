@@ -3,28 +3,78 @@
    ============================================================ */
 
 /* ---------- 首次进入（v1.2.0：先过暗号门，再同步云端） ---------- */
+/* ---------- 数据 schema 版本 + 迁移框架（v1.9.6） ----------
+   · cc_schema 记在本机 localStorage（不上云：这是"本机数据形状"的版本号）
+   · MIGRATIONS 按 to 升序登记每一步 { to, name, run() → 有没有改动 }
+   · 解锁时 runMigrations() 补齐缺的步骤，失败只告警不阻塞
+------------------------------------------------------------ */
+const SCHEMA_KEY = 'cc_schema';
+const SCHEMA_VERSION = 3;
+
+/* v1.8.2 的老逻辑：老设备里还存着旧 key cc_tomb → 搬到 cc_gone */
+function migrateGoneKey() {
+  const old = Store.get('cc_tomb');
+  if (!old || typeof old !== 'object') return false;
+  const cur = Store.get('cc_gone', {}) || {};
+  const out = {};
+  [old, cur].forEach(t => Object.keys(t || {}).forEach(k => {
+    out[k] = Array.from(new Set([...(out[k] || []), ...(Array.isArray(t[k]) ? t[k] : [])]));
+  }));
+  Store.set('cc_gone', out);
+  localStorage.removeItem('cc_tomb');
+  Sync.push('cc_gone', out);
+  return true;
+}
+
+const MIGRATIONS = [
+  {
+    to: 2, name: 'cc_tomb → cc_gone',
+    run: () => { try { return !!migrateGoneKey(); } catch (e) { return false; } },
+  },
+  {
+    to: 3, name: '整理日常字段（tags / likes 保证是数组）',
+    run: () => {
+      const list = Store.get('cc_daily', []) || [];
+      let changed = false;
+      list.forEach(r => {
+        if (!Array.isArray(r.tags)) { r.tags = []; changed = true; }
+        if (!Array.isArray(r.likes)) { r.likes = []; changed = true; }
+      });
+      if (changed) { Store.set('cc_daily', list); Sync.push('cc_daily', list); }
+      return changed;
+    },
+  },
+];
+
+function schemaVer() {
+  const v = Number(Store.get(SCHEMA_KEY) || 0);
+  return Number.isFinite(v) ? v : 0;
+}
+
+function runMigrations() {
+  const cur = schemaVer();
+  if (cur >= SCHEMA_VERSION) return cur;
+  let v = cur;
+  MIGRATIONS.filter(m => m.to > cur).sort((a, b) => a.to - b.to).forEach(m => {
+    try {
+      const ch = m.run();
+      console.info(`[schema] v${v} → v${m.to} ${m.name}${ch ? '（有改动）' : '（无需改）'}`);
+    } catch (e) {
+      console.warn('[schema] 迁移失败：' + m.name, e);
+    }
+    v = m.to;
+  });
+  Store.set(SCHEMA_KEY, v);
+  return v;
+}
+
+
 document.addEventListener('DOMContentLoaded', async () => {
   await Lock.init(onUnlocked);
 
   /* 解锁之后：先拉云端（请求自动带暗号头），再渲染 */
-  /* v1.8.2：老设备里还存着旧 key cc_tomb → 搬到 cc_gone（一次性） */
-function migrateGoneKey() {
-  try {
-    const old = Store.get('cc_tomb');
-    if (!old || typeof old !== 'object') return;
-    const cur = Store.get('cc_gone', {}) || {};
-    const out = {};
-    [old, cur].forEach(t => Object.keys(t || {}).forEach(k => {
-      out[k] = Array.from(new Set([...(out[k] || []), ...(Array.isArray(t[k]) ? t[k] : [])]));
-    }));
-    Store.set('cc_gone', out);
-    localStorage.removeItem('cc_tomb');
-    Sync.push('cc_gone', out);
-  } catch (e) {}
-}
-
 async function onUnlocked() {
-    migrateGoneKey();
+    runMigrations();
     /* v1.8.6：先用本地数据把界面画出来（秒开），云端拉回来后再重画一遍 */
     route();
     window.addEventListener('hashchange', route);
@@ -4097,7 +4147,7 @@ function renderStats() {
       ago = d <= 0 ? '今天' : d === 1 ? '昨天' : `${d} 天前`;
     } else if (bd) ago = '很久以前';
     const ip = inlinePhotoStats();
-    sinfo.textContent = `这台设备本地存了 ${mb.toFixed(2)} MB（浏览器上限约 5 MB）· 上次备份：${ago} · ` +
+    sinfo.textContent = `这台设备本地存了 ${mb.toFixed(2)} MB（浏览器上限约 5 MB）· 数据版本 v${schemaVer()} · 上次备份：${ago} · ` +
       (ip.n ? `内嵌大图 ${ip.n} 张占 ${(ip.bytes / 1048576).toFixed(2)} MB —— 点下面「🧹 给照片瘦身」能省下来 · ` : '') +
       (mb > 3.5 ? '⚠️ 快满了：先「📦 导出 zip」备份一份，把大照片删掉或只留云端'
         : '定期「📦 导出 zip」备份一下更安心');

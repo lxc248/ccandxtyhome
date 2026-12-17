@@ -1,6 +1,22 @@
 # 更新记录 · CC & 小汤圆 · 我们的小家
 
-> 最新在最上面 · 当前版本：**v1.9.5**
+> 最新在最上面 · 当前版本：**v1.9.6**
+
+## v1.9.6 (2026-12-18) —— 🧬 冲 S 级第二波 B：数据 schema 版本 + 迁移框架
+
+- 新增 `cc_schema`（本机 localStorage，记当前数据版本；**SCHEMA_VERSION = 3**）
+- 新增 `MIGRATIONS` 迁移清单（按 `to` 升序，每步 `{ to, name, run() }`）+ `runMigrations()`：
+  ```
+  v2  cc_tomb → cc_gone（原来那个一次性 migrateGoneKey 收编进来）
+  v3  日常字段整形：cc_daily 每条保证 tags / likes 是数组
+  ```
+  解锁时先跑迁移 → 缺几步补几步 → 每步 console.info 一行 → 失败只 warn 不阻塞
+- 「💾 本地存储」卡片显示**数据版本 v3**
+- `tools/check.mjs` 新增第 **11** 项：`SCHEMA_VERSION` 必须等于迁移清单里最大的 `to`（现在 3 = max(2,3)）
+- 顺手修了个真 bug：迁移块一开始写进了 `DOMContentLoaded` 回调里 → `const` 落进 TDZ
+  （`Cannot access 'SCHEMA_KEY' before initialization`），已提到模块顶层
+- 实测（老数据：无 cc_schema + 有 cc_tomb + daily 缺字段）：
+  `schema=3 · cc_gone={"cc_daily":["old1","old2"]} · cc_tomb=null(已删) · tags=[] · likes=[] · errs=[]` ✅
 
 ## v1.9.5 (2026-12-18) —— 👓 冲 S 级第二波 A：对比度进 AA（WCAG 4.5:1）
 

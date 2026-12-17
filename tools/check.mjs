@@ -122,5 +122,16 @@ console.log('\n=== 10. 颜色对比度（WCAG AA ≥ 4.5）===');
   if (lowList.length) bad('对比度不足：' + lowList.join(' | '));
   else ok(`${bgs.length} 个主题的 ink-soft / primary-text 对比度都 ≥ 4.5（最低 ${worst.toFixed(2)}）`);
 }
+
+console.log('\n=== 11. schema 版本 / 迁移登记 ===');
+{
+  const ver = Number((app.match(/const SCHEMA_VERSION = (\d+)/) || [])[1] || 0);
+  const tos = [...app.matchAll(/\bto:\s*(\d+)\s*,/g)].map(m => Number(m[1]));
+  const maxTo = tos.length ? Math.max(...tos) : 0;
+  const seq = [...new Set(tos)].sort((a, b) => a - b).join(',');
+  if (!ver) bad('app.js 里找不到 SCHEMA_VERSION');
+  else if (maxTo !== ver) bad(`SCHEMA_VERSION=${ver} 但最大迁移 to=${maxTo}（不一致）`);
+  else ok(`SCHEMA_VERSION=${ver} 与迁移清单对得上（to: ${seq}）`);
+}
 console.log(`\n${fail ? '❌' : '✅'} 结果：${fail} 个错误 · ${warn} 个提醒`);
 process.exit(fail ? 1 : 0);
