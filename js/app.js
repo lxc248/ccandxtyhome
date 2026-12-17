@@ -1793,6 +1793,8 @@ document.getElementById('btnStats').onclick = () => { location.hash = '#stats'; 
 document.getElementById('btnYear').onclick = () => { location.hash = '#year'; };
 document.getElementById('btnCal').onclick = () => { location.hash = '#calendar'; };
   /* 📅 周报（v1.7.5） */
+  const bsh = document.getElementById('btnSharePage');
+  if (bsh) bsh.onclick = () => openShareBuilder();
   const bmap = document.getElementById('btnMap');
   if (bmap) bmap.onclick = () => { location.hash = '#map'; };
   const bgm = document.getElementById('btnGame');
@@ -2866,6 +2868,105 @@ function renderMap() {
       setTimeout(() => { try { ccMap.invalidateSize(); } catch (e) {} }, 250);
     } catch (e) { console.warn('[map]', e); }
   });
+}
+
+/* ---------- 🌐 对外展示页（v1.7.10） ---------- */
+function openShareBuilder() {
+  const daily = (Store.get('cc_daily', []) || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  if (!daily.length) { toast('先写几条日常再来生成吧 ✍️'); return; }
+  const rows = daily.slice(0, 20).map((r, i) => `
+    <label class="sh-row">
+      <input type="checkbox" class="sh-ck" value="${escAttr(r.id)}" ${i < 6 ? 'checked' : ''}>
+      <span class="sh-e">${r.emoji || '✨'}</span>
+      <span class="sh-t">${esc(r.title || '（无标题）')}</span>
+      <span class="sh-d">${esc(r.date || '')}</span>
+    </label>`).join('');
+  openModal('🌐 生成对外展示页', `
+    <p class="hm-tip">勾选要打包的日常 —— 只导出你勾的这几条，
+      不会带悄悄话 / 情书 / 语音 / 心愿 / 地点，也没有暗号。</p>
+    <div class="sh-list">${rows}</div>
+  `, () => {
+    const ids = [...document.querySelectorAll('.sh-ck:checked')].map(x => x.value);
+    if (!ids.length) { toast('至少选一条呀'); return false; }
+    makeSharePage(ids);
+    return true;
+  });
+}
+
+async function makeSharePage(ids) {
+  const daily = Store.get('cc_daily', []) || [];
+  const picks = ids.map(id => daily.find(r => r.id === id)).filter(Boolean);
+  if (!picks.length) return;
+  toast('正在生成对外展示页…');
+  /* 图片内联成 base64，这样离线也能看 */
+  const imgs = {};
+  for (const r of picks) {
+    if (!r.img) continue;
+    if (r.img.startsWith('data:')) { imgs[r.id] = r.img; continue; }
+    try {
+      const b = await (await fetch(r.img)).blob();
+      imgs[r.id] = await new Promise(res => {
+        const fr = new FileReader();
+        fr.onload = () => res(fr.result);
+        fr.onerror = () => res('');
+        fr.readAsDataURL(b);
+      });
+    } catch (e) { /* 拿不到就算了，不放图 */ }
+  }
+  const html = sharePageHTML(picks, imgs);
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `我们的故事-${todayStr()}.html`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  toast('对外展示页生成好啦 —— 发给朋友就能打开 📄');
+}
+
+function sharePageHTML(picks, imgs) {
+  const cards = picks.map(r => `
+    <article class="c">
+      ${imgs[r.id] ? `<img src="${imgs[r.id]}" alt="">` : ''}
+      <div class="cb">
+        <div class="h"><span class="e">${r.emoji || '✨'}</span><b>${esc(r.title || '')}</b><span class="d">${esc(r.date || '')}</span></div>
+        ${r.text ? `<p>${esc(r.text)}</p>` : ''}
+      </div>
+    </article>`).join('');
+  return `<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(CC.BOY.name)} 和 ${esc(CC.GIRL.name)} 的小家</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:26px 16px 40px;background:#FFF9F0;color:#5D4037;
+  font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  background-image:radial-gradient(rgba(255,176,146,.28) 1.4px,transparent 1.4px);background-size:26px 26px}
+header{text-align:center;margin-bottom:24px}
+h1{font-size:30px;margin:0 0 8px}
+header p{margin:0;color:#8D6E63;font-size:14px}
+main{max-width:720px;margin:0 auto;display:grid;gap:16px}
+.c{background:#FFFDF7;border:2px solid #5D4037;border-radius:16px;overflow:hidden;
+  box-shadow:3px 3px 0 rgba(93,64,55,.14)}
+.c img{width:100%;display:block;max-height:420px;object-fit:cover}
+.cb{padding:14px 16px}
+.h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.h b{font-size:17px}
+.h .d{margin-left:auto;font-size:12px;color:#8D6E63}
+.h .e{font-size:19px}
+.cb p{margin:8px 0 0;font-size:14px;line-height:1.8;color:#6D4C41}
+footer{max-width:720px;margin:26px auto 0;text-align:center;font-size:12.5px;color:#8D6E63}
+</style></head>
+<body>
+<header>
+  <h1>${esc(CC.BOY.name)} ♡ ${esc(CC.GIRL.name)}</h1>
+  <p>我们在一起的第 ${loveDays()} 天 · 从 ${fmtDate(startDate())} 开始</p>
+</header>
+<main>${cards}</main>
+<footer>${picks.length} 个瞬间 · ccandxtyhome.info</footer>
+</body></html>`;
 }
 
 function renderCalendar() {

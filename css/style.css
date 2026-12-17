@@ -973,6 +973,18 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 }
 
 /* ============================================================
+   🌐 对外展示页（v1.7.10）
+   ============================================================ */
+.sh-entry{text-align:center;margin-top:10px}
+.sh-list{display:grid;gap:6px;max-height:44vh;overflow:auto;margin-top:10px;padding-right:4px}
+.sh-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border:2px solid var(--line);
+  border-radius:12px;background:var(--card-cream);font-size:13.5px;cursor:pointer}
+.sh-row input{width:18px;height:18px;accent-color:var(--primary)}
+.sh-e{font-size:17px}
+.sh-t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sh-d{font-size:12px;color:var(--ink-soft)}
+
+/* ============================================================
    🗺 足迹地图（v1.7.8）
    ============================================================ */
 .map-wrap{padding:12px;margin-bottom:14px}
