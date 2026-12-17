@@ -1746,6 +1746,191 @@ async function openCardModal() {
 /* ---------- 数据备份 / 恢复（v1.0.3） ---------- */
 const BACKUP_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_moods', 'cc_notes', 'cc_anniv', 'cc_qa', 'cc_fest', 'cc_fest_greet', 'cc_voice', 'cc_cover', 'cc_letters', 'cc_pet', 'cc_dq', 'cc_guess', 'cc_start_date', 'cc_tomb'];
 
+/* ---------- 📦 数据 zip 导出 / 导入（v1.7.11） ---------- */
+function crc32(u8) {
+  if (!window.__ccCrc) {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      t[n] = c >>> 0;
+    }
+    window.__ccCrc = t;
+  }
+  const T = window.__ccCrc;
+  let crc = 0xFFFFFFFF;
+  for (let i = 0; i < u8.length; i++) crc = T[(crc ^ u8[i]) & 0xFF] ^ (crc >>> 8);
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+
+function b64ToU8(b64) {
+  const bin = atob(b64);
+  const u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return u8;
+}
+
+function u8ToDataURL(u8, mime) {
+  let s = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < u8.length; i += chunk) s += String.fromCharCode.apply(null, u8.subarray(i, i + chunk));
+  return `data:${mime || 'image/jpeg'};base64,${btoa(s)}`;
+}
+
+/* 极简 ZIP 写入（store，不压缩 —— 照片本来就是 base64 压缩过的） */
+function makeZip(files) {
+  const enc = new TextEncoder();
+  const parts = [], cd = [];
+  let offset = 0, cdSize = 0;
+  files.forEach(f => {
+    const name = enc.encode(f.name);
+    const data = f.u8;
+    const crc = crc32(data);
+    const size = data.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true);
+    lh.setUint16(4, 20, true);
+    lh.setUint16(6, 0x0800, true);
+    lh.setUint16(8, 0, true);
+    lh.setUint16(10, 0, true); lh.setUint16(12, 0, true);
+    lh.setUint32(14, crc, true);
+    lh.setUint32(18, size, true); lh.setUint32(22, size, true);
+    lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+    parts.push(new Uint8Array(lh.buffer), name, data);
+
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true);
+    ch.setUint16(4, 20, true); ch.setUint16(6, 20, true);
+    ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+    ch.setUint16(12, 0, true); ch.setUint16(14, 0, true);
+    ch.setUint32(16, crc, true);
+    ch.setUint32(20, size, true); ch.setUint32(24, size, true);
+    ch.setUint16(28, name.length, true);
+    ch.setUint16(30, 0, true); ch.setUint16(32, 0, true);
+    ch.setUint16(34, 0, true); ch.setUint16(36, 0, true);
+    ch.setUint32(38, 0, true);
+    ch.setUint32(42, offset, true);
+    cd.push(new Uint8Array(ch.buffer), name);
+    cdSize += 46 + name.length;
+    offset += 30 + name.length + size;
+  });
+  const eo = new DataView(new ArrayBuffer(22));
+  eo.setUint32(0, 0x06054b50, true);
+  eo.setUint16(8, files.length, true);
+  eo.setUint16(10, files.length, true);
+  eo.setUint32(12, cdSize, true);
+  eo.setUint32(16, offset, true);
+  eo.setUint16(20, 0, true);
+  return new Blob([...parts, ...cd, new Uint8Array(eo.buffer)], { type: 'application/zip' });
+}
+
+/* 极简 ZIP 读取（支持 store 和 deflate） */
+async function readZip(buf) {
+  const u8 = new Uint8Array(buf);
+  const dv = new DataView(buf);
+  let p = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 22 - 65535); i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { p = i; break; }
+  }
+  if (p < 0) throw new Error('不是 zip 文件');
+  const n = dv.getUint16(p + 10, true);
+  let cdOff = dv.getUint32(p + 16, true);
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    if (dv.getUint32(cdOff, true) !== 0x02014b50) break;
+    const method = dv.getUint16(cdOff + 10, true);
+    const csize = dv.getUint32(cdOff + 20, true);
+    const nameLen = dv.getUint16(cdOff + 28, true);
+    const extraLen = dv.getUint16(cdOff + 30, true);
+    const cmtLen = dv.getUint16(cdOff + 32, true);
+    const lho = dv.getUint32(cdOff + 42, true);
+    const name = new TextDecoder().decode(u8.subarray(cdOff + 46, cdOff + 46 + nameLen));
+    const lnameLen = dv.getUint16(lho + 26, true);
+    const lextraLen = dv.getUint16(lho + 28, true);
+    const ds = lho + 30 + lnameLen + lextraLen;
+    let data = u8.subarray(ds, ds + csize);
+    if (method === 8) {
+      const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      data = new Uint8Array(await new Response(stream).arrayBuffer());
+    }
+    out.push({ name, data });
+    cdOff += 46 + nameLen + extraLen + cmtLen;
+  }
+  return out;
+}
+
+async function exportZip() {
+  toast('正在打包 zip…');
+  const data = { app: 'cc-love-site', version: '1.7.11', exportedAt: new Date().toISOString(), data: {} };
+  BACKUP_KEYS.forEach(k => { data.data[k] = Store.get(k); });
+
+  const files = [];
+  const enc = new TextEncoder();
+  let nPhotos = 0;
+  const store = (url, name) => {
+    const m = /^data:([^;]+);base64,(.*)$/.exec(url);
+    if (!m) return url;
+    files.push({ name, u8: b64ToU8(m[2]) });
+    nPhotos++;
+    return 'zip:' + name;
+  };
+  (data.data.cc_daily || []).forEach(r => {
+    if (typeof r.img === 'string' && r.img.startsWith('data:')) {
+      const ext = (/^data:image\/([a-z0-9]+)/i.exec(r.img) || [, 'jpg'])[1].replace('jpeg', 'jpg');
+      r.img = store(r.img, `photos/${r.id}.${ext}`);
+    }
+  });
+  if (typeof data.data.cc_cover === 'string' && data.data.cc_cover.startsWith('data:')) {
+    data.data.cc_cover = store(data.data.cc_cover, 'photos/cover.jpg');
+  }
+  files.unshift({ name: 'data.json', u8: enc.encode(JSON.stringify(data, null, 2)) });
+
+  const blob = makeZip(files);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `cc-xty-全部数据-${todayStr()}.zip`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  toast(`zip 打包好啦：data.json + ${nPhotos} 张照片 ♡`);
+  return blob;
+}
+
+async function importZipFile(file) {
+  try {
+    const entries = await readZip(await file.arrayBuffer());
+    const dj = entries.find(e => e.name === 'data.json');
+    if (!dj) { toast('这个 zip 里没有 data.json ˃̣̣̥᷄⌓˂̣̣̥᷅'); return; }
+    const obj = JSON.parse(new TextDecoder().decode(dj.data));
+    const d = obj.data || obj;
+    const nDaily = (d.cc_daily || []).length;
+    if (!confirm(`确认用这个 zip 恢复吗？\n\n里面有：日常 ${nDaily} 条 · 照片文件 ${entries.length - 1} 个\n（会覆盖当前设备上的数据）`)) return;
+
+    const map = {};
+    entries.forEach(e => { if (e.name.startsWith('photos/')) map[e.name] = e.data; });
+    const put = v => {
+      if (typeof v !== 'string' || !v.startsWith('zip:')) return v;
+      const name = v.slice(4);
+      const u8 = map[name];
+      if (!u8) return v;
+      const ext = (name.split('.').pop() || '').toLowerCase();
+      const mime = ext === 'png' ? 'image/png' : ext === 'gif' ? 'image/gif'
+        : ext === 'webp' ? 'image/webp' : 'image/jpeg';
+      return u8ToDataURL(u8, mime);
+    };
+    (d.cc_daily || []).forEach(r => { r.img = put(r.img); });
+    if (d.cc_cover) d.cc_cover = put(d.cc_cover);
+
+    BACKUP_KEYS.forEach(k => { if (d[k] !== undefined) Store.set(k, d[k]); });
+    toast('zip 恢复成功，正在重新载入 ♡');
+    setTimeout(() => location.reload(), 700);
+  } catch (e) {
+    console.warn('[zip]', e);
+    toast('这个 zip 打不开，可能不是本站导出的 ˃̣̣̥᷄⌓˂̣̣̥᷅');
+  }
+}
+
 function exportBackup() {
   const data = {
     app: 'cc-love-site',
@@ -1793,6 +1978,14 @@ document.getElementById('btnStats').onclick = () => { location.hash = '#stats'; 
 document.getElementById('btnYear').onclick = () => { location.hash = '#year'; };
 document.getElementById('btnCal').onclick = () => { location.hash = '#calendar'; };
   /* 📅 周报（v1.7.5） */
+  const bze = document.getElementById('btnZipExport');
+  if (bze) bze.onclick = () => exportZip();
+  const bzi = document.getElementById('btnZipImport');
+  const zfi = document.getElementById('zipFile');
+  if (bzi && zfi) {
+    bzi.onclick = () => zfi.click();
+    zfi.onchange = () => { if (zfi.files && zfi.files[0]) importZipFile(zfi.files[0]); };
+  }
   const bsh = document.getElementById('btnSharePage');
   if (bsh) bsh.onclick = () => openShareBuilder();
   const bmap = document.getElementById('btnMap');
