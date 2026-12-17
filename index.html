@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="css/style.css?v=1.7.7">
+<link rel="stylesheet" href="css/style.css?v=1.7.8">
 </head>
 <body>
 
@@ -476,8 +476,26 @@
       <div class="card st-panel">
         <h3 class="st-h">📍 一起去过的地方</h3>
         <div class="st-places" id="stPlaces"></div>
+        <p class="map-entry"><button class="btn btn-ghost" id="btnMap">🗺 在地图上看我们的足迹</button></p>
       </div>
 
+    </section>
+
+    <!-- ============ 我们的足迹地图（v1.7.8） ============ -->
+    <section id="page-map" class="page">
+      <div class="page-head">
+        <h2 class="page-title">🗺 我们的足迹</h2>
+        <p class="page-sub">填过的每一个「📍 地点」，都落在地图上啦</p>
+      </div>
+      <div class="wk-cards" id="mapCards"></div>
+      <div class="card map-wrap">
+        <div class="map-box" id="mapBox"></div>
+      </div>
+      <div class="card st-panel">
+        <h3 class="st-h">📍 去过的地方</h3>
+        <div class="map-list" id="mapList"></div>
+      </div>
+      <p class="wk-sum" id="mapSum"></p>
     </section>
 
     <!-- ============ 年度报告（v1.6.1） ============ -->
@@ -615,7 +633,7 @@
       <span class="footer-dot">·</span>
       <button class="footer-link" id="btnMe" title="切换我是谁">🤝 选身份</button>
     </p>
-    <p class="footer-ver">v1.7.7 · ccandxtyhome.info · <button id="secBadge" class="sec-badge">🔒 云端自检中…</button></p>
+    <p class="footer-ver">v1.7.8 · ccandxtyhome.info · <button id="secBadge" class="sec-badge">🔒 云端自检中…</button></p>
   </footer>
 </div>
 
@@ -715,11 +733,11 @@
 <!-- 小吐司提示 -->
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="js/data.js?v=1.7.7"></script>
-<script src="js/config.js?v=1.7.7"></script>
-<script src="js/sync.js?v=1.7.7"></script>
-<script src="js/lock.js?v=1.7.7"></script>
-<script src="js/festival.js?v=1.7.7"></script>
-<script src="js/app.js?v=1.7.7"></script>
+<script src="js/data.js?v=1.7.8"></script>
+<script src="js/config.js?v=1.7.8"></script>
+<script src="js/sync.js?v=1.7.8"></script>
+<script src="js/lock.js?v=1.7.8"></script>
+<script src="js/festival.js?v=1.7.8"></script>
+<script src="js/app.js?v=1.7.8"></script>
 </body>
 </html>

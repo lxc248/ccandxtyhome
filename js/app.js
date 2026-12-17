@@ -47,7 +47,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 /* ---------- 路由 ---------- */
 function route() {
   const hash = location.hash.replace('#', '') || 'home';
-  const valid = ['home', 'daily', 'anniversary', 'wishes', 'memories', 'capsules', 'notes', 'quiz', 'festival', 'story', 'letter', 'stats', 'year', 'calendar', 'week', 'game'];
+  const valid = ['home', 'daily', 'anniversary', 'wishes', 'memories', 'capsules', 'notes', 'quiz', 'festival', 'story', 'letter', 'stats', 'year', 'calendar', 'week', 'game', 'map'];
   const page = valid.includes(hash) ? hash : 'home';
 
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -82,6 +82,7 @@ function render(page) {
   if (page === 'calendar')    renderCalendar();
   if (page === 'week')        renderWeek();
   if (page === 'game') { renderGame(); renderGameTabs(gameTab); }
+  if (page === 'map')         renderMap();
   if (typeof renderBadges === 'function') renderBadges();
   observeReveal();
 }
@@ -1792,6 +1793,8 @@ document.getElementById('btnStats').onclick = () => { location.hash = '#stats'; 
 document.getElementById('btnYear').onclick = () => { location.hash = '#year'; };
 document.getElementById('btnCal').onclick = () => { location.hash = '#calendar'; };
   /* 📅 周报（v1.7.5） */
+  const bmap = document.getElementById('btnMap');
+  if (bmap) bmap.onclick = () => { location.hash = '#map'; };
   const bgm = document.getElementById('btnGame');
   if (bgm) bgm.onclick = () => { location.hash = '#game'; };
   const mgr = document.getElementById('mgRestart');
@@ -2681,6 +2684,152 @@ function ggShowResult() {
   const b = document.getElementById('ggBack');
   if (b) b.onclick = () => renderGuessHome();
   ggState = null;
+}
+
+/* ---------- 🗺 我们的足迹地图（v1.7.8） ---------- */
+const CC_GEO = {
+  '武汉': [30.5928, 114.3055], '江汉路': [30.5852, 114.2967], '东湖': [30.5470, 114.3690],
+  '光谷': [30.5065, 114.4040], '欢乐谷': [30.5000, 114.4140], '江滩': [30.5980, 114.2960],
+  '黄鹤楼': [30.5446, 114.3003], '户部巷': [30.5496, 114.3009],
+  '成都': [30.5728, 104.0668], '春熙路': [30.6570, 104.0810], '宽窄巷子': [30.6690, 104.0540],
+  '重庆': [29.5630, 106.5516], '洪崖洞': [29.5634, 106.5810], '解放碑': [29.5570, 106.5770],
+  '大理': [25.6065, 100.2676], '洱海': [25.7900, 100.1800], '古城': [25.6930, 100.1610],
+  '丽江': [26.8721, 100.2299], '昆明': [25.0389, 102.7183], '西双版纳': [22.0017, 100.7978],
+  '北京': [39.9042, 116.4074], '上海': [31.2304, 121.4737], '广州': [23.1291, 113.2644],
+  '深圳': [22.5431, 114.0579], '杭州': [30.2741, 120.1551], '西湖': [30.2470, 120.1490],
+  '西安': [34.3416, 108.9398], '南京': [32.0603, 118.7969], '长沙': [28.2282, 112.9388],
+  '厦门': [24.4798, 118.0894], '青岛': [36.0671, 120.3826], '三亚': [18.2528, 109.5119],
+  '苏州': [31.2989, 120.5853], '天津': [39.0842, 117.2009], '郑州': [34.7466, 113.6254],
+  '哈尔滨': [45.8038, 126.5349], '沈阳': [41.8057, 123.4315], '大连': [38.9140, 121.6147],
+  '济南': [36.6512, 117.1201], '合肥': [31.8206, 117.2272], '福州': [26.0745, 119.2965],
+  '贵阳': [26.6477, 106.6302], '南宁': [22.8170, 108.3665], '海口': [20.0444, 110.3414],
+  '香港': [22.3193, 114.1694], '澳门': [22.1987, 113.5439], '台北': [25.0330, 121.5654],
+  '奈良': [34.6851, 135.8048], '京都': [35.0116, 135.7681], '东京': [35.6762, 139.6503],
+  '大阪': [34.6937, 135.5023], '首尔': [37.5665, 126.9780], '曼谷': [13.7563, 100.5018],
+  '新加坡': [1.3521, 103.8198], '巴黎': [48.8566, 2.3522], '伦敦': [51.5074, -0.1278],
+};
+
+let ccMap = null, leafletPromise = null;
+
+function loadLeaflet() {
+  if (window.L) return Promise.resolve(true);
+  if (leafletPromise) return leafletPromise;
+  leafletPromise = new Promise(res => {
+    try {
+      const css = document.createElement('link');
+      css.rel = 'stylesheet';
+      css.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
+      document.head.appendChild(css);
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';
+      s.onload = () => res(!!window.L);
+      s.onerror = () => res(false);
+      document.head.appendChild(s);
+    } catch (e) { res(false); }
+    setTimeout(() => res(!!window.L), 9000);
+  });
+  return leafletPromise;
+}
+
+function geoOf(place) {
+  if (!place) return null;
+  let best = null;
+  Object.keys(CC_GEO).forEach(k => {
+    if (place.indexOf(k) >= 0 && (!best || k.length > best.length)) best = k;
+  });
+  if (!best) return null;
+  const [lat, lng] = CC_GEO[best];
+  let h = 0;
+  for (let i = 0; i < place.length; i++) h = (h * 31 + place.charCodeAt(i)) & 0xffff;
+  const j1 = ((h % 1000) / 1000 - 0.5) * 0.02;
+  const j2 = (((h >> 5) % 1000) / 1000 - 0.5) * 0.02;
+  return { key: best, lat: lat + j1, lng: lng + j2 };
+}
+
+function renderMap() {
+  const daily = Store.get('cc_daily', []) || [];
+  const spots = {};
+  daily.forEach(r => {
+    const p = String(r.place || '').trim();
+    if (!p) return;
+    if (!spots[p]) spots[p] = { name: p, count: 0, first: r.date, last: r.date, emoji: r.emoji || '📍' };
+    spots[p].count++;
+    if (r.date < spots[p].first) spots[p].first = r.date;
+    if (r.date > spots[p].last) spots[p].last = r.date;
+  });
+  const list = Object.values(spots).sort((a, b) => b.count - a.count);
+  const withGeo = list.filter(s => geoOf(s.name));
+  const cities = [...new Set(withGeo.map(s => geoOf(s.name).key))];
+
+  const cardsEl = document.getElementById('mapCards');
+  if (cardsEl) cardsEl.innerHTML = [
+    [list.length, '个地方'], [cities.length, '个城市'], [daily.filter(r => r.place).length, '条记录带地点'],
+    [list.length ? list.length : 0, '个足迹'],
+  ].slice(0, 3).map(c => `<div class="st-card"><div class="st-num">${c[0]}</div><div class="st-lb">${c[1]}</div></div>`).join('');
+
+  const listEl = document.getElementById('mapList');
+  if (listEl) {
+    listEl.innerHTML = list.length
+      ? list.map(s => {
+        const ok = !!geoOf(s.name);
+        return `<div class="map-row">
+          <span class="map-row-e">${s.emoji}</span>
+          <span class="map-row-n">${esc(s.name)}</span>
+          <span class="map-row-c">${s.count} 次</span>
+          <span class="map-row-d">${esc(s.last || '')}</span>
+          ${ok ? '' : '<span class="map-row-x">未定位</span>'}
+        </div>`;
+      }).join('')
+      : `<div class="empty" style="padding:12px 0"><p>还没有地点 —— 写日常时填一下「📍 地点」就会出现啦</p></div>`;
+  }
+
+  const sumEl = document.getElementById('mapSum');
+  if (sumEl) {
+    sumEl.textContent = list.length
+      ? `我们去过 ${list.length} 个地方，走过 ${cities.length || '—'} 个城市 · 地图上每一个点，都是一天 ♡`
+      : '';
+  }
+
+  const box = document.getElementById('mapBox');
+  if (!box) return;
+  if (!list.length) {
+    box.innerHTML = `<div class="empty" style="padding:26px 0"><p>地图上还空着 —— 去写一条带「📍 地点」的日常吧</p></div>`;
+    return;
+  }
+  if (!withGeo.length) {
+    box.innerHTML = `<div class="empty" style="padding:26px 0"><p>这些地方我还不认识 —— 试着写成「武汉·江汉路」「成都」这种带城市的名字</p></div>`;
+    return;
+  }
+  box.innerHTML = '<div class="map-loading">地图加载中…</div>';
+  loadLeaflet().then(ok => {
+    if (!ok) { box.innerHTML = '<div class="empty" style="padding:26px 0"><p>地图库没加载出来（可能没网）—— 下面是地点清单</p></div>'; return; }
+    if (ccMap) { try { ccMap.remove(); } catch (e) {} ccMap = null; }
+    box.innerHTML = '';
+    const L = window.L;
+    try {
+      ccMap = L.map(box, { scrollWheelZoom: false });
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 18, attribution: '© OpenStreetMap contributors',
+      }).addTo(ccMap);
+      withGeo.forEach(s => {
+        const g = geoOf(s.name);
+        const ic = L.divIcon({
+          className: 'cc-pin',
+          html: `<span>${s.emoji}</span><b>${s.count}</b>`,
+          iconSize: [36, 36], iconAnchor: [18, 34],
+        });
+        L.marker([g.lat, g.lng], { icon: ic }).addTo(ccMap)
+          .bindPopup(`<b>${esc(s.name)}</b><br>去了 ${s.count} 次 · ${esc(s.last)}`);
+      });
+      if (withGeo.length === 1) {
+        const g = geoOf(withGeo[0].name);
+        ccMap.setView([g.lat, g.lng], 12);
+      } else {
+        ccMap.fitBounds(withGeo.map(s => { const g = geoOf(s.name); return [g.lat, g.lng]; }), { padding: [30, 30] });
+      }
+      setTimeout(() => { try { ccMap.invalidateSize(); } catch (e) {} }, 250);
+    } catch (e) { console.warn('[map]', e); }
+  });
 }
 
 function renderCalendar() {
