@@ -44,7 +44,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 /* ---------- 路由 ---------- */
 function route() {
   const hash = location.hash.replace('#', '') || 'home';
-  const valid = ['home', 'daily', 'anniversary', 'wishes', 'memories', 'capsules', 'notes', 'quiz', 'festival', 'story', 'letter', 'stats'];
+  const valid = ['home', 'daily', 'anniversary', 'wishes', 'memories', 'capsules', 'notes', 'quiz', 'festival', 'story', 'letter', 'stats', 'year'];
   const page = valid.includes(hash) ? hash : 'home';
 
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -75,6 +75,7 @@ function render(page) {
   if (page === 'story')       renderStory();
   if (page === 'letter')      renderLetters();
   if (page === 'stats')       renderStats();
+  if (page === 'year')        renderYear();
   if (typeof renderBadges === 'function') renderBadges();
   observeReveal();
 }
@@ -1601,6 +1602,7 @@ document.getElementById('btnReport').onclick = () => openReport();
 document.getElementById('btnCard').onclick = () => openCardModal();
 document.getElementById('btnFest').onclick = () => { location.hash = '#festival'; };
 document.getElementById('btnStats').onclick = () => { location.hash = '#stats'; };
+document.getElementById('btnYear').onclick = () => { location.hash = '#year'; };
 document.getElementById('coverEditBtn').onclick = () => pickCover();
 document.getElementById('coverEmptyBtn').onclick = () => pickCover();
 document.getElementById('coverDelBtn').onclick = () => removeCover();
@@ -1791,6 +1793,92 @@ function petAct(kind) {
   renderPet();
   if (after > before) { celebrate(); toast(`小团子长大啦 → Lv.${after} ${PET_NAMES[after - 1]} 🎉`); }
   else toast({ feed: '小团子吃得好开心 ♡', pat: '它蹭了蹭你的手 ♡', play: '一起玩球好开心 ♪' }[kind]);
+}
+
+/* ---------- 年度报告（v1.6.1） ---------- */
+function renderYear() {
+  const Y = String(new Date().getFullYear());
+  const dailyAll = Store.get('cc_daily', []) || [];
+  const daily = dailyAll.filter(r => (r.date || '').startsWith(Y));
+  const wishesAll = Store.get('cc_wishes', []) || [];
+  const letters = (Store.get('cc_letters', []) || []).filter(l => (l.created || '').startsWith(Y));
+  const notes = (Store.get('cc_notes', []) || []).filter(n => (n.created || '').startsWith(Y));
+  const voices = (Store.get('cc_voice', []) || []).filter(v => (v.created || '').startsWith(Y));
+  const photos = daily.filter(r => r.img || r.vid).length;
+
+  const sd = startDate();
+  const from = sd.slice(0, 4) === Y ? new Date(sd + 'T00:00:00') : new Date(Y + '-01-01T00:00:00');
+  const to = new Date(todayStr() + 'T00:00:00');
+  const daysThisYear = Math.max(1, Math.round((to - from) / 86400000) + 1);
+
+  document.getElementById('yrBig').textContent = Y;
+  document.getElementById('yrLine').textContent = `这一年，我们一起走过 ${daysThisYear} 天`;
+  document.getElementById('yrSub').textContent = `从 ${fmtDate(sd)} 开始 · 今天是第 ${loveDays()} 天`;
+
+  const cells = [
+    [daily.length, '条日常'],
+    [photos, '张照片 / 视频'],
+    [letters.length, '封情书'],
+    [notes.length, '条悄悄话'],
+    [voices.length, '条语音'],
+    [`${wishesAll.filter(w => w.done).length}/${wishesAll.length}`, '心愿完成'],
+  ];
+  document.getElementById('yrGrid').innerHTML = cells.map(([n, l]) =>
+    `<div class="yr-cell"><div class="yr-n">${n}</div><div class="yr-l">${l}</div></div>`).join('');
+
+  // 12 个月柱状图
+  const cnt = {};
+  daily.forEach(r => { const m = (r.date || '').slice(5, 7); if (m) cnt[m] = (cnt[m] || 0) + 1; });
+  const max = Math.max(1, ...Object.values(cnt));
+  const bars = [];
+  for (let i = 1; i <= 12; i++) {
+    const m = String(i).padStart(2, '0');
+    const c = cnt[m] || 0;
+    const h = Math.round(c / max * 88) + (c ? 10 : 3);
+    bars.push(`<div class="st-bar" title="${Y}-${m} · ${c} 条"><b>${c || ''}</b><i style="height:${h}px"></i><span>${i}月</span></div>`);
+  }
+  document.getElementById('yrBars').innerHTML = bars.join('');
+
+  // 年度之最
+  const facts = [];
+  const byDay = {};
+  daily.forEach(r => { if (r.date) byDay[r.date] = (byDay[r.date] || 0) + 1; });
+  const bestDay = Object.entries(byDay).sort((a, b) => b[1] - a[1])[0];
+  if (bestDay) facts.push(['🏅 记录最多的一天', `${fmtDate(bestDay[0])} · ${bestDay[1]} 条`]);
+  const longest = daily.slice().sort((a, b) => (b.text || '').length - (a.text || '').length)[0];
+  if (longest && (longest.text || '').length > 20) facts.push(['📝 写得最长的一条', `${longest.title} · ${longest.text.length} 字`]);
+  const em = {};
+  daily.forEach(r => { if (r.emoji) em[r.emoji] = (em[r.emoji] || 0) + 1; });
+  const topEm = Object.entries(em).sort((a, b) => b[1] - a[1])[0];
+  if (topEm) facts.push(['🏆 年度 emoji', `${topEm[0]} × ${topEm[1]} 次`]);
+  const pl = {};
+  daily.forEach(r => { if (r.place) pl[r.place] = (pl[r.place] || 0) + 1; });
+  const topPl = Object.entries(pl).sort((a, b) => b[1] - a[1])[0];
+  if (topPl) facts.push(['📍 最常去的地方', `${topPl[0]} × ${topPl[1]}`]);
+  const longLetter = letters.slice().sort((a, b) => (b.text || '').length - (a.text || '').length)[0];
+  if (longLetter) facts.push(['💌 最长的一封情书', `${longLetter.title} · ${(longLetter.text || '').length} 字`]);
+  const moods = Store.get('cc_moods', {}) || {};
+  const mc = {};
+  Object.keys(moods).forEach(k => { if (k.startsWith(Y)) mc[moods[k]] = (mc[moods[k]] || 0) + 1; });
+  const topMood = Object.entries(mc).sort((a, b) => b[1] - a[1])[0];
+  if (topMood) facts.push(['😊 年度心情', `${topMood[0]} × ${topMood[1]} 天`]);
+  document.getElementById('yrFacts').innerHTML = facts.length
+    ? facts.map(([k, v]) => `<div class="yr-fact"><span>${k}</span><b>${esc(v)}</b></div>`).join('')
+    : `<p class="st-empty">今年还没有数据呢 —— 明年继续写吧 ✏️</p>`;
+
+  // 年度照片：今年最后一张带图的
+  const ph = daily.filter(r => r.img).sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
+  const panel = document.getElementById('yrPhotoPanel');
+  if (ph) {
+    panel.hidden = false;
+    document.getElementById('yrPhoto').innerHTML =
+      `<div class="yr-photo"><img src="${escAttr(ph.img)}" alt=""></div>
+       <div class="yr-photo-cap">${ph.emoji || '✨'} ${esc(ph.title)} · ${fmtDate(ph.date)}</div>`;
+  } else {
+    panel.hidden = true;
+  }
+
+  document.getElementById('yrFoot').textContent = `${Y} 就要结束啦 —— 明年也要一起吃好吃的 ♡`;
 }
 
 /* ---------- 我们的回忆小电影（v1.6.0） ---------- */

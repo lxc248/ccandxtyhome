@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="css/style.css?v=1.6.0">
+<link rel="stylesheet" href="css/style.css?v=1.6.1">
 </head>
 <body>
 
@@ -430,6 +430,34 @@
         <div class="st-places" id="stPlaces"></div>
       </div>
     </section>
+
+    <!-- ============ 年度报告（v1.6.1） ============ -->
+    <section id="page-year" class="page">
+      <div class="page-head">
+        <h2 class="page-title">🎞 我们的年度报告</h2>
+        <p class="page-sub">这一年，我们一起写下的故事</p>
+      </div>
+      <div class="card yr-hero">
+        <div class="yr-emoji">🎉</div>
+        <div class="yr-big" id="yrBig">2026</div>
+        <div class="yr-line" id="yrLine"></div>
+        <div class="yr-sub" id="yrSub"></div>
+      </div>
+      <div class="yr-grid" id="yrGrid"></div>
+      <div class="card yr-panel">
+        <h3 class="st-h">📅 这一年，每个月</h3>
+        <div class="st-bars" id="yrBars"></div>
+      </div>
+      <div class="card yr-panel">
+        <h3 class="st-h">🏆 年度之最</h3>
+        <div class="yr-facts" id="yrFacts"></div>
+      </div>
+      <div class="card yr-panel" id="yrPhotoPanel" hidden>
+        <h3 class="st-h">📸 年度照片</h3>
+        <div id="yrPhoto"></div>
+      </div>
+      <p class="yr-foot" id="yrFoot"></p>
+    </section>
   </main>
 
   <footer class="footer">
@@ -451,8 +479,10 @@
       <button class="footer-link" id="btnStats" title="我们的数据看板">📈 数据</button>
       <span class="footer-dot">·</span>
       <button class="footer-link" id="btnMovie" title="播放我们的回忆小电影">🎬 小电影</button>
+      <span class="footer-dot">·</span>
+      <button class="footer-link" id="btnYear" title="我们的年度报告">🎞 年度报告</button>
     </p>
-    <p class="footer-ver">v1.6.0 · ccandxtyhome.info · <button id="secBadge" class="sec-badge">🔒 云端自检中…</button></p>
+    <p class="footer-ver">v1.6.1 · ccandxtyhome.info · <button id="secBadge" class="sec-badge">🔒 云端自检中…</button></p>
   </footer>
 </div>
 
@@ -528,11 +558,11 @@
 <!-- 小吐司提示 -->
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="js/data.js?v=1.6.0"></script>
-<script src="js/config.js?v=1.6.0"></script>
-<script src="js/sync.js?v=1.6.0"></script>
-<script src="js/lock.js?v=1.6.0"></script>
-<script src="js/festival.js?v=1.6.0"></script>
-<script src="js/app.js?v=1.6.0"></script>
+<script src="js/data.js?v=1.6.1"></script>
+<script src="js/config.js?v=1.6.1"></script>
+<script src="js/sync.js?v=1.6.1"></script>
+<script src="js/lock.js?v=1.6.1"></script>
+<script src="js/festival.js?v=1.6.1"></script>
+<script src="js/app.js?v=1.6.1"></script>
 </body>
 </html>

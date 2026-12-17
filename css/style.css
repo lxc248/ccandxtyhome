@@ -141,6 +141,12 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
   .nav.open{display:flex;animation:lockIn .3s var(--bounce)}
   .nav-link{padding:11px 22px;font-size:17px}
   .top-days{display:none}
+  /* v1.6.1：手机端顶栏不折行、圆钮缩一点 */
+  .topbar{gap:8px;padding:10px 12px}
+  .logo{font-size:15px;letter-spacing:0;gap:6px;flex:none}
+  .logo span{white-space:nowrap}
+  .logo-svg{width:24px}
+  .theme-toggle{font-size:14px;padding:5px 6px;margin-right:2px}
 }
 
 /* ============================================================
@@ -965,6 +971,32 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
+
+/* ============================================================
+   年度报告（v1.6.1）
+   ============================================================ */
+.yr-hero{text-align:center;padding:26px 20px 22px;margin-bottom:16px;
+  background:linear-gradient(160deg,var(--card-cream),var(--card-bg))}
+.yr-emoji{font-size:34px;line-height:1.2;animation:floaty 3s ease-in-out infinite}
+.yr-big{font-family:"Baloo 2",cursive;font-size:62px;line-height:1.05;letter-spacing:2px;color:var(--primary-deep)}
+.yr-line{font-size:17px;margin-top:2px}
+.yr-sub{font-size:13px;color:var(--ink-soft);margin-top:8px}
+.yr-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+@media(max-width:640px){.yr-grid{grid-template-columns:repeat(2,1fr)}}
+.yr-cell{background:var(--card-cream);border:2px solid var(--ink);border-radius:16px;
+  box-shadow:var(--shadow);padding:16px 12px;text-align:center}
+.yr-n{font-family:"Baloo 2",cursive;font-size:26px;color:var(--primary-deep);line-height:1.2}
+.yr-l{font-size:12.5px;color:var(--ink-soft);margin-top:2px}
+.yr-panel{padding:18px;margin-bottom:16px}
+.yr-facts{display:grid;gap:10px}
+.yr-fact{display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:10px 14px;border:2px solid var(--line);border-radius:12px;
+  background:var(--card-cream);font-size:14px}
+.yr-fact b{font-size:14px;color:var(--primary-deep);text-align:right}
+.yr-photo img{width:100%;max-height:420px;object-fit:cover;border-radius:14px;
+  border:2px solid var(--ink);display:block}
+.yr-photo-cap{font-size:13px;color:var(--ink-soft);margin-top:10px;text-align:center}
+.yr-foot{text-align:center;font-size:14px;color:var(--ink-soft);margin:10px 0 4px}
 
 /* ============================================================
    我们的回忆小电影（v1.6.0）
