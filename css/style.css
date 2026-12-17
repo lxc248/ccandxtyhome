@@ -973,6 +973,17 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 }
 
 /* ============================================================
+   双人身份（v1.7.3）
+   ============================================================ */
+.me-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.me-card{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 10px;
+  border:2px dashed var(--line);border-radius:16px;background:var(--card-cream);
+  font-family:inherit;font-size:15px;color:var(--ink);transition:all .2s var(--bounce)}
+.me-card img{width:76px;height:76px}
+.me-card:hover{transform:translateY(-2px)}
+.me-card.on{border:2px solid var(--ink);background:var(--primary);color:#fff;box-shadow:var(--shadow-sm)}
+
+/* ============================================================
    体验打磨（v1.6.11）
    ============================================================ */
 .scroll-prog{position:fixed;left:0;top:0;height:3px;width:0;z-index:120;border-radius:0 3px 3px 0;

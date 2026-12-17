@@ -25,6 +25,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.addEventListener('hashchange', route);
     if (typeof renderSecurityBadge === 'function') renderSecurityBadge();
     if (typeof showSplash === 'function') showSplash();
+    setTimeout(() => { if (!meCode()) { try { openMePicker(true); } catch (e) {} } }, 2200);
     setTimeout(() => { if (typeof maybeNotify === 'function') maybeNotify(); }, 1500);
 
     /* v1.5.0：切回页面 → 自动再拉一次云端（不用手动刷新了） */
@@ -451,7 +452,7 @@ function openDailyModal(id = null) {
       </div></div>
     <div class="f-field"><label class="f-label">谁写的 ✍️</label>
       <div class="f-emoji-row" id="f_authors">
-        ${[CC.BOY.name, CC.GIRL.name, '我们'].map(a => `<button class="f-chip ${((r && r.author) || '我们')===a?'on':''}" data-a="${a}">${a}</button>`).join('')}
+        ${[CC.BOY.name, CC.GIRL.name, '我们'].map(a => `<button class="f-chip ${((r && r.author) || (meCode() ? meName() : '我们'))===a?'on':''}" data-a="${a}">${a}</button>`).join('')}
       </div></div>
     <div class="f-field"><label class="f-label">标题</label>
       <input class="f-input" id="f_title" maxlength="30" placeholder="比如：好天气春游" value="${r ? escAttr(r.title) : ''}"></div>
@@ -509,7 +510,7 @@ function openDailyModal(id = null) {
   modalState.emoji = r ? (r.emoji || '✨') : '✨';
   modalState.img = r && r.img ? r.img : null;
   modalState.vidFile = null;
-  modalState.author = r ? (r.author || '我们') : '我们';
+  modalState.author = r ? (r.author || '我们') : (meCode() ? meName() : '我们');
   document.querySelectorAll('#f_authors .f-chip').forEach(b => b.onclick = () => {
     document.querySelectorAll('#f_authors .f-chip').forEach(x => x.classList.remove('on'));
     b.classList.add('on');
@@ -841,8 +842,8 @@ function renderNotes() {
 function openNoteModal(id = null) {
   const n = id ? Store.get('cc_notes', []).find(x => x.id === id) : null;
   const people = [CC.BOY.name, CC.GIRL.name];
-  modalState.noteFrom = n ? n.from : CC.BOY.name;
-  modalState.noteTo = n ? n.to : CC.GIRL.name;
+  modalState.noteFrom = n ? n.from : (meCode() ? meName() : CC.BOY.name);
+  modalState.noteTo = n ? n.to : (meCode() ? otherName() : CC.GIRL.name);
   openModal(n ? '修改悄悄话' : '写一句悄悄话 💌', `
     <div class="f-field"><label class="f-label">从</label>
       <div class="f-emoji-row" id="f_from">
@@ -1796,6 +1797,8 @@ document.getElementById('btnCal').onclick = () => { location.hash = '#calendar';
   if (aic) aic.onclick = () => annivIcs();
   const hcb = document.getElementById('homeCfgBtn');
   if (hcb) hcb.onclick = () => openHomeSettings();
+  const bme = document.getElementById('btnMe');
+  if (bme) bme.onclick = () => openMePicker(false);
   const yib = document.getElementById('yearImgBtn');
   if (yib) yib.onclick = () => yearShareImage();
   const mbs = document.getElementById('memSelectBtn');
@@ -1999,6 +2002,45 @@ function petAct(kind) {
   renderPet();
   if (after > before) { celebrate(); toast(`小团子长大啦 → Lv.${after} ${PET_NAMES[after - 1]} 🎉`); }
   else toast({ feed: '小团子吃得好开心 ♡', pat: '它蹭了蹭你的手 ♡', play: '一起玩球好开心 ♪' }[kind]);
+}
+
+/* ---------- 双人身份（v1.7.3） ---------- */
+const ME_KEY = 'cc_me';
+
+function meCode() {
+  const v = Store.get(ME_KEY);
+  return (v === 'cc' || v === 'girl') ? v : '';
+}
+function meName() {
+  const c = meCode();
+  return c === 'cc' ? CC.BOY.name : c === 'girl' ? CC.GIRL.name : '我们';
+}
+function otherName() {
+  const c = meCode();
+  return c === 'cc' ? CC.GIRL.name : c === 'girl' ? CC.BOY.name : CC.GIRL.name;
+}
+function applyMe() {
+  const el = document.getElementById('btnMe');
+  if (el) el.textContent = meCode() ? `🤝 我是 ${meName()}` : '🤝 选身份';
+}
+
+function openMePicker(first) {
+  openModal(first ? '你是谁呀？🤝' : '切换身份 🤝', `
+    <p class="hm-tip">选一下你是 ${CC.BOY.name} 还是 ${CC.GIRL.name} ——
+      以后你写的日常/悄悄话/情书会默认署你的名字，两个人的记录也分得清</p>
+    <div class="me-grid">
+      <button class="me-card ${meCode() === 'cc' ? 'on' : ''}" data-me="cc">
+        <img src="img/avatar-cc.svg" alt=""><b>${CC.BOY.name}</b></button>
+      <button class="me-card ${meCode() === 'girl' ? 'on' : ''}" data-me="girl">
+        <img src="img/avatar-xty.svg" alt=""><b>${CC.GIRL.name}</b></button>
+    </div>
+  `, () => true);
+  document.querySelectorAll('.me-card').forEach(b => b.onclick = () => {
+    Store.set(ME_KEY, b.dataset.me);
+    applyMe();
+    document.querySelectorAll('.me-card').forEach(x => x.classList.toggle('on', x === b));
+    toast(`你好，${meName()} ♡`);
+  });
 }
 
 /* ---------- 首页模块开关（v1.6.6） ---------- */
@@ -3120,8 +3162,8 @@ function delLetter() {
 function openLetterModal(id = null) {
   const l = id ? (Store.get('cc_letters', []) || []).find(x => x.id === id) : null;
   const people = [CC.BOY.name, CC.GIRL.name];
-  modalState.letterTo = l ? l.to : CC.GIRL.name;
-  modalState.letterFrom = l ? l.from : CC.BOY.name;
+  modalState.letterTo = l ? l.to : (meCode() ? otherName() : CC.GIRL.name);
+  modalState.letterFrom = l ? l.from : (meCode() ? meName() : CC.BOY.name);
 
   openModal(l ? '编辑情书' : '写一封情书 💌', `
     <div class="f-field"><label class="f-label">写给谁</label>
