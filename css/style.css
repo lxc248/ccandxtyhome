@@ -1103,6 +1103,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 /* ============================================================
    年度报告（v1.6.1）
    ============================================================ */
+.yr-share{text-align:center;margin:0 0 12px}
 .yr-hero{text-align:center;padding:26px 20px 22px;margin-bottom:16px;
   background:linear-gradient(160deg,var(--card-cream),var(--card-bg))}
 .yr-emoji{font-size:34px;line-height:1.2;animation:floaty 3s ease-in-out infinite}

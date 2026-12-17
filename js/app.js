@@ -1866,6 +1866,8 @@ document.getElementById('btnCal').onclick = () => { location.hash = '#calendar';
   if (aic) aic.onclick = () => annivIcs();
   const hcb = document.getElementById('homeCfgBtn');
   if (hcb) hcb.onclick = () => openHomeSettings();
+  const yib = document.getElementById('yearImgBtn');
+  if (yib) yib.onclick = () => yearShareImage();
   const mbs = document.getElementById('memSelectBtn');
   if (mbs) mbs.onclick = () => { memSelecting = !memSelecting; memSel.clear(); renderMemories(); updateMemBar(); };
   const mdel = document.getElementById('memDel');
@@ -2227,6 +2229,139 @@ function saveDQ() {
   Sync.push('cc_dq', all);
   renderDQ();
   toast(cc && girl ? '今天的答案都存好啦 ♡' : '存好了 —— 等 TA 来答 ♡');
+}
+
+/* ---------- 年度报告 → 分享长图（v1.6.10） ---------- */
+async function yearShareImage() {
+  try { await document.fonts.ready; } catch (e) {}
+  const Y = String(new Date().getFullYear());
+  const dailyAll = Store.get('cc_daily', []) || [];
+  const daily = dailyAll.filter(r => (r.date || '').startsWith(Y));
+  const wishesAll = Store.get('cc_wishes', []) || [];
+  const photos = daily.filter(r => r.img || r.vid).length;
+  const letters = (Store.get('cc_letters', []) || []).filter(l => (l.created || '').startsWith(Y)).length;
+  const notes = (Store.get('cc_notes', []) || []).filter(n => (n.created || '').startsWith(Y)).length;
+  const voices = (Store.get('cc_voice', []) || []).filter(v => (v.created || '').startsWith(Y)).length;
+
+  const sd = startDate();
+  const from = sd.slice(0, 4) === Y ? new Date(sd + 'T00:00:00') : new Date(Y + '-01-01T00:00:00');
+  const to = new Date(todayStr() + 'T00:00:00');
+  const daysThisYear = Math.max(1, Math.round((to - from) / 86400000) + 1);
+
+  const W = 1080, H = 1600;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const ink = '#5D4037', soft = '#8D6E63', primary = '#FF7043';
+  const CNY = '"ZCOOL KuaiLe","PingFang SC","Microsoft YaHei",sans-serif';
+
+  // 背景 + 点阵
+  g.fillStyle = '#FFF9F0'; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(255,176,146,.20)';
+  for (let y = 20; y < H; y += 40) for (let x = 20; x < W; x += 40) {
+    g.beginPath(); g.arc(x, y, 2.5, 0, Math.PI * 2); g.fill();
+  }
+
+  g.textAlign = 'center';
+  g.fillStyle = ink; g.font = `64px ${CNY}`;
+  g.fillText(`🎞 我们的 ${Y}`, W / 2, 130);
+  g.fillStyle = soft; g.font = `30px ${CNY}`;
+  g.fillText(`这一年，我们一起走过 ${daysThisYear} 天 · 从 ${fmtDate(sd)} 开始`, W / 2, 185);
+
+  // 6 张数字卡
+  const cells = [
+    [daily.length, '条日常'], [photos, '照片/视频'], [letters, '封情书'],
+    [notes, '条悄悄话'], [voices, '条语音'], [`${wishesAll.filter(w => w.done).length}/${wishesAll.length}`, '心愿完成'],
+  ];
+  const cw = 300, ch = 150, gap = 30, x0 = (W - (cw * 3 + gap * 2)) / 2;
+  cells.forEach((cell, i) => {
+    const cx = x0 + (i % 3) * (cw + gap);
+    const cy = 240 + Math.floor(i / 3) * (ch + gap);
+    g.fillStyle = '#FFF3E0'; g.strokeStyle = ink; g.lineWidth = 6;
+    rr(g, cx, cy, cw, ch, 36); g.fill(); g.stroke();
+    g.fillStyle = primary; g.font = 'bold 56px "Baloo 2","PingFang SC",sans-serif';
+    g.fillText(String(cell[0]), cx + cw / 2, cy + 88);
+    g.fillStyle = soft; g.font = `26px ${CNY}`;
+    g.fillText(cell[1], cx + cw / 2, cy + 128);
+  });
+
+  // 12 个月柱状图
+  const cnt = {};
+  daily.forEach(r => { const m = (r.date || '').slice(5, 7); if (m) cnt[m] = (cnt[m] || 0) + 1; });
+  const max = Math.max(1, ...Object.values(cnt));
+  const bx0 = 110, bw = (W - bx0 * 2) / 12, baseY = 890, chartH = 170;
+  g.textAlign = 'left';
+  g.fillStyle = ink; g.font = `34px ${CNY}`;
+  g.fillText('📅 这一年，每个月', 70, 640);
+  g.textAlign = 'center';
+  for (let i = 1; i <= 12; i++) {
+    const m = String(i).padStart(2, '0');
+    const c2 = cnt[m] || 0;
+    const h = Math.round(c2 / max * chartH) + (c2 ? 10 : 3);
+    const x = bx0 + (i - 1) * bw + bw / 2;
+    g.fillStyle = '#FFB5C2';
+    g.strokeStyle = ink; g.lineWidth = 4;
+    rr(g, x - 22, baseY - h, 44, h, 10); g.fill(); g.stroke();
+    g.fillStyle = ink; g.font = `24px "Baloo 2",sans-serif`;
+    if (c2) g.fillText(String(c2), x, baseY - h - 12);
+    g.fillStyle = soft; g.font = `22px ${CNY}`;
+    g.fillText(`${i}月`, x, baseY + 34);
+  }
+
+  // 年度之最
+  const facts = [];
+  const byDay = {};
+  daily.forEach(r => { if (r.date) byDay[r.date] = (byDay[r.date] || 0) + 1; });
+  const bestDay = Object.entries(byDay).sort((a, b) => b[1] - a[1])[0];
+  if (bestDay) facts.push(['🏅 记录最多的一天', `${fmtDate(bestDay[0])} · ${bestDay[1]} 条`]);
+  const em = {};
+  daily.forEach(r => { if (r.emoji) em[r.emoji] = (em[r.emoji] || 0) + 1; });
+  const topEm = Object.entries(em).sort((a, b) => b[1] - a[1])[0];
+  if (topEm) facts.push(['🏆 年度 emoji', `${topEm[0]} × ${topEm[1]} 次`]);
+  const pl = {};
+  daily.forEach(r => { if (r.place) pl[r.place] = (pl[r.place] || 0) + 1; });
+  const topPl = Object.entries(pl).sort((a, b) => b[1] - a[1])[0];
+  if (topPl) facts.push(['📍 最常去的地方', `${topPl[0]} × ${topPl[1]}`]);
+  const moods = Store.get('cc_moods', {}) || {};
+  const mc = {};
+  Object.keys(moods).forEach(k => { if (k.startsWith(Y)) mc[moods[k]] = (mc[moods[k]] || 0) + 1; });
+  const topMood = Object.entries(mc).sort((a, b) => b[1] - a[1])[0];
+  if (topMood) facts.push(['😊 年度心情', `${topMood[0]} × ${topMood[1]} 天`]);
+
+  g.textAlign = 'left';
+  g.fillStyle = ink; g.font = `34px ${CNY}`;
+  g.fillText('🏆 年度之最', 70, 990);
+  facts.slice(0, 4).forEach((f, i) => {
+    const y = 1030 + i * 82;
+    g.fillStyle = '#FFF3E0'; g.strokeStyle = '#FFD9B8'; g.lineWidth = 4;
+    rr(g, 70, y, W - 140, 68, 22); g.fill(); g.stroke();
+    g.fillStyle = ink; g.font = `30px ${CNY}`;
+    g.fillText(f[0], 100, y + 45);
+    g.textAlign = 'right';
+    g.fillStyle = primary; g.font = `30px ${CNY}`;
+    g.fillText(f[1], W - 100, y + 45);
+    g.textAlign = 'left';
+  });
+
+  // 落款
+  g.textAlign = 'center';
+  g.fillStyle = ink; g.font = `40px ${CNY}`;
+  g.fillText(`${CC.BOY.name}  ♡  ${CC.GIRL.name}`, W / 2, H - 150);
+  g.fillStyle = soft; g.font = `26px ${CNY}`;
+  g.fillText(`今天是第 ${loveDays()} 天 · ccandxtyhome.info`, W / 2, H - 90);
+
+  c.toBlob(blob => {
+    if (!blob) { toast('生成失败了，再试一次'); return; }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `我们的${Y}年度报告.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
+    toast('长图已保存 —— 发到微信里给她看吧 📤');
+  }, 'image/png');
 }
 
 /* ---------- 日历视图（v1.6.2） ---------- */
