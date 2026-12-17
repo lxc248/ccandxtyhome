@@ -64,7 +64,7 @@ function render(page) {
   renderDays();
   if (page !== 'festival' && typeof Festival !== 'undefined') Festival.stop();
   if (page !== 'home' && heroTimerId) { clearInterval(heroTimerId); heroTimerId = null; }   // v1.4.5：离开首页就停掉秒表
-  if (page === 'home')        renderHome();
+  if (page === 'home') { renderHome(); if (typeof applyHomeModules === 'function') applyHomeModules(); }
   if (page === 'daily')       renderDaily();
   if (page === 'anniversary') renderAnniv();
   if (page === 'wishes')      renderWishes();
@@ -1685,6 +1685,8 @@ document.getElementById('btnCal').onclick = () => { location.hash = '#calendar';
   if (anb) anb.onclick = () => annivNotifyOn();
   const aic = document.getElementById('annivIcs');
   if (aic) aic.onclick = () => annivIcs();
+  const hcb = document.getElementById('homeCfgBtn');
+  if (hcb) hcb.onclick = () => openHomeSettings();
   document.getElementById('calNext').onclick = () => { calM++; if (calM > 11) { calM = 0; calY++; } renderCalendar(); };
 document.getElementById('coverEditBtn').onclick = () => pickCover();
 document.getElementById('coverEmptyBtn').onclick = () => pickCover();
@@ -1876,6 +1878,60 @@ function petAct(kind) {
   renderPet();
   if (after > before) { celebrate(); toast(`小团子长大啦 → Lv.${after} ${PET_NAMES[after - 1]} 🎉`); }
   else toast({ feed: '小团子吃得好开心 ♡', pat: '它蹭了蹭你的手 ♡', play: '一起玩球好开心 ♪' }[kind]);
+}
+
+/* ---------- 首页模块开关（v1.6.6） ---------- */
+const HOME_MODULES = [
+  { id: 'cover',    name: '🖼 我们的封面' },
+  { id: 'anniv',    name: '🎂 下一个纪念日' },
+  { id: 'quick',    name: '⚡ 快捷入口' },
+  { id: 'pet',      name: '🐣 小团子' },
+  { id: 'blind',    name: '🎞 回忆盲盒' },
+  { id: 'stats',    name: '📊 小账本条' },
+  { id: 'roulette', name: '🎲 今天一起做什么' },
+  { id: 'quotes',   name: '💬 语录卡' },
+];
+
+function homeHidden() {
+  const v = Store.get('cc_home_hide', []);
+  return Array.isArray(v) ? v : [];
+}
+
+function applyHomeModules() {
+  const hide = new Set(homeHidden());
+  const map = {
+    cover: ['#homeCover', '#coverEmptyBtn'],
+    anniv: ['.next-anniv'],
+    quick: ['.quick-grid'],
+    pet: ['.pet-card'],
+    blind: ['#blindCard'],
+    stats: ['#homeStats'],
+    roulette: ['.roulette'],
+    quotes: ['.quote-grid'],
+  };
+  Object.keys(map).forEach(id => {
+    map[id].forEach(sel => document.querySelectorAll(sel).forEach(el => {
+      if (hide.has(id)) el.hidden = true;
+      else if (id !== 'cover') el.hidden = false;    // 封面自己有「有没有封面」的判断
+    }));
+  });
+}
+
+function openHomeSettings() {
+  const hide = new Set(homeHidden());
+  openModal('🧩 首页显示哪些模块', `
+    <p class="hm-tip">点一下切换显示 / 隐藏（只影响这台设备，两台可以不一样）</p>
+    <div class="hm-grid">
+      ${HOME_MODULES.map(m => `<button class="hm-chip ${hide.has(m.id) ? '' : 'on'}" data-id="${m.id}">${m.name}</button>`).join('')}
+    </div>
+  `, () => true);
+  document.querySelectorAll('.hm-chip').forEach(b => b.onclick = () => {
+    const set = new Set(homeHidden());
+    if (set.has(b.dataset.id)) set.delete(b.dataset.id); else set.add(b.dataset.id);
+    Store.set('cc_home_hide', Array.from(set));
+    b.classList.toggle('on', !set.has(b.dataset.id));
+    applyHomeModules();
+  });
 }
 
 /* ---------- 纪念日提醒 + 导出 .ics（v1.6.5） ---------- */
