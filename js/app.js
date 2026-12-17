@@ -3077,6 +3077,35 @@ function applyTheme(t) {
   });
 })();
 
+/* ---------- 体验打磨：滚动进度条 / 回到顶部 / 空状态 CTA（v1.6.11） ---------- */
+document.addEventListener('DOMContentLoaded', () => {
+  const prog = document.getElementById('scrollProg');
+  const toTop = document.getElementById('toTop');
+  let ticking = false;
+  window.addEventListener('scroll', () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      ticking = false;
+      const h = document.documentElement.scrollHeight - window.innerHeight;
+      const p = h > 0 ? Math.min(100, Math.max(0, window.scrollY / h * 100)) : 0;
+      if (prog) prog.style.width = p + '%';
+      if (toTop) toTop.classList.toggle('on', window.scrollY > 480);
+    });
+  }, { passive: true });
+  if (toTop) toTop.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  // 空状态里的「＋ 去写一条」按钮
+  document.addEventListener('click', e => {
+    const b = e.target.closest('.empty-cta[data-act]');
+    if (!b) return;
+    const act = b.dataset.act;
+    if (act === 'cap') openCapsuleModal();
+    else if (act === 'note') openNoteModal();
+    else if (act === 'letter') openLetterModal();
+  });
+});
+
 /* ---------- 全局搜索的绑定（v1.5.5） ---------- */
 document.addEventListener('DOMContentLoaded', () => {
   const sb = document.getElementById('searchBtn');
