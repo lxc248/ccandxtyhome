@@ -3962,6 +3962,22 @@ function renderStats() {
     ? topPl.map(([p, c]) => `<span class="st-place">📍 ${esc(p)}${c > 1 ? ` ×${c}` : ''}</span>`).join('')
     : `<p class="st-empty">还没记过地点 —— 写日常的时候填一下「📍 地点」就有啦</p>`;
 
+  /* 💾 本地存储占用（v1.8.1 维护版） */
+  const sinfo = document.getElementById('storeInfo');
+  if (sinfo) {
+    let bytes = 0;
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        bytes += (localStorage.getItem(k) || '').length + k.length;
+      }
+    } catch (e) {}
+    const mb = bytes / 1048576;
+    sinfo.textContent = `这台设备本地存了 ${mb.toFixed(2)} MB（浏览器一般上限 ~5 MB）· ` +
+      (mb > 3.5 ? '⚠️ 快满了：先「📦 导出 zip」备份一份，把大照片删掉或只留云端'
+        : '定期「📦 导出 zip」备份一下更安心');
+  }
+
 }
 
 /* ---------- 全局搜索（v1.5.5） ---------- */

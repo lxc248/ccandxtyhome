@@ -1,14 +1,12 @@
 # CC & 小汤圆 · 我们的小家 💗
 
-> 奶油手绘风的情侣记录小站：日常、纪念日、心愿、回忆、时光胶囊、悄悄话。
-> 在一起的日子：**2026 年 8 月 19 日** · 当前版本：**v1.8.0**（更新记录见 [CHANGELOG.md](CHANGELOG.md) · 路线图见 [ROADMAP.md](ROADMAP.md)）
+> 奶油手绘风的情侣记录小站：日常、纪念日、心愿、回忆、时光胶囊、悄悄话、情书、小游戏、足迹地图、数据打包…
+> 在一起的日子：**2026 年 8 月 19 日** · 当前版本：**v1.8.1**（更新记录见 [CHANGELOG.md](CHANGELOG.md) · 路线图见 [ROADMAP.md](ROADMAP.md)）
 >
 > 🔒 HTTPS 已开启 · 📲 可添加到手机主屏幕（manifest + service worker）
-> 数据互通：已接入 Supabase（`js/config.js`）· 🔒 云端数据用暗号（`x-cc-key` 请求头 + RLS）保护
+> 数据互通：已接入 Supabase（`js/config.js`）· 云端数据用暗号（`x-cc-key` 请求头 + RLS 行级策略）保护
 >
-> 暗号：不写在代码里（只有你们俩知道；连输 5 次错会锁 10 分钟）
->
-> 默认暗号：**1314**（长按锁页的两颗心 1.2 秒可改密，改密需先输入当前暗号）
+> 暗号：**不写在代码里**（只有你们俩知道；连输 5 次错会锁 10 分钟；没有「忘记暗号 / 重置」入口）
 
 ## 快速开始（本地预览）
 
@@ -18,46 +16,53 @@ python -m http.server 8000
 # 浏览器打开 http://localhost:8000
 ```
 
-> ⚠️ 不要双击 index.html 直接打开（file:// 下加密功能不可用）
-> 默认暗号：`1314`（长按锁页的两颗心 1.2 秒可改密，改密需先验证当前暗号）
+> ⚠️ 不要双击 `index.html` 直接打开（`file://` 下云同步 / 剪贴板等 API 受限）
+> 本地预览时如果 `js/config.js` 留空 → 自动进入「纯本地模式」（不连云、只有本机数据）
 
-## 功能
+## 页面一览（17 个）
 
 | 页面 | 内容 |
 |---|---|
-| 🔒 密码门 | SHA-256 加密暗号，会话内记住解锁状态 |
-| 🏠 首页 | 相爱天数（自动计算）· 下一个纪念日倒计时 + 进度条 · 每日随机语录 |
-| 📔 日常 | 时间线记录：日期 / 心情 emoji / 标题 / 地点 / 正文 / 照片（自动压缩到 1280px）· 年月筛选 |
-| 🎂 纪念日 | 一周年 / 生日（CC 3.24 · 小汤圆 11.08）/ 100天·520天·777天·1000天·1314天·2000天 里程碑 |
-| 🌠 心愿 | 三格统计 + 筛选 + 勾选完成（预置：去重庆玩一次）|
-| 📸 回忆 | 照片墙 + 灯箱（←→ 翻页 / ESC 关闭）|
+| 🔒 暗号门 | 云端校验（请求头 `x-cc-key` + RLS）；通过后本机记住，会话内免输 |
+| 🏠 首页 | 相爱天数 + 秒表 · 问候语 · 下一个纪念日 · 今日一句 · 今天想对你说 · 小团子宠物 · 今日一题入口 · 首页模块开关 |
+| 📔 日常 | 时间线（日期/emoji/标题/地点/正文/照片/视频/标签）· 年月+标签筛选 · 搜索 · ❤️ 点赞 · 心情日历 |
+| 🎂 纪念日 | 一周年 / 两个生日 / 里程碑（100·520·777·1000·1314·2000 天）/ 自定义 · 🔔 提醒 + 📆 .ics |
+| 🌠 心愿 | 三格统计 · 筛选 · 🎁 认领 · 勾选完成 |
+| 🖼 回忆 | 照片墙（按月分组 / 视频 / 灯箱 / 设封面 / 存原图 / 多选删除） |
+| ⏳ 胶囊 | 时光胶囊（到日子才能拆）|
+| 💌 悄悄话 | 悄悄话 + 🎙 语音留言（波形、点击 seek）+ 已读回执 |
+| ❓ 问答 | 默契小考 + 💭 每日一题 |
+| 🎬 小电影 | 回忆小电影（Canvas 逐帧 + MediaRecorder 导出 mp4/webm）|
+| 💌 情书 | 情书列表 + 阅读浮层（🔊 TTS 朗读）|
+| 📈 数据 | 统计看板 · 谁写的 · 月度柱状 · 30 天心情 · 常做的事 · 去过的地方 · 📦 zip 导出/导入 · 🌐 对外展示页 · 💾 本地存储 |
+| 🗺 足迹 | Leaflet + OSM 地图（地点→图钉）· 城市排行 · 年份筛选 |
+| 🎞 年度报告 | 年度统计 + 📤 分享长图 |
+| 📅 日历 | 全年版（记录 + 心情 + 纪念日）|
+| 📅 周报 | 这一周：条数 / 照片 / 七天心情 / 本周记录 |
+| 🎮 小游戏 | 🃏 记忆翻牌 · 🤔 默契猜词 |
+
+其他：全局搜索（Ctrl/⌘+K）· 4 套主题皮肤 + 深色模式 · 未读红点 · 备份 JSON · 一键装到手机桌面。
 
 ## 数据与同步
 
-- **本地模式**（默认）：数据存 localStorage，零配置直接用
-- **云端同步**（可选）：
-  1. 注册 [Supabase](https://supabase.com)（免费）
-  2. 建表 `cc_data`：`key (text, PK)` · `value (jsonb)` · `updated_at (timestamptz)`
-  3. 把项目的 URL 和 anon key 填进 `js/config.js`
-  4. 两台手机会自动双向同步（远端较新才覆盖本地）
+- 数据存 `localStorage`，同时同步到 Supabase 表 `cc_data(key text PK, value jsonb, updated_at timestamptz)`
+- 数组类数据（日常/心愿/胶囊/悄悄话/纪念日/情书/猜词/今天想对你说）**按 id 合并**，删除写墓碑 `cc_tomb`
+- 照片走 Storage（`cc-photos` 桶，私密）；小图内嵌 base64
+- RLS 策略只放行请求头 `x-cc-key = 暗号` 的请求（SQL 见 [SUPABASE_SQL.md](SUPABASE_SQL.md)，暗号已用占位符）
+- 离线也能用；联网后自动同步（`visibilitychange` 回来会拉一次）
 
 ## 部署（GitHub Pages）
 
 ```bash
-git init && git add -A && git commit -m "init"
-# 建 GitHub 仓库 ccandxtyhome 后：
-git remote add origin https://github.com/lxc248/ccandxtyhome.git
-git push -u origin main
-# 仓库 Settings → Pages → main 分支 → 发布
+git add -A && git commit -m "…"
+git push origin main          # 仓库：lxc248/ccandxtyhome
+# Settings → Pages → main 分支 → 发布；自定义域名 ccandxtyhome.info（CNAME 文件）
 ```
 
-然后在 Northwest 的域名 DNS 里加（指向 GitHub Pages）：
+DNS：
 
 ```
-A     @    185.199.108.153
-A     @    185.199.109.153
-A     @    185.199.110.153
-A     @    185.199.111.153
+A     @    185.199.108.153 / 109 / 110 / 111
 CNAME www  lxc248.github.io
 ```
 
@@ -65,18 +70,32 @@ CNAME www  lxc248.github.io
 
 ```
 cc-love-site/
-├── index.html        # 单页骨架（密码门 + 5 页）
-├── css/style.css      # 全站样式（奶油手绘风）
+├── index.html          # 单页骨架（暗号门 + 17 个 page section + 各种浮层）
+├── css/style.css       # 全站样式（奶油手绘风 / 4 套皮肤 / 深色模式 / 响应式）
 ├── js/
-│   ├── data.js        # 常量 / 工具 / 日期计算 / 图片压缩
-│   ├── config.js      # Supabase 配置（留空 = 纯本地）
-│   ├── sync.js        # 云端同步（可选）
-│   ├── lock.js        # 密码门
-│   └── app.js         # 路由 / 渲染 / 弹窗 / 灯箱
-├── img/               # 手绘 SVG 头像（CC 小熊 & 小汤圆团子）
-└── DESIGN.md          # 设计规范
+│   ├── data.js         # 常量 / 工具 / 日期计算 / 图片压缩 / 题库
+│   ├── config.js       # Supabase 配置（留空 = 纯本地）
+│   ├── sync.js         # 云同步（拉取/推送/合并/墓碑/上传图片）
+│   ├── lock.js         # 暗号门（云端校验）
+│   ├── festival.js     # 节日庆祝页
+│   └── app.js          # 路由 / 渲染 / 弹窗 / 灯箱 / 小游戏 / 地图 / 导出
+├── sw.js               # Service Worker（network-first）
+├── manifest.webmanifest
+├── img/                # 头像 / 图标 / favicon
+└── DESIGN.md · ROADMAP.md · CHANGELOG.md · SUPABASE_SQL.md
 ```
 
 ## 安全说明
 
-密码是客户端 SHA-256 加盐哈希的"软锁"：防路人，不防懂技术的人翻源码。私人照片请知悉这一点（介意的话给 GitHub 仓库设 Private + 换付费托管，或照片只存线上不进 git）。
+- 暗号**不在代码里**，由 Supabase RLS 校验：不带 / 带错 `x-cc-key` 一律返回空
+- 数据只有拿着暗号的人能读；别人拿到 repo 也只有空壳框架
+- 对外分享用「🌐 对外展示页」生成独立 HTML 快照（只含你勾的那几条，不含私密内容）
+
+## 日常维护清单
+
+| 频率 | 做什么 |
+|---|---|
+| 每次更新 | 改 `index.html` 的 `?v=x.y.z` + 页脚版本 → `README` 版本 → `sw.js` 的 `CACHE` → `CHANGELOG` 顶部 |
+| 每周 | 数据页「📦 导出 zip」存一份到手机（双保险）|
+| 每月 | Supabase 里看一眼 `cc_data`（应有 14 行左右）· 确认 RLS 还拦得住（无 header 应返回 `[]`）|
+| 出问题时 | 数据页「📦 从 zip 恢复」；或控制台里看 `localStorage`；换设备就重新输一次暗号（`cc_data_key` 会被重写）|
