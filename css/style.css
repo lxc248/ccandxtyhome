@@ -18,6 +18,7 @@
   --dur-2:.2s;    /* 常规：悬停、按钮、chip */
   --dur-3:.28s;   /* 层级：浮层、页面切换 */
   --dur-4:.5s;    /* 大动效：进度条、庆祝 */
+  --on-primary:#3B241C;   /* 橙色表面上的文字色（v1.9.9，白字对比只有 2.7） */
   --ease-out:cubic-bezier(.22,.9,.3,1);
   --ease-in-out:cubic-bezier(.5,0,.5,1);
 }
@@ -1465,7 +1466,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 
 html[data-theme="dark"]{
   --cream-bg:#1C1614; --card-bg:#292220; --card-cream:#332825;
-  --primary:#FF9C77; --primary-deep:#FFB79E; --primary-text:#FFB79E;
+  --primary:#FF9C77; --primary-deep:#FFB79E; --primary-text:#FFB79E; --on-primary:#241A16;
   --pink:#8E5B6A; --pink-deep:#FF9FC0;
   --butter:#9C7A3F; --mint:#3E6B63;
   --ink:#F3E9DD; --ink-soft:#B5A497; --line:#4E3C33;
@@ -1540,3 +1541,36 @@ html[data-theme="dark"] .logo{color:var(--ink)}
     scroll-behavior:auto!important;
   }
 }
+
+/* ============================================================
+   v1.9.9：深色模式逐页复查 —— 修掉写死的浅色 + 低对比
+   （自动审计：17 页逐页扫 computed color vs background，< 4.0 的全列出来）
+   ============================================================ */
+
+/* 1) 橙色表面上的文字 → 深墨字（白字在 #FF8A65 上只有 2.74，深色 2.04） */
+.btn-primary, .fab, .nav-link.active, .chip.active, .tl-author, .story-chip,
+.quiz-who, .game-tab.active, .me-card.on, .mem-bar-btn:not(.mem-bar-cancel), .hm-chip.on,
+.mem-item.sel::after, .skip-link { color: var(--on-primary); }
+/* 深色的 .chip 大规则会用暗底盖掉 .chip.active 的橙底 → 补回来 */
+html[data-theme="dark"] .chip.active { background: var(--primary); color: var(--on-primary); }
+/* 深色的奶油 / 白底小标签 */
+html[data-theme="dark"] .pet-lv { background:#B8883B; color: var(--on-primary); }
+html[data-theme="dark"] .cc-pin b { background: var(--card-bg); }
+
+/* 2) 写死的白色底 */
+html[data-theme="dark"] .cover-edit,
+html[data-theme="dark"] .cover-del { background:rgba(41,34,32,.92); }
+html[data-theme="dark"] .st-mood.has { background:var(--card-bg); }
+html[data-theme="dark"] .cal-cell.has-rec { background:var(--card-bg); }
+
+/* 3) 状态字：深色下绿 / 红都要提亮一档 */
+html[data-theme="dark"] .sec-badge { color:#8FD79A; }
+html[data-theme="dark"] .sec-badge.off { color:#FF8E8E; }
+
+/* 4) 奶油色表面（深色是暗橄榄）上的浅墨字 → 改深墨字 + 底色提亮 */
+html[data-theme="dark"] .blind-btn,
+html[data-theme="dark"] .tl-author.me { background:#B8883B; color:#241A16; }
+
+/* 5) 小红点白字（两套主题都只有 3.0）→ 换成深一档的红 */
+.badge-dot { background:#C93A3A; }
+

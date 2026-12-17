@@ -90,3 +90,10 @@
 - 新增 `--primary-text`（#B24E2F / #B53B67 / #35784A / #2971A0；深色用 #FFB79E）
   —— 原来橙色系（#FF7043）当文字只有 2.6:1，现在 53 处文字色统一走它，最低 4.61
 - `node tools/check.mjs` 第 10 项会自动算这 5 个主题的对比度，低于 4.5 直接报错
+## 「橙色表面上的文字」令牌（v1.9.9）
+
+- `--on-primary`：放在 `var(--primary)` 底色上的文字色 —— 浅色 `#3B241C`（对比 6.2）、深色 `#241A16`（对比 8.8）
+- 原来这些地方写的是 `color:#fff`：白字在 `#FF8A65` 上只有 **2.74**，深色 `#FF9C77` 只有 **2.04**
+- 用到的地方：`.btn-primary .fab .nav-link.active .chip.active .tl-author .story-chip .quiz-who
+  .game-tab.active .me-card.on .mem-bar-btn:not(.mem-bar-cancel) .hm-chip.on .mem-item.sel::after .skip-link`
+- 深色块 `html[data-theme="dark"] .chip{…}` 会盖掉 `.chip.active` 的橙底 → 末尾显式补回

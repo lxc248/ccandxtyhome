@@ -1,6 +1,27 @@
 # 更新记录 · CC & 小汤圆 · 我们的小家
 
-> 最新在最上面 · 当前版本：**v1.9.8**
+> 最新在最上面 · 当前版本：**v1.9.9**
+
+## v1.9.9 (2026-12-18) —— 🌙 冲 S 级第二波 E：深色模式 17 页逐页复查修复
+
+**做法**：写了个自动审计——在深色主题下逐页（17 页）扫每个有文字的元素，
+算 `computed color` vs 最近一层有底色的 `background-color` 的对比度，< 4.0 全列出来；
+再扫一遍「深色下还亮着的底色」（疑似写死浅色）。**21 条 → 1 条**（只剩一个 emoji 的误报）。
+
+修的东西：
+
+| 问题 | 修法 |
+|---|---|
+| 橙色表面上的**白字**：`#FF8A65` 上 2.74、深色 `#FF9C77` 上 2.04 | 新增 `--on-primary`（浅 #3B241C / 深 #241A16），13 个类统一换掉（`btn-primary/fab/nav-link.active/chip.active/tl-author/story-chip/quiz-who/game-tab.active/me-card.on/mem-bar-btn/hm-chip.on/mem-item.sel::after/skip-link`）|
+| 深色的 `.chip` 大规则把 `.chip.active` 的橙底盖掉了（选中的筛选 chip 变灰） | 末尾显式补回 `html[data-theme="dark"] .chip.active{background:var(--primary);color:var(--on-primary)}` |
+| 写死白底：`.cover-edit / .cover-del`(rgba 白 .92)、`.st-mood.has`、`.cal-cell.has-rec`、`.cc-pin b`（地图角标） | 深色下换成 `rgba(41,34,32,.92)` / `var(--card-bg)` |
+| 深色的奶油底（暗橄榄）配浅墨字 3.3：`.pet-lv`、`.blind-btn`、`.tl-author.me` | 深色下 `#B8883B` + 深墨字（5.4）|
+| 状态字：`.sec-badge` 绿 3.49 / `.sec-badge.off` 红 | 深色下提亮成 `#8FD79A` / `#FF8E8E` |
+| 小红点白字 3.04（两套主题都低） | `.badge-dot` 底色 `#FF5B5B → #C93A3A`（白字 5.06）|
+| 溢出问题：整套深色补丁原来写在样式表中段，被后面的规则覆盖 | 整块搬到 `style.css` **末尾**（级联才赢）|
+
+**复查**：深色下 `daily / quiz / stats / game / week / map …` 17 页自动审计 0 问题（除 emoji 误报）；
+真亮色底只剩 Leaflet 地图控件（正常）。
 
 ## v1.9.8 (2026-12-18) —— ⚡ 冲 S 级第二波 D：性能实测 + 三处低风险优化
 
