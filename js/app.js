@@ -2652,6 +2652,289 @@ const Movie = (() => {
   return { open, close, next, prev, setPlaying, isOpen: () => !document.getElementById('movie').hidden, isPlaying: () => playing };
 })();
 
+/* ---------- 导出真正的视频（v1.7.0） ----------
+   canvas 逐帧画 → captureStream(30) + MediaRecorder → .webm 下载
+   还带 WebAudio 合成的背景音乐（混进视频里） */
+const MovieExport = (() => {
+  const W = 720, H = 1280, SLIDE = 3.2, FADE = 0.45;
+  let raf = null, rec = null, chunks = [], audioCtx = null, stopTune = null, running = false, curBlob = null;
+
+  /* 把「回忆小电影」的数据抽出来（不是 HTML，是画布要用的结构） */
+  function slidesData() {
+    const sd = startDate();
+    const items = [];
+    (Store.get('cc_daily', []) || []).forEach(r => {
+      if (r.img) items.push({ type: 'photo', img: r.img, emoji: r.emoji || '✨', title: r.title || '', date: r.date || '', place: r.place || '', text: r.text || '' });
+    });
+    [[100, '百日'], [365, '一周年'], [520, '520 天'], [777, '777 天'], [1000, '1000 天'], [1314, '1314 天']]
+      .forEach(([n, label]) => {
+        const d = new Date(sd + 'T00:00:00');
+        d.setDate(d.getDate() + n - 1);
+        const ds = todayStr(d);
+        if (ds <= todayStr()) items.push({ type: 'mile', big: `第 ${n} 天`, small: `在一起 ${label} · ${fmtDate(ds)}`, date: ds });
+      });
+    items.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    return [{ type: 'title' }, ...items, { type: 'end' }];
+  }
+
+  const imgCache = new Map();
+  function preload(slides) {
+    return Promise.all(slides.filter(s => s.type === 'photo').map(s => new Promise(res => {
+      if (imgCache.has(s.img)) return res();
+      const im = new Image();
+      im.crossOrigin = 'anonymous';
+      im.onload = () => { imgCache.set(s.img, im); res(); };
+      im.onerror = () => { imgCache.set(s.img, null); res(); };
+      im.src = s.img;
+    })));
+  }
+
+  function bg(g) {
+    const grd = g.createRadialGradient(W / 2, H * 0.42, 60, W / 2, H * 0.5, H * 0.75);
+    grd.addColorStop(0, '#1a1310');
+    grd.addColorStop(1, '#070605');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, W, H);
+  }
+
+  function wrap(g, text, x, y, maxW, lh, maxLines) {
+    const words = String(text || '').replace(/\s+/g, ' ').split('');
+    let line = '', lines = 0;
+    for (let i = 0; i < words.length; i++) {
+      const t = line + words[i];
+      if (g.measureText(t).width > maxW && line) {
+        g.fillText(line, x, y + lines * lh);
+        line = words[i];
+        lines++;
+        if (lines >= maxLines) return;
+      } else line = t;
+    }
+    if (lines < maxLines) g.fillText(line, x, y + lines * lh);
+  }
+
+  function drawCover(g, im, zoom) {
+    if (!im) return;
+    const s = Math.max(W / im.width, H / im.height) * zoom;
+    const dw = im.width * s, dh = im.height * s;
+    g.drawImage(im, (W - dw) / 2, (H - dh) / 2 - 60, dw, dh);
+  }
+
+  /* 画某一张（t = 这一张内部的秒数） */
+  function drawSlide(g, s, t, dur) {
+    const fadeIn = Math.min(1, t / FADE);
+    const fadeOut = Math.min(1, (dur - t) / FADE);
+    const a = Math.max(0, Math.min(fadeIn, fadeOut));
+    g.save();
+    g.globalAlpha = a;
+
+    if (s.type === 'title') {
+      g.textAlign = 'center';
+      g.fillStyle = '#fff';
+      g.font = '64px "ZCOOL KuaiLe","PingFang SC",sans-serif';
+      g.fillText('我们的小电影', W / 2, H / 2 - 40);
+      g.font = '28px "ZCOOL KuaiLe","PingFang SC",sans-serif';
+      g.fillStyle = 'rgba(255,255,255,.75)';
+      g.fillText(`${CC.BOY.name} ♡ ${CC.GIRL.name}`, W / 2, H / 2 + 20);
+      g.font = '22px "ZCOOL KuaiLe","PingFang SC",sans-serif';
+      g.fillStyle = 'rgba(255,255,255,.5)';
+      g.fillText(`从 ${fmtDate(startDate())} 开始`, W / 2, H / 2 + 62);
+      g.font = '40px sans-serif';
+      g.fillText('♡ ♡ ♡', W / 2, H / 2 - 140);
+    } else if (s.type === 'photo') {
+      const zoom = 1.02 + 0.07 * Math.min(1, t / dur);
+      drawCover(g, imgCache.get(s.img), zoom);
+      g.textAlign = 'center';
+      g.fillStyle = 'rgba(0,0,0,.45)';
+      g.fillRect(0, H - 330, W, 330);
+      g.fillStyle = '#fff';
+      g.font = '36px "ZCOOL KuaiLe","PingFang SC",sans-serif';
+      g.fillText(`${s.emoji} ${s.title}`.slice(0, 24), W / 2, H - 265);
+      g.font = '22px "ZCOOL KuaiLe","PingFang SC",sans-serif';
+      g.fillStyle = 'rgba(255,255,255,.7)';
+      g.fillText(`${fmtDate(s.date)}${s.place ? ' · ' + s.place : ''}`, W / 2, H - 222);
+      if (s.text) {
+        g.font = '22px "ZCOOL KuaiLe","PingFang SC",sans-serif';
+        g.fillStyle = 'rgba(255,255,255,.86)';
+        wrap(g, s.text.slice(0, 80), W / 2, H - 170, W - 110, 34, 3);
+      }
+    } else if (s.type === 'mile') {
+      g.textAlign = 'center';
+      g.fillStyle = '#fff';
+      g.font = '76px "ZCOOL KuaiLe","PingFang SC",sans-serif';
+      g.fillText(s.big, W / 2, H / 2 - 10);
+      g.font = '26px "ZCOOL KuaiLe","PingFang SC",sans-serif';
+      g.fillStyle = 'rgba(255,255,255,.7)';
+      g.fillText(s.small, W / 2, H / 2 + 50);
+    } else if (s.type === 'end') {
+      g.textAlign = 'center';
+      g.fillStyle = '#fff';
+      g.font = '56px "ZCOOL KuaiLe","PingFang SC",sans-serif';
+      g.fillText('未完待续…', W / 2, H / 2 - 20);
+      g.font = '24px "ZCOOL KuaiLe","PingFang SC",sans-serif';
+      g.fillStyle = 'rgba(255,255,255,.65)';
+      g.fillText('后面还有很多很多天，我们慢慢一起写 ♡', W / 2, H / 2 + 44);
+      g.font = '20px "ZCOOL KuaiLe","PingFang SC",sans-serif';
+      g.fillStyle = 'rgba(255,255,255,.4)';
+      g.fillText('ccandxtyhome.info', W / 2, H - 70);
+    }
+    g.restore();
+  }
+
+  function makeCanvas() {
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    return c;
+  }
+
+  function drawAt(c, slides, time) {
+    const g = c.getContext('2d');
+    bg(g);
+    const idx = Math.min(slides.length - 1, Math.floor(time / SLIDE));
+    drawSlide(g, slides[idx], time - idx * SLIDE, SLIDE);
+    return idx;
+  }
+
+  /* 背景音乐：现场合成的音乐盒（同时进扬声器和视频） */
+  function startTune() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
+      const master = audioCtx.createGain();
+      master.gain.value = 0.4;
+      master.connect(audioCtx.destination);
+      const dest = audioCtx.createMediaStreamDestination();
+      master.connect(dest);
+      const SEQ = [523.25, 659.25, 783.99, 659.25, 587.33, 783.99, 880, 783.99];
+      let step = 0;
+      const play = () => {
+        if (!audioCtx) return;
+        const t = audioCtx.currentTime;
+        const f = SEQ[step % SEQ.length];
+        const o = audioCtx.createOscillator(), gg = audioCtx.createGain();
+        o.type = 'sine'; o.frequency.value = f;
+        gg.gain.setValueAtTime(0, t);
+        gg.gain.linearRampToValueAtTime(0.09, t + 0.03);
+        gg.gain.exponentialRampToValueAtTime(0.0008, t + 1.4);
+        o.connect(gg); gg.connect(master);
+        o.start(t); o.stop(t + 1.5);
+        step++;
+      };
+      play();
+      const id = setInterval(play, 430);
+      stopTune = () => { clearInterval(id); stopTune = null; };
+      return dest.stream;
+    } catch (e) { return null; }
+  }
+
+  function pickMime() {
+    const cands = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    for (const m of cands) if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m;
+    return '';
+  }
+
+  function setBar(p, txt) {
+    const bar = document.getElementById('mvexBar');
+    const stat = document.getElementById('mvexStat');
+    if (bar) bar.style.width = Math.round(p * 100) + '%';
+    if (stat) stat.textContent = (txt || Math.round(p * 100) + '%');
+  }
+
+  async function open() {
+    if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
+      toast('这个浏览器不支持导出视频，换 Chrome / Edge 试试 ˙ᜊ˙');
+      return;
+    }
+    const slides = slidesData();
+    if (slides.length < 3) { toast('先加几条带照片的日常，再来导出视频吧 🎥'); return; }
+
+    document.getElementById('mvex').hidden = false;
+    document.getElementById('mvexDl').hidden = true;
+    document.getElementById('mvexPrev').hidden = true;
+    document.getElementById('mvexTitle').textContent = '🎥 正在生成视频…';
+    setBar(0, '准备中…');
+    running = true;
+
+    await preload(slides);
+    const c = makeCanvas();
+    const stream = c.captureStream(30);
+
+    const tuneStream = startTune();
+    if (tuneStream) tuneStream.getAudioTracks().forEach(tr => stream.addTrack(tr));
+
+    let mime = pickMime();
+    try {
+      rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 2500000 } : undefined);
+    } catch (e) {
+      toast('这个浏览器不能录制 canvas 视频 ˙ᜊ˙');
+      cleanup();
+      return;
+    }
+    chunks = [];
+    rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    rec.onstop = () => finish(new Blob(chunks, { type: 'video/webm' }));
+
+    const total = slides.length * SLIDE + 0.4;
+    const t0 = performance.now();
+    rec.start(120);
+
+    const frame = () => {
+      if (!running) return;
+      const t = (performance.now() - t0) / 1000;
+      drawAt(c, slides, Math.min(t, slides.length * SLIDE - 0.01));
+      setBar(Math.min(1, t / total), `${Math.round(Math.min(1, t / total) * 100)}% · 第 ${Math.min(slides.length, Math.floor(t / SLIDE) + 1)}/${slides.length} 张`);
+      if (t < total) raf = requestAnimationFrame(frame);
+      else {
+        try { rec.stop(); } catch (e) {}
+        if (stopTune) stopTune();
+      }
+    };
+    raf = requestAnimationFrame(frame);
+  }
+
+  function finish(blob) {
+    cleanup();
+    curBlob = blob;
+    const url = URL.createObjectURL(blob);
+    const dl = document.getElementById('mvexDl');
+    dl.href = url;
+    dl.hidden = false;
+    dl.download = `我们的回忆-${todayStr()}.webm`;
+    const pv = document.getElementById('mvexPrev');
+    pv.src = url;
+    pv.hidden = false;
+    document.getElementById('mvexTitle').textContent = '🎉 视频生成好啦！';
+    document.getElementById('mvexTip').textContent = `大小 ${(blob.size / 1048576).toFixed(1)} MB · 直接下载发微信（iPhone 也能播）`;
+    setBar(1, '100%');
+  }
+
+  function cleanup() {
+    running = false;
+    if (raf) { cancelAnimationFrame(raf); raf = null; }
+    if (stopTune) stopTune();
+    if (audioCtx) { try { audioCtx.close(); } catch (e) {} audioCtx = null; }
+    try { if (rec && rec.state !== 'inactive') rec.stop(); } catch (e) {}
+    rec = null;
+  }
+
+  function close() {
+    cleanup();
+    document.getElementById('mvex').hidden = true;
+  }
+
+  /* 给测试 / 预览用：把某一秒的画面画出来返回 canvas */
+  function debugFrame(time) {
+    const c = makeCanvas();
+    const slides = slidesData();
+    return preload(slides).then(() => { drawAt(c, slides, time); return c; });
+  }
+
+  return { open, close, debugFrame, isRunning: () => running };
+})();
+
+/* 测试用：把某一秒的画面画出来 */
+function movieExportFrame(t) { return MovieExport.debugFrame(t); }
+
 /* ---------- 主题皮肤（v1.5.7） ---------- */
 const SKINS = [
   { id: 'cream',  name: '奶油',  sub: '默认 · 暖暖的奶油色', c1: '#FFF9F0', c2: '#FF8A65' },
@@ -3013,6 +3296,8 @@ document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === 'k') { e.preventDefault(); openSearch(); return; }
 
   if (e.key === 'Escape') {
+    const mev = document.getElementById('mvex');
+    if (mev && !mev.hidden) { MovieExport.close(); return; }
     const so = document.getElementById('searchOv');
     if (so && !so.hidden) { closeSearch(); return; }
     const mo = document.getElementById('movie');
@@ -3142,6 +3427,10 @@ document.addEventListener('DOMContentLoaded', () => {
   if (mnx) mnx.onclick = () => Movie.next();
   const mpl = document.getElementById('mvPlay');
   if (mpl) mpl.onclick = () => { Movie.setPlaying(!Movie.isPlaying()); };
+  const mve = document.getElementById('mvExport');
+  if (mve) mve.onclick = () => MovieExport.open();
+  const mvc = document.getElementById('mvexCancel');
+  if (mvc) mvc.onclick = () => MovieExport.close();
   const mmu = document.getElementById('mvMusic');
   if (mmu) mmu.onclick = () => {
     const on = MovieMusic.toggle();
