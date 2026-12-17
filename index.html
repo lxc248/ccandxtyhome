@@ -23,9 +23,29 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="css/style.css?v=1.9.2">
+<link rel="stylesheet" href="css/style.css?v=1.9.3">
 </head>
 <body>
+  <!-- v1.9.3：手绘 SVG 图标集（24×24，线条 + currentColor） -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="i-daily" viewBox="0 0 24 24"><path d="M6 3.5h11A1.5 1.5 0 0 1 18.5 5v14a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 19V5A1.5 1.5 0 0 1 6 3.5Z"/><path d="M8 8.5h7M8 12h7M8 15.5h4"/></symbol>
+    <symbol id="i-anniv" viewBox="0 0 24 24"><path d="M4 20h16v-6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v6Z"/><path d="M12 12V8.6"/><path d="M12 7.2c.9-.9.9-2 0-3-.9 1-.9 2.1 0 3Z"/><path d="M4 16.2c1.6 0 1.6-1.6 3.2-1.6s1.6 1.6 3.2 1.6 1.6-1.6 3.2-1.6 1.6 1.6 3.2 1.6 1.6-1.6 3.2-1.6"/></symbol>
+    <symbol id="i-wishes" viewBox="0 0 24 24"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8L12 3.6Z"/></symbol>
+    <symbol id="i-memories" viewBox="0 0 24 24"><path d="M3.5 8.5h3l1.4-2.2h8.2L17.5 8.5h3v11h-17Z"/><circle cx="12" cy="13.6" r="3.4"/><circle cx="17.4" cy="11.3" r=".6"/></symbol>
+    <symbol id="i-letter" viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="12.5" rx="2"/><path d="M4 7.5l8 5.6 8-5.6"/></symbol>
+    <symbol id="i-data" viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 20v-8M12 20V7.5M17 20v-5.5"/></symbol>
+    <symbol id="i-movie" viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="11.5" rx="2"/><path d="M3.5 8l1.6-2.6 15.4 2.6"/><path d="M10.2 11.6l4.6 2.4-4.6 2.4Z"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="14.5" rx="2"/><path d="M3.5 10h17M8 4v3M16 4v3"/><circle cx="8.5" cy="14" r=".9"/><circle cx="12" cy="14" r=".9"/><circle cx="15.5" cy="14" r=".9"/></symbol>
+    <symbol id="i-me" viewBox="0 0 24 24"><path d="M12 20s-6.5-4-6.5-8.4A3.9 3.9 0 0 1 12 9a3.9 3.9 0 0 1 6.5 2.6C18.5 16 12 20 12 20Z"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></symbol>
+    <symbol id="i-game" viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="12" rx="3"/><path d="M8 10.5v3M6.5 12h3"/><circle cx="15" cy="11.5" r=".9"/><circle cx="17" cy="14" r=".9"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M12 7.5v6M9.8 11.4L12 13.6l2.2-2.2"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M3.5 8.2L12 4l8.5 4.2v7.6L12 20l-8.5-4.2Z"/><path d="M3.5 8.2L12 12.4l8.5-4.2M12 12.4V20"/></symbol>
+    <symbol id="i-boxin" viewBox="0 0 24 24"><path d="M3.5 12.5h17"/><path d="M12 4v6M9.6 7.7L12 10.1l2.4-2.4"/><path d="M5 12.5l1.8 6.6h10.4L19 12.5"/></symbol>
+    <symbol id="i-report" viewBox="0 0 24 24"><path d="M6 3.5h9L18.5 7v13.5H6Z"/><path d="M14.6 3.6V7.6h3.6"/><path d="M9 12h6M9 15.5h4"/></symbol>
+    <symbol id="i-card" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><circle cx="8.6" cy="12" r="2.1"/><path d="M13 10.5h5M13 14h3.4"/></symbol>
+    <symbol id="i-tree" viewBox="0 0 24 24"><path d="M12 3.5l4.2 5.4H5.8L12 3.5Z"/><path d="M12 8.9l5 5.6H7l5-5.6Z"/><path d="M12 14.5V20M9 20h6"/></symbol>
+  </svg>
 
 <a class="skip-link" href="#mainContent">跳到主要内容</a>
 
@@ -135,19 +155,19 @@
       <!-- 快捷入口 -->
       <div class="quick-grid">
         <a href="#daily" class="quick-item qi-pink">
-          <div class="qi-icon">📔</div><div class="qi-t">日常记录</div><div class="qi-s">写点今天的事</div>
+          <div class="qi-icon"><svg class="ic" aria-hidden="true"><use href="#i-daily"/></svg></div><div class="qi-t">日常记录</div><div class="qi-s">写点今天的事</div>
         </a>
         <a href="#anniversary" class="quick-item qi-butter">
-          <div class="qi-icon">🎂</div><div class="qi-t">纪念日</div><div class="qi-s">倒数着期待</div>
+          <div class="qi-icon"><svg class="ic" aria-hidden="true"><use href="#i-anniv"/></svg></div><div class="qi-t">纪念日</div><div class="qi-s">倒数着期待</div>
         </a>
         <a href="#wishes" class="quick-item qi-mint">
-          <div class="qi-icon">🌠</div><div class="qi-t">心愿清单</div><div class="qi-s">一起实现呀</div>
+          <div class="qi-icon"><svg class="ic" aria-hidden="true"><use href="#i-wishes"/></svg></div><div class="qi-t">心愿清单</div><div class="qi-s">一起实现呀</div>
         </a>
         <a href="#memories" class="quick-item qi-orange">
-          <div class="qi-icon">📸</div><div class="qi-t">回忆库</div><div class="qi-s">翻翻老照片</div>
+          <div class="qi-icon"><svg class="ic" aria-hidden="true"><use href="#i-memories"/></svg></div><div class="qi-t">回忆库</div><div class="qi-s">翻翻老照片</div>
         </a>
         <a href="#letter" class="quick-item qi-letter">
-          <div class="qi-icon">💌</div><div class="qi-t">情书</div><div class="qi-s">写一封长信</div>
+          <div class="qi-icon"><svg class="ic" aria-hidden="true"><use href="#i-letter"/></svg></div><div class="qi-t">情书</div><div class="qi-s">写一封长信</div>
         </a>
       </div>
 
@@ -648,29 +668,29 @@
   <footer class="footer">
     <p>Made with <span class="f-heart">♥</span> by CC &amp; 小汤圆 · <span id="footerDays"></span></p>
     <p class="footer-ops">
-      <button class="footer-link" id="btnStats" title="我们的数据看板">📈 数据</button>
+      <button class="footer-link" id="btnStats" title="我们的数据看板"><svg class="ic" aria-hidden="true"><use href="#i-data"/></svg> 数据</button>
       <span class="footer-dot">·</span>
-      <button class="footer-link" id="btnMovie" title="播放我们的回忆小电影">🎬 小电影</button>
+      <button class="footer-link" id="btnMovie" title="播放我们的回忆小电影"><svg class="ic" aria-hidden="true"><use href="#i-movie"/></svg> 小电影</button>
       <span class="footer-dot">·</span>
-      <button class="footer-link" id="btnCal" title="我们的日历">📅 日历</button>
+      <button class="footer-link" id="btnCal" title="我们的日历"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg> 日历</button>
       <span class="footer-dot">·</span>
-      <button class="footer-link" id="btnMe" title="切换我是谁">🤝 选身份</button>
+      <button class="footer-link" id="btnMe" title="切换我是谁"><svg class="ic" aria-hidden="true"><use href="#i-me"/></svg> <span id="meTxt">选身份</span></button>
       <span class="footer-dot">·</span>
-      <button class="footer-link" id="btnMore" title="更多功能" aria-expanded="false" aria-controls="footerMore">更多 ⌄</button>
+      <button class="footer-link" id="btnMore" title="更多功能" aria-expanded="false" aria-controls="footerMore"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg> <span id="moreTxt">更多</span></button>
     </p>
     <div class="footer-more" id="footerMore" hidden>
-      <button class="footer-link" id="btnExport" title="把记录导出成一个备份文件存起来">导出备份</button>
-      <button class="footer-link" id="btnImport" title="用备份文件恢复记录">恢复备份</button>
+      <button class="footer-link" id="btnExport" title="把记录导出成一个备份文件存起来"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> 导出备份</button>
+      <button class="footer-link" id="btnImport" title="用备份文件恢复记录"><svg class="ic" aria-hidden="true"><use href="#i-boxin"/></svg> 恢复备份</button>
       <input type="file" id="importFile" accept=".json,application/json" hidden>
-      <button class="footer-link" id="btnInstall" title="把「我们的小家」装到手机桌面">📲 添加到主屏幕</button>
-      <button class="footer-link" id="btnReport" title="看看我们的小报告">📊 我们的小报告</button>
-      <button class="footer-link" id="btnCard" title="生成一张只属于我们的纪念卡">🖼 纪念卡</button>
-      <button class="footer-link" id="btnFest" title="节日庆祝页">🎄 节日</button>
-      <button class="footer-link" id="btnYear" title="我们的年度报告">🎞 年度报告</button>
-      <button class="footer-link" id="btnGame" title="小小游戏">🎮 小游戏</button>
-      <button class="footer-link" id="btnWeek" title="这一周的小结">📅 周报</button>
+      <button class="footer-link" id="btnInstall" title="把「我们的小家」装到手机桌面"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg> 添加到主屏幕</button>
+      <button class="footer-link" id="btnReport" title="看看我们的小报告"><svg class="ic" aria-hidden="true"><use href="#i-report"/></svg> 我们的小报告</button>
+      <button class="footer-link" id="btnCard" title="生成一张只属于我们的纪念卡"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg> 纪念卡</button>
+      <button class="footer-link" id="btnFest" title="节日庆祝页"><svg class="ic" aria-hidden="true"><use href="#i-tree"/></svg> 节日</button>
+      <button class="footer-link" id="btnYear" title="我们的年度报告"><svg class="ic" aria-hidden="true"><use href="#i-movie"/></svg> 年度报告</button>
+      <button class="footer-link" id="btnGame" title="小小游戏"><svg class="ic" aria-hidden="true"><use href="#i-game"/></svg> 小游戏</button>
+      <button class="footer-link" id="btnWeek" title="这一周的小结"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg> 周报</button>
     </div>
-    <p class="footer-ver">v1.9.2 · ccandxtyhome.info · <button id="secBadge" class="sec-badge">🔒 云端自检中…</button></p>
+    <p class="footer-ver">v1.9.3 · ccandxtyhome.info · <button id="secBadge" class="sec-badge">🔒 云端自检中…</button></p>
   </footer>
 </div>
 
@@ -770,11 +790,11 @@
 <!-- 小吐司提示 -->
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="js/data.js?v=1.9.2"></script>
-<script src="js/config.js?v=1.9.2"></script>
-<script src="js/sync.js?v=1.9.2"></script>
-<script src="js/lock.js?v=1.9.2"></script>
-<script src="js/festival.js?v=1.9.2"></script>
-<script src="js/app.js?v=1.9.2"></script>
+<script src="js/data.js?v=1.9.3"></script>
+<script src="js/config.js?v=1.9.3"></script>
+<script src="js/sync.js?v=1.9.3"></script>
+<script src="js/lock.js?v=1.9.3"></script>
+<script src="js/festival.js?v=1.9.3"></script>
+<script src="js/app.js?v=1.9.3"></script>
 </body>
 </html>

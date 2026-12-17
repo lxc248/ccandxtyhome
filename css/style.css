@@ -989,6 +989,15 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 }
 
 /* ============================================================
+   v1.9.3：手绘 SVG 图标
+   ============================================================ */
+.ic{width:1em;height:1em;display:inline-block;vertical-align:-.12em;fill:none;
+  stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.qi-icon{color:var(--ink)}
+.qi-icon .ic{width:34px;height:34px;stroke-width:1.7;display:block;margin:0 auto 2px}
+.footer-link .ic{width:13px;height:13px;stroke-width:1.9;margin-right:2px;vertical-align:-2px}
+
+/* ============================================================
    ✨ 大优化 ③⑤（v1.8.6）
    ============================================================ */
 .dq-all{margin:10px auto 0;display:block;background:none;border:0;font-family:inherit;

@@ -2095,7 +2095,8 @@ document.getElementById('btnCal').onclick = () => { location.hash = '#calendar';
     const willOpen = box.hidden;
     box.hidden = !willOpen;
     bmore.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-    bmore.textContent = willOpen ? '收起 ⌃' : '更多 ⌄';
+    const mt = document.getElementById('moreTxt') || bmore;
+    mt.textContent = willOpen ? '收起' : '更多';
     if (willOpen) box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   };
   const bwk = document.getElementById('btnWeek');
@@ -2336,8 +2337,8 @@ function otherName() {
   return c === 'cc' ? CC.GIRL.name : c === 'girl' ? CC.BOY.name : CC.GIRL.name;
 }
 function applyMe() {
-  const el = document.getElementById('btnMe');
-  if (el) el.textContent = meCode() ? `🤝 我是 ${meName()}` : '🤝 选身份';
+  const el = document.getElementById('meTxt') || document.getElementById('btnMe');
+  if (el) el.textContent = meCode() ? `我是 ${meName()}` : '选身份';
 }
 
 /* 身份标签：我 / TA（v1.7.4） */
