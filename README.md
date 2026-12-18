@@ -1,7 +1,7 @@
 # CC & 小汤圆 · 我们的小家 💗
 
 > 奶油手绘风的情侣记录小站：日常、纪念日、心愿、回忆、时光胶囊、悄悄话、情书、小游戏、足迹地图、数据打包…
-> 在一起的日子：**2026 年 8 月 19 日** · 当前版本：**v2.0.0**（更新记录见 [CHANGELOG.md](CHANGELOG.md) · 路线图见 [ROADMAP.md](ROADMAP.md)）
+> 在一起的日子：**2026 年 8 月 19 日** · 当前版本：**v2.0.1**（更新记录见 [CHANGELOG.md](CHANGELOG.md) · 路线图见 [ROADMAP.md](ROADMAP.md)）
 >
 > 🔒 HTTPS 已开启 · 📲 可添加到手机主屏幕（manifest + service worker）
 > 数据互通：已接入 Supabase（`js/config.js`）· 云端数据用暗号（`x-cc-key` 请求头 + RLS 行级策略）保护
@@ -83,6 +83,7 @@ cc-love-site/
 ├── sw.js               # Service Worker（network-first）
 ├── manifest.webmanifest
 ├── img/                # 头像 / 图标 / favicon
+├── fonts/              # 自托管字体子集（zcool / baloo2 / caveat，共 195KB）
 ├── tools/check.mjs     # 工程护栏：一条命令自检 9 项
 ├── package.json        # npm run check / npm run serve
 └── DESIGN.md · ROADMAP.md · CHANGELOG.md · SUPABASE_SQL.md
@@ -100,7 +101,7 @@ cc-love-site/
 |---|---|
 | 每次更新 | 改 `index.html` 的 `?v=x.y.z` + 页脚版本 → `README` 版本 → `sw.js` 的 `CACHE` → `CHANGELOG` 顶部 |
 | 每周 | 数据页「📦 导出 zip」存一份到手机（双保险）|
-| 每月 | Supabase 里看一眼 `cc_data`（应有 14 行左右）· 确认 RLS 还拦得住（无 header 应返回 `[]`）|
+| 每月 | Supabase 里看一眼 `cc_data`（应有 18 行左右）· 确认 RLS 还拦得住（无 header 应返回 `[]`）|
 | 出问题时 | 数据页「📦 从 zip 恢复」；或控制台里看 `localStorage`；换设备就重新输一次暗号（`cc_data_key` 会被重写）|
 
 ## 工程护栏（一条命令自检）
@@ -109,7 +110,7 @@ cc-love-site/
 node tools/check.mjs        # 或 npm run check
 ```
 
-会检查 9 件事（零依赖，1 秒跑完）：
+会检查 15 件事（零依赖，1 秒跑完）：
 
 ```
 1 版本一致性      页脚 / ?v= / sw.js CACHE / README / CHANGELOG 五处必须一样
@@ -121,5 +122,11 @@ node tools/check.mjs        # 或 npm run check
 7 临时文件        根目录不许有 _ 开头的文件
 8 JS 语法         node --check 6 个 js 文件
 9 无障碍/深色     prefers-reduced-motion · aria-label · 硬编码浅色
+10 颜色对比度      5 个主题的 ink-soft / primary-text 必须 ≥ 4.5（WCAG AA）
+11 schema 版本     SCHEMA_VERSION 必须等于迁移清单里最大的 to
+12 内容量          语录 / 每日一题 / 小考 / 一起做点什么 / 徽章 / 猜词 下限
+13 性能预算        app.js · style.css · index.html · data.js 体积 + 无阻塞脚本
+14 未转义插值      模板里的 emoji / 属性插值必须走 esc() / escAttr()
+15 字体自托管      @font-face 指向本地文件 + 不再依赖 Google Fonts
 ```
 

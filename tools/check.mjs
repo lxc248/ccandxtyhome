@@ -202,5 +202,21 @@ console.log('\n=== 14. 未转义插值哨兵（XSS）===');
   if (hits.length) bad(`${hits.length} 处插值没转义：\n      ` + hits.slice(0, 8).join('\n      '));
   else ok('模板里的 emoji 插值 / 属性插值都走了 esc() / escAttr()');
 }
+
+console.log('\n=== 15. 字体自托管 ===');
+{
+  const faces = [...css.matchAll(/@font-face\{[^}]*url\("([^"]+)"\)/g)].map(m => m[1]);
+  const missing = faces.filter(u => !fs.existsSync(path.join(ROOT, u.replace(/^\.\.\//, '').replace(/^\.\//, ''))));
+  if (!faces.length) wa('CSS 里没有 @font-face（字体可能还在依赖外部 CDN）');
+  else if (missing.length) bad('@font-face 引用的字体文件不存在: ' + missing.join(', '));
+  else ok(`${faces.length} 个 @font-face 都指向本地文件`);
+
+  if (/fonts\.(googleapis|gstatic)/.test(html)) bad('index.html 还在引用 Google Fonts（大陆可能挂起）');
+  else ok('index.html 不再依赖 Google Fonts');
+
+  const tot = fs.readdirSync(path.join(ROOT, 'fonts')).reduce((n, f) => n + fs.statSync(path.join(ROOT, 'fonts', f)).size, 0) / 1024;
+  if (tot > 320) wa(`fonts/ 合计 ${tot.toFixed(0)}KB，超过 320KB 预算`);
+  else ok(`fonts/ 合计 ${tot.toFixed(0)}KB（子集化后）`);
+}
 console.log(`\n${fail ? '❌' : '✅'} 结果：${fail} 个错误 · ${warn} 个提醒`);
 process.exit(fail ? 1 : 0);

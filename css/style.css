@@ -1574,3 +1574,12 @@ html[data-theme="dark"] .tl-author.me { background:#B8883B; color:#241A16; }
 /* 5) 小红点白字（两套主题都只有 3.0）→ 换成深一档的红 */
 .badge-dot { background:#C93A3A; }
 
+
+/* ============================================================
+   v2.0.1：自托管字体（子集化 woff2 · 不再依赖 Google Fonts）
+   · 只含站内用到的 1285 个字符 → zcool 109KB / baloo2 22KB / caveat 64KB
+   · 大陆网络也能拿到；font-display:swap 先显示系统字体再换
+   ============================================================ */
+@font-face{font-family:"ZCOOL KuaiLe";src:url("../fonts/zcool-kuaile.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Baloo 2";src:url("../fonts/baloo2.woff2") format("woff2");font-weight:400 800;font-style:normal;font-display:swap}
+@font-face{font-family:"Caveat";src:url("../fonts/caveat.woff2") format("woff2");font-weight:400 700;font-style:normal;font-display:swap}

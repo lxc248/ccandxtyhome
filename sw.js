@@ -1,20 +1,35 @@
 /* ============================================================
-   sw.js · Service Worker（v1.3.0）
-   · network-first：优先联网拿最新版，断网才用缓存（永远不怕 stale）
-   · 只缓存本站资源；Supabase / 字体 CDN 不缓存
+   sw.js · Service Worker（v2.0.1）
+   · 页面（HTML）→ network-first + 3 秒超时：拿最新，网慢/断网就用缓存
+   · 静态资源（css / js / img / fonts）→ stale-while-revalidate：
+     先用缓存秒开（弱网再也不白屏 10 秒），后台悄悄更新
+   · 只缓存本站资源；Supabase / jsDelivr 不接管
    ============================================================ */
-const CACHE = 'cc-home-v2.0.0';
+const CACHE = 'cc-home-v2.0.1';
 const CORE = [
   './', './index.html', './manifest.webmanifest',
   './css/style.css',
   './js/data.js', './js/config.js', './js/sync.js', './js/lock.js', './js/festival.js', './js/app.js',
   './img/favicon.svg', './img/avatar-cc.svg', './img/avatar-xty.svg',
-  './img/icon-192.png', './img/icon-512.png',
+  './fonts/zcool-kuaile.woff2', './fonts/baloo2.woff2', './fonts/caveat.woff2',
 ];
+/* 注：icon-192 / icon-512 共 210KB，首屏用不到 → 不预缓存，用到时按需缓存 */
+
+const NET_TIMEOUT = 3000;
+
+function withTimeout(promise, ms) {
+  return Promise.race([
+    promise,
+    new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms)),
+  ]);
+}
 
 self.addEventListener('install', e => {
   e.waitUntil(
-    caches.open(CACHE).then(c => c.addAll(CORE)).catch(() => {}).then(() => self.skipWaiting())
+    caches.open(CACHE)
+      /* 逐个 add（单个失败不影响其它，addAll 是一荣俱荣一损俱损） */
+      .then(c => Promise.all(CORE.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {}))))
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -30,15 +45,39 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== location.origin) return;      // 跨域（Supabase / 字体）不接管
+  if (url.origin !== location.origin) return;      // 跨域（Supabase / jsDelivr）不接管
 
+  const accept = req.headers.get('accept') || '';
+  const isHTML = req.mode === 'navigate' || accept.includes('text/html');
+
+  if (isHTML) {
+    /* 页面：先网络（最多等 3 秒），超时/失败 → 缓存 */
+    e.respondWith(
+      withTimeout(fetch(req), NET_TIMEOUT)
+        .then(res => {
+          const copy = res.clone();
+          caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
+          return res;
+        })
+        .catch(() => caches.match(req).then(r => r || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  /* 静态资源：stale-while-revalidate */
   e.respondWith(
-    fetch(req)
-      .then(res => {
-        const copy = res.clone();
-        caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
-        return res;
-      })
-      .catch(() => caches.match(req).then(r => r || caches.match('./index.html')))
+    caches.match(req).then(hit => {
+      const net = fetch(req)
+        .then(res => {
+          if (res && (res.ok || res.type === 'opaque')) {
+            const copy = res.clone();
+            caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => hit || caches.match('./index.html'));
+      if (hit) { net.catch(() => {}); return hit; }   // 有缓存立刻给，后台更新
+      return net;
+    })
   );
 });

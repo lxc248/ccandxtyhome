@@ -1,6 +1,38 @@
 # 更新记录 · CC & 小汤圆 · 我们的小家
 
-> 最新在最上面 · 当前版本：**v2.0.0**
+> 最新在最上面 · 当前版本：**v2.0.1**
+
+## v2.0.1 (2026-12-18) —— 🚀 五视角审计修复 · 第二批「可用性」
+
+### 1) 字体自托管（不再依赖 Google Fonts）
+- 问题：`fonts.googleapis.com` 在大陆长期不可达 → 品牌字体可能**永远不出现**，
+  那两条请求还会挂起到超时占用连接
+- 做法：从 Google Fonts 官方仓库下 TTF → 用 `fonttools` **按站内实际用到的 1285 个字符子集化** → woff2：
+  ```
+  fonts/zcool-kuaile.woff2   109 KB   （中文标题字体，子集后从 1.5 MB → 109 KB）
+  fonts/baloo2.woff2          22 KB   （数字/拉丁，可变字重 400–800）
+  fonts/caveat.woff2          64 KB   （手写体）
+  合计 195 KB
+  ```
+- `index.html` 删掉 2 条 preconnect + 2 条 fonts 样式表（含 noscript），改成本地
+  `<link rel="preload" href="fonts/zcool-kuaile.woff2" as="font" crossorigin>`
+- `style.css` 末尾加 3 条 `@font-face`（`font-display:swap`，先系统字体后换）
+- 实测：`document.fonts.check` 三个字体全部 true（fonts.size=3）✅
+
+### 2) Service Worker：stale-while-revalidate（`sw.js`）
+- 页面（HTML）→ network-first + **3 秒超时**（网慢就用缓存，不再干等 10 秒白屏）
+- css / js / img / fonts → **stale-while-revalidate**：缓存秒开 + 后台静默更新
+- `install` 改成逐个 `c.add()`（`addAll` 一损俱损，一个 404 就整包失败）
+- CORE 里去掉 `icon-192/512`（210 KB 首屏用不到），加上 3 个字体文件
+
+### 3) 暗号本机指纹兜底（`js/lock.js`）
+- 解锁成功时把暗号算出 **SHA-256 指纹**存本机（`cc_key_hash`）
+- 云端连不上（或没配云端）时：指纹对上就放行 → **不再被锁在门外**；对不上还是那句人话提示
+- 实测：断云副本里输入正确暗号 → `#app.hidden=false`、锁屏消失 ✅
+
+### 4) 护栏 +1：`tools/check.mjs` 第 15 项「字体自托管」（@font-face 文件存在 / 不再引用 Google Fonts / 体积 ≤ 320KB）
+
+> 备注：暗号的明文仍要留在本机（`x-cc-key` 请求头需要它）—— 指纹只是**离线兜底**，不是替代品。
 
 ## v2.0.0 (2026-12-18) —— 🛡 五视角审计修复 · 第一批「保数据」
 

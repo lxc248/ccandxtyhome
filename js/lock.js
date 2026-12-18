@@ -29,6 +29,25 @@ const Lock = (() => {
   }
   function clearFail() { Store.set(FAIL_KEY, { n: 0, until: 0 }); }
 
+  /* ---- v2.0.1：本机暗号指纹（SHA-256）—— 断网 / Supabase 不通时也能进 ---- */
+  const HASH_KEY = 'cc_key_hash';
+  async function keyHash(s) {
+    try {
+      if (!(self.crypto && crypto.subtle)) return '';
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('cc-home|' + s));
+      return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+    } catch (e) { return ''; }
+  }
+  async function rememberKey(val) {
+    const h = await keyHash(val);
+    if (h) { try { Store.set(HASH_KEY, h); } catch (e) {} }
+  }
+  async function hashMatches(val) {
+    const h = Store.get(HASH_KEY);
+    if (!h) return false;
+    return (await keyHash(val)) === h;
+  }
+
   function init(onUnlock) {
     els.screen = document.getElementById('lock-screen');
     els.card   = document.getElementById('lockCard');
@@ -60,16 +79,23 @@ const Lock = (() => {
 
     if (saved && val === saved) {
       ok = true;                                    // 本机已存过这个暗号 → 直接过
-    } else if (!Sync.enabled()) {
-      shake('云端没配置，暂时进不去');
-      return;
-    } else {
+    } else if (Sync.enabled()) {
       ok = await Sync.checkKey(val);                // 直接问云端：暗号对不对
-      if (ok === null) { shake('连不上云端，检查一下网络再试'); return; }
+      if (ok === null) {
+        /* v2.0.1：连不上云端 → 用本机指纹兜底（不用被锁在门外） */
+        if (await hashMatches(val)) ok = true;
+        else { shake('连不上云端，检查一下网络再试'); return; }
+      }
+    } else if (await hashMatches(val)) {
+      ok = true;                                    // v2.0.1：没配云端但有本机指纹
+    } else {
+      shake('云端没配置，暂时进不去 ˙ᗜ˙');
+      return;
     }
 
     if (ok) {
       Store.set('cc_data_key', val);
+      rememberKey(val);
       sessionStorage.setItem('cc_unlocked', '1');
       clearFail();
       toast('欢迎回家 ♡');
