@@ -87,24 +87,12 @@ curl "https://gpgfzfujmwkohuzjypdv.supabase.co/rest/v1/cc_data?select=key" \
 4. 你和 TA 的手机各自清掉旧的：设置 → 站点数据 → 清除（或换隐私模式打开），重新输新暗号一次
    > 也可以不清——但旧暗号已经失效，下次解锁会让你重新输入
 
-## B. 加 bcrypt 慢校验（保留 6 位暗号也能抗爆破）
+## B. 加 bcrypt 慢校验（**推荐 · 不用改暗号**）
 
-服务器的每次比较都做一个 bcrypt 哈希（几百毫秒），暴力枚举直接被拖死。
-把 `cc_data` / `cc-photos` 策略里那句
+整段 SQL 已经单独放在 **[SUPABASE_HARDEN.sql](SUPABASE_HARDEN.sql)**：
+把里面的 `<PASSCODE>` 换成你们现在的暗号 → 粘到 SQL 编辑器 → Run 一次就好了。
+网页端不用改、暗号也不用改。
 
-```sql
-(current_setting('request.headers', true)::json ->> 'x-cc-key') = '<PASSCODE>'
-```
-
-换成：
-
-```sql
--- 先在 SQL 编辑器里生成 bcrypt 哈希（把 118324 换成你们自己的暗号！）
-create extension if not exists pgcrypto;
-select crypt('<PASSCODE>', gen_salt('bf', 10));   -- 把输出那串 $2a$10$... 记下来
-
--- 然后策略里改成：
-crypt(current_setting('request.headers', true)::json ->> 'x-cc-key', '<上面那串 bcrypt>') = '<上面那串 bcrypt>'
-```
-
-> 注意：每次未命中都会算一次 bcrypt，慢但只有你们两个人用，无感。
+原理：策略里的「字符串相等」换成 `crypt(x-cc-key, bcrypt哈希) = bcrypt哈希`，
+每猜一次服务器都要算一次 bcrypt（50–150ms），暴力枚举被拖死。
+以后想换暗号，只跑文件末尾那三行 `insert into cc_secret ...`。

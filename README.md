@@ -1,7 +1,7 @@
 # CC & 小汤圆 · 我们的小家 💗
 
 > 奶油手绘风的情侣记录小站：日常、纪念日、心愿、回忆、时光胶囊、悄悄话、情书、小游戏、足迹地图、数据打包…
-> 在一起的日子：**2026 年 8 月 19 日** · 当前版本：**v2.0.3**（更新记录见 [CHANGELOG.md](CHANGELOG.md) · 路线图见 [ROADMAP.md](ROADMAP.md)）
+> 在一起的日子：**2026 年 8 月 19 日** · 当前版本：**v2.0.4**（更新记录见 [CHANGELOG.md](CHANGELOG.md) · 路线图见 [ROADMAP.md](ROADMAP.md)）
 >
 > 🔒 HTTPS 已开启 · 📲 可添加到手机主屏幕（manifest + service worker）
 > 数据互通：已接入 Supabase（`js/config.js`）· 云端数据用暗号（`x-cc-key` 请求头 + RLS 行级策略）保护
@@ -50,7 +50,7 @@ python -m http.server 8000
 - 数据存 `localStorage`，同时同步到 Supabase 表 `cc_data(key text PK, value jsonb, updated_at timestamptz)`
 - 数组类数据（日常/心愿/胶囊/悄悄话/纪念日/情书/猜词/今天想对你说）**按 id 合并**，删除写已删清单 `cc_gone`
 - 照片走 Storage（`cc-photos` 桶，私密）；小图内嵌 base64
-- RLS 策略只放行请求头 `x-cc-key = 暗号` 的请求（SQL 见 [SUPABASE_SQL.md](SUPABASE_SQL.md)，暗号已用占位符）
+- RLS 策略只放行请求头 `x-cc-key = 暗号` 的请求（SQL 见 [SUPABASE_SQL.md · SUPABASE_HARDEN.sql](SUPABASE_SQL.md · SUPABASE_HARDEN.sql)，暗号已用占位符）
 - 离线也能用；联网后自动同步（`visibilitychange` 回来会拉一次）
 - **数据 schema 版本**：本机 `cc_schema` 记当前版本（现在 v3），`app.js` 里 `MIGRATIONS` 按 `to` 升序登记每一步迁移（如 v2: `cc_tomb→cc_gone`、v3: 日常字段整形），启动时 `runMigrations()` 自动补齐
 
@@ -88,7 +88,7 @@ cc-love-site/
 ├── fonts/              # 自托管字体子集（zcool / baloo2 / caveat，共 195KB）
 ├── tools/check.mjs     # 工程护栏：一条命令自检 9 项
 ├── package.json        # npm run check / npm run serve
-└── DESIGN.md · ROADMAP.md · CHANGELOG.md · SUPABASE_SQL.md
+└── DESIGN.md · ROADMAP.md · CHANGELOG.md · SUPABASE_SQL.md · SUPABASE_HARDEN.sql
 ```
 
 ## 安全说明

@@ -1,6 +1,18 @@
 # 更新记录 · CC & 小汤圆 · 我们的小家
 
-> 最新在最上面 · 当前版本：**v2.0.3**
+> 最新在最上面 · 当前版本：**v2.0.4**
+
+## v2.0.4 (2026-12-18) —— 🔒 加固方案 B：bcrypt 慢校验（不用改暗号）
+
+- 新增 **`SUPABASE_HARDEN.sql`** —— 整段贴进 Supabase SQL 编辑器就能上的加固脚本：
+  - `cc_secret` 表存暗号的 **bcrypt 哈希**（RLS 开 + 无 policy + revoke → anon 读不到）
+  - `public.cc_check_key(txt)`：`security definer` 函数，`crypt(txt, h) = h` 比对
+  - `cc_data` 的 `cc_data_key_all` + 照片桶三个策略 全部改用这个函数
+  - 文件末尾留了「以后改暗号只跑这三行」
+- 效果：**每猜错一次服务器都要算一次 bcrypt（约 50–150ms）** → 6 位数字的 100 万种枚举被拖死；
+  暗号不用改、网页端不用改
+- 验证方法（写在 SQL 文件里）：带错暗号请求 `%{time_total}` 明显变长 = bcrypt 生效
+- `SUPABASE_SQL.md` 的「可选加固 · B」改成指向这个文件
 
 ## v2.0.3 (2026-12-18) —— 🔐 审计遗留项（客户端能做的部分）
 
