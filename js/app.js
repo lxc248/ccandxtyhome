@@ -117,6 +117,7 @@ async function onUnlocked() {
 
 /* ---------- 路由 ---------- */
 let lastRouteIdx = -1;
+let navCount = 0;
 function route() {
   const hash = location.hash.replace('#', '') || 'home';
   const valid = ['home', 'daily', 'anniversary', 'wishes', 'memories', 'capsules', 'notes', 'quiz', 'festival', 'story', 'letter', 'stats', 'year', 'calendar', 'week', 'game', 'map'];
@@ -140,6 +141,11 @@ function route() {
 
   render(page);
   window.scrollTo({ top: 0 });
+  /* v2.0.6：读完屏的人也知道页面换了 —— 把焦点挪到主内容区（首次加载不动） */
+  if (navCount++ > 0) {
+    const mc = document.getElementById('mainContent');
+    if (mc && mc.focus) { try { mc.focus({ preventScroll: true }); } catch (e) {} }
+  }
 }
 
 /* ---------- 渲染总入口 ---------- */
@@ -1482,11 +1488,18 @@ function openModal(title, bodyHTML, onOk) {
   modalPrevFocus = document.activeElement;          // v1.5.9：记住焦点，关掉后还回去
   modalSnap = modalFormState();                     // v2.0.0：记住打开时的输入
   modalSaved = false;
+  const modalEl = document.querySelector('#modalMask .modal');
+  if (modalEl && !modalEl.hasAttribute('tabindex')) modalEl.setAttribute('tabindex', '-1');   // v2.0.6：给弹窗自己一个可聚焦点
   document.getElementById('modalOk').onclick = async () => {
     const done = await onOk();
     if (done) { modalSaved = true; closeModal(); }
   };
-  setTimeout(() => document.getElementById('modalBody').querySelector('input,textarea')?.focus(), 60);
+  setTimeout(() => {                                          /* v2.0.6：没输入框也要把焦点收进弹窗 */
+    const body = document.getElementById('modalBody');
+    const firstInput = body && body.querySelector('input,textarea,select');
+    const target = firstInput || modalEl || body;
+    if (target && target.focus) { try { target.focus({ preventScroll: !!firstInput }); } catch (e) { target.focus(); } }
+  }, 60);
 }
 
 function closeModal(force) {
@@ -1771,7 +1784,7 @@ function openReport() {
   const topMood = Object.entries(moodCounts).sort((a, b) => b[1] - a[1])[0] || null;
   const topEmoji = topOf(daily, 'emoji');
   const topPlace = topOf(daily, 'place');
-  const photos = daily.filter(r => r.img).length;
+  const photos = daily.filter(r => r.img || r.vid).length;   /* v2.0.6：视频也算一张（跟别处口径一致） */
   const wishDone = wishes.filter(w => w.done).length;
   const moodDays = Object.keys(moods).length;
   const days = loveDays();

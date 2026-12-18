@@ -29,6 +29,26 @@ const Lock = (() => {
   }
   function clearFail() { Store.set(FAIL_KEY, { n: 0, until: 0 }); }
 
+  /* v2.0.6：锁定期间把输入框/按钮真的禁用掉（以前还能一直按）+ 到点自动恢复 */
+  let lockTimer = null;
+  function setLockedUI(leftMin) {
+    if (!els.input) return;
+    if (leftMin > 0) {
+      els.input.disabled = true;
+      els.btn.disabled = true;
+      clearTimeout(lockTimer);
+      lockTimer = setTimeout(() => {
+        els.input.disabled = false;
+        els.btn.disabled = false;
+        els.hint.textContent = '可以再试啦 ♡';
+        try { els.input.focus(); } catch (e) {}
+      }, leftMin * 60000);
+    } else {
+      els.input.disabled = false;
+      els.btn.disabled = false;
+    }
+  }
+
   /* ---- v2.0.1：本机暗号指纹（SHA-256）—— 断网 / Supabase 不通时也能进 ---- */
   const HASH_KEY = 'cc_key_hash';
   async function keyHash(s) {
@@ -65,6 +85,8 @@ const Lock = (() => {
     els.input.addEventListener('keydown', e => { if (e.key === 'Enter') tryUnlock(onUnlock); });
     els.btn.addEventListener('click', () => tryUnlock(onUnlock));
     els.input.focus();
+    const _left = lockLeftMin();                    // v2.0.6：上次锁还没到期 → 直接禁用
+    if (_left) { els.hint.textContent = `试错太多次啦，${_left} 分钟后再试 ⏳`; setLockedUI(_left); }
   }
 
   async function tryUnlock(onUnlock) {
@@ -72,7 +94,7 @@ const Lock = (() => {
     if (!val) { shake(); return; }
 
     const left = lockLeftMin();
-    if (left) { shake(`试错太多次啦，${left} 分钟后再试 ⏳`); return; }
+    if (left) { shake(`试错太多次啦，${left} 分钟后再试 ⏳`); setLockedUI(left); return; }
 
     const saved = Store.get('cc_data_key');
     let ok;
@@ -104,6 +126,7 @@ const Lock = (() => {
       addFail();
       const l = lockLeftMin();
       shake(l ? `暗号不对…试错太多，${l} 分钟后再试` : '暗号不对哦，再想想 ˃̣̣̥᷄⌓˂̣̣̥᷅');
+      if (l) { setLockedUI(l); return; }             // v2.0.6：锁了就把输入禁用掉
       els.input.select();
     }
   }
