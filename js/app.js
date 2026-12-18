@@ -4198,7 +4198,24 @@ function inlinePhotoStats() {
   return { n, bytes };
 }
 
-function recompressDataURL(dataUrl, maxSide, quality) {
+/* v2.0.3：优先 createImageBitmap + OffscreenCanvas（不卡主线程）；不行再走老 canvas 路 */
+async function recompressDataURL(dataUrl, maxSide, quality) {
+  try {
+    if (!window.__offFastBroken && typeof createImageBitmap === 'function' && typeof OffscreenCanvas === 'function') {
+      const blob = await (await fetch(dataUrl)).blob();
+      const bmp = await createImageBitmap(blob);
+      let w = bmp.width, h = bmp.height;
+      if (Math.max(w, h) > maxSide) {
+        const r = maxSide / Math.max(w, h);
+        w = Math.round(w * r); h = Math.round(h * r);
+      }
+      const oc = new OffscreenCanvas(w, h);
+      oc.getContext('2d').drawImage(bmp, 0, 0, w, h);
+      if (bmp.close) bmp.close();
+      const out = await oc.convertToBlob({ type: 'image/jpeg', quality });
+      return await blobToDataURL(out);
+    }
+  } catch (e) { window.__offFastBroken = true; }
   return new Promise(res => {
     const img = new Image();
     img.onload = () => {
@@ -4225,14 +4242,19 @@ async function slimPhotos() {
   const canCloud = Sync.enabled() && Sync.dataKey();
   toast('正在瘦身…（先传云端，传不上就压缩）');
   const list = Store.get('cc_daily', []) || [];
-  let moved = 0, squeezed = 0;
-  for (const r of list) {
-    if (typeof r.img !== 'string' || !r.img.startsWith('data:')) continue;
+  const todo = list.filter(r => typeof r.img === 'string' && r.img.startsWith('data:'));
+  let moved = 0, squeezed = 0, done = 0;
+  for (const r of todo) {
+    done++;
+    if (todo.length > 1) toast(`正在瘦身 ${done} / ${todo.length}…`);
     let url = null;
     if (canCloud) { try { url = await Sync.uploadPhoto(r.img); } catch (e) { url = null; } }
-    if (url) { r.img = url; moved++; continue; }
-    const small = await recompressDataURL(r.img, 900, 0.72);
-    if (small && small.length < r.img.length) { r.img = small; squeezed++; }
+    if (url) { r.img = url; moved++; }
+    else {
+      const small = await recompressDataURL(r.img, 900, 0.72);
+      if (small && small.length < r.img.length) { r.img = small; squeezed++; }
+    }
+    await new Promise(res => setTimeout(res, 0));   /* v2.0.3：每张之间让出主线程，页面不冻结 */
   }
   Store.set('cc_daily', list);
   Sync.push('cc_daily', list);

@@ -70,3 +70,41 @@ curl "https://gpgfzfujmwkohuzjypdv.supabase.co/rest/v1/cc_data?select=key" \
 
 改法：把 SQL 里的 `<PASSCODE>` 换成新暗号，把 `drop policy if exists ...` 那几行一起跑一遍即可。
 （网页端不用改：暗号是用户输入 → 存浏览器 localStorage）
+
+---
+
+# 可选加固（v2.0.3 审计建议）
+
+> 现状：暗号是 6 位数字，RLS 只做字符串相等比较 → 理论上有人可以拿 publishable key 直接对着
+> `rest/v1/cc_data?select=key&key=eq.__check` **无限次猜**（页面上那个「5 次锁 10 分钟」只在本机，拦不住脚本）。
+> 下面两件事能把这条路堵死，二选一或都做都行。
+
+## A. 换成 20 位随机暗号（最省事，推荐）
+
+1. 生成一个：`openssl rand -base64 15`（或随便一串 20 位大小写字母+数字）
+2. 打开 https://supabase.com/dashboard/project/gpgfzfujmwkohuzjypdv/sql/new
+3. 把上面「一次性设置」那段 SQL 里的 `<PASSCODE>` 换成新暗号，**再 Run 一遍**（会 drop 掉旧策略重建）
+4. 你和 TA 的手机各自清掉旧的：设置 → 站点数据 → 清除（或换隐私模式打开），重新输新暗号一次
+   > 也可以不清——但旧暗号已经失效，下次解锁会让你重新输入
+
+## B. 加 bcrypt 慢校验（保留 6 位暗号也能抗爆破）
+
+服务器的每次比较都做一个 bcrypt 哈希（几百毫秒），暴力枚举直接被拖死。
+把 `cc_data` / `cc-photos` 策略里那句
+
+```sql
+(current_setting('request.headers', true)::json ->> 'x-cc-key') = '<PASSCODE>'
+```
+
+换成：
+
+```sql
+-- 先在 SQL 编辑器里生成 bcrypt 哈希（把 118324 换成你们自己的暗号！）
+create extension if not exists pgcrypto;
+select crypt('<PASSCODE>', gen_salt('bf', 10));   -- 把输出那串 $2a$10$... 记下来
+
+-- 然后策略里改成：
+crypt(current_setting('request.headers', true)::json ->> 'x-cc-key', '<上面那串 bcrypt>') = '<上面那串 bcrypt>'
+```
+
+> 注意：每次未命中都会算一次 bcrypt，慢但只有你们两个人用，无感。

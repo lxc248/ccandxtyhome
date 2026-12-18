@@ -218,5 +218,17 @@ console.log('\n=== 15. 字体自托管 ===');
   if (tot > 320) wa(`fonts/ 合计 ${tot.toFixed(0)}KB，超过 320KB 预算`);
   else ok(`fonts/ 合计 ${tot.toFixed(0)}KB（子集化后）`);
 }
+
+console.log('\n=== 16. 第三方脚本锁定（SRI）===');
+{
+  const syn = read('js/sync.js');
+  const url = (syn.match(/https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@([^\s'"]+)/) || [])[1] || '';
+  if (!url) wa('没找到 supabase-js CDN 引用（也许已改本地打包）');
+  else if (!/^\d+\.\d+\.\d+\//.test(url)) bad('supabase-js 没锁版本：@' + url);
+  else ok('supabase-js 锁在 @' + url.split('/')[0]);
+
+  if (!/integrity\s*=\s*SDK_SRI|integrity\s*=/.test(syn) || !/sha384-/.test(syn)) bad('没给第三方脚本加 SRI（integrity）');
+  else ok('第三方脚本带 SRI 校验（内容不对就不执行）');
+}
 console.log(`\n${fail ? '❌' : '✅'} 结果：${fail} 个错误 · ${warn} 个提醒`);
 process.exit(fail ? 1 : 0);

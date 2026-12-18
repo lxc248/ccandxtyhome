@@ -5,7 +5,7 @@
      先用缓存秒开（弱网再也不白屏 10 秒），后台悄悄更新
    · 只缓存本站资源；Supabase / jsDelivr 不接管
    ============================================================ */
-const CACHE = 'cc-home-v2.0.2';
+const CACHE = 'cc-home-v2.0.3';
 const CORE = [
   './', './index.html', './manifest.webmanifest',
   './css/style.css',

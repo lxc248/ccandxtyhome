@@ -16,12 +16,17 @@ const Sync = (() => {
   /* 本机记住的暗号（解锁成功后写入） */
   function dataKey() { return Store.get('cc_data_key') || ''; }
 
-  /* 按需动态加载 Supabase SDK（未配置时不加载，CDN 失败也不阻塞本地功能） */
+  /* 按需动态加载 Supabase SDK（未配置时不加载，CDN 失败也不阻塞本地功能）
+     v2.0.3：锁定版本 + SRI 校验（CDN 被污染也加载不进来） */
+  const SDK_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js';
+  const SDK_SRI = 'sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7';
   function loadSDK() {
     return new Promise(resolve => {
       if (window.supabase) return resolve(true);
       const s = document.createElement('script');
-      s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+      s.src = SDK_URL;
+      s.integrity = SDK_SRI;         // ★ 内容对不上就拒绝执行
+      s.crossOrigin = 'anonymous';
       s.onload = s.onerror = () => resolve(typeof window.supabase !== 'undefined');
       document.head.appendChild(s);
     });

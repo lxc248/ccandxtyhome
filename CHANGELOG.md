@@ -1,6 +1,27 @@
 # 更新记录 · CC & 小汤圆 · 我们的小家
 
-> 最新在最上面 · 当前版本：**v2.0.2**
+> 最新在最上面 · 当前版本：**v2.0.3**
+
+## v2.0.3 (2026-12-18) —— 🔐 审计遗留项（客户端能做的部分）
+
+### 1) 第三方脚本锁版本 + SRI（`js/sync.js`）
+- 以前：`cdn.jsdelivr.net/npm/@supabase/supabase-js@2`（永远取最新、无完整性校验）→ CDN 被污染 = 全站 XSS + 可读走 localStorage 里的暗号
+- 现在：锁到 **@2.120.1** + `integrity="sha384-FwcSWLQ…"` + `crossorigin="anonymous"`
+  · CDN 返回的内容对不上哈希浏览器**直接拒绝执行**（实测：加了 SRI 之后 SDK 仍然正常加载 `createClient=function`）
+
+### 2) 图片压缩不再堵主线程（`js/data.js` + `js/app.js`）
+- `compressImage` / `recompressDataURL` 优先走 **createImageBitmap + OffscreenCanvas**（解码/编码离开主线程）
+- 4 秒不出结果 / 该设备不支持 → 自动回落老 canvas 路径，并记 `window.__offFastBroken`（本会话后面都走老路，不再反复等）
+- `slimPhotos`：每张之间 `await 让出主线程` + toast 进度「正在瘦身 3 / 12…」，30 张不再连卡 30-60 秒
+- 实测：OffscreenCanvas 路径把 800×600 PNG 压成 5KB JPEG；老路径仍可用
+
+### 3) 护栏 +1：`tools/check.mjs` 第 16 项「第三方脚本锁定」
+- 必须锁版本号（`@x.y.z`）+ 必须带 `integrity`
+
+### 4) 服务端加固写成文档（`SUPABASE_SQL.md` 新章节「可选加固」）
+- **A. 换 20 位随机暗号**：改那段 SQL 里的 `<PASSCODE>` 再 Run 一遍，两端重新输一次
+- **B. bcrypt 慢校验**：把策略里的字符串相等换成 `crypt(x-cc-key, '$2a$10$…') = '$2a$10$…'`（每次猜都要算 bcrypt，爆破被拖死）
+- 这两条要你在 Supabase 控制台点一下（我没有你的数据库凭据，跑不了 DDL）
 
 ## v2.0.2 (2026-12-18) —— ✍️ 五视角审计修复 · 第三批「润色」（文案 / 文档 / 语义）
 

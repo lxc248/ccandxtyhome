@@ -345,7 +345,42 @@ function annivProgress(item) {
 }
 
 /* ---------- 图片压缩（前端 canvas，最长边 1280 / q .85，节省 localStorage） ---------- */
-function compressImage(file, maxSide = 1280, quality = 0.85) {
+/* v2.0.3：能用 createImageBitmap + OffscreenCanvas 就先走它（解码/编码不堵主线程，
+   3MB 大图不再卡 1-2 秒）；不支持的老浏览器回退到 FileReader + canvas 老路 */
+function blobToDataURL(blob) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = e => resolve(e.target.result);
+    fr.onerror = reject;
+    fr.readAsDataURL(blob);
+  });
+}
+
+async function compressImage(file, maxSide = 1280, quality = 0.85) {
+  if (!window.__offFastBroken && typeof createImageBitmap === 'function' && typeof OffscreenCanvas === 'function') {
+    try {
+      const fast = (async () => {
+        const bmp = await createImageBitmap(file);
+        let { width: w, height: h } = bmp;
+        if (Math.max(w, h) > maxSide) {
+          const r = maxSide / Math.max(w, h);
+          w = Math.round(w * r); h = Math.round(h * r);
+        }
+        const oc = new OffscreenCanvas(w, h);
+        oc.getContext('2d').drawImage(bmp, 0, 0, w, h);
+        if (bmp.close) bmp.close();
+        const blob = await oc.convertToBlob({ type: 'image/jpeg', quality });
+        return await blobToDataURL(blob);
+      })();
+      /* 4 秒还不出来就走老路（避免某些浏览器 convertToBlob 卡住） */
+      const out = await Promise.race([
+        fast,
+        new Promise((_, rej) => setTimeout(() => rej(new Error('offthread timeout')), 4000)),
+      ]);
+      if (out) return out;
+    } catch (e) { window.__offFastBroken = true; }   /* 这台设备不行 → 本会话后面都走老路 */
+  }
+
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = e => {
