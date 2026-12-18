@@ -22,7 +22,7 @@
 <link rel="preload" href="fonts/zcool-kuaile.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="dns-prefetch" href="https://gpgfzfujmwkohuzjypdv.supabase.co">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=2.0.1">
+<link rel="stylesheet" href="css/style.css?v=2.0.2">
 </head>
 <body>
   <!-- v1.9.3：手绘 SVG 图标集（24×24，线条 + currentColor） -->
@@ -163,7 +163,7 @@
           <div class="qi-icon"><svg class="ic" aria-hidden="true"><use href="#i-wishes"/></svg></div><div class="qi-t">心愿清单</div><div class="qi-s">一起实现呀</div>
         </a>
         <a href="#memories" class="quick-item qi-orange">
-          <div class="qi-icon"><svg class="ic" aria-hidden="true"><use href="#i-memories"/></svg></div><div class="qi-t">回忆库</div><div class="qi-s">翻翻老照片</div>
+          <div class="qi-icon"><svg class="ic" aria-hidden="true"><use href="#i-memories"/></svg></div><div class="qi-t">回忆相册</div><div class="qi-s">翻翻老照片</div>
         </a>
         <a href="#letter" class="quick-item qi-letter">
           <div class="qi-icon"><svg class="ic" aria-hidden="true"><use href="#i-letter"/></svg></div><div class="qi-t">情书</div><div class="qi-s">写一封长信</div>
@@ -336,7 +336,7 @@
     <!-- ============ 回忆相册 ============ -->
     <section id="page-memories" class="page">
       <div class="page-head">
-        <h2 class="page-title">📸 回忆库</h2>
+        <h2 class="page-title">📸 回忆相册</h2>
         <p class="page-sub">所有被快门抓住的瞬间，都在这里发光</p>
       </div>
       <p class="mem-tools"><button class="hm-btn" id="memSelectBtn">☑ 多选照片</button></p>
@@ -365,7 +365,7 @@
       <div class="cap-list" id="capList"></div>
       <div class="empty" id="capEmpty" hidden>
         <svg viewBox="0 0 120 96" class="empty-svg"><rect x="30" y="34" width="60" height="46" rx="8" fill="#FFF3E0" stroke="#5D4037" stroke-width="3"/><path d="M30 42l30 20 30-20" fill="none" stroke="#5D4037" stroke-width="3" stroke-linejoin="round"/><path d="M52 34c0-8 8-10 8-4 0-6 8-4 8 4" fill="none" stroke="#FF8FAB" stroke-width="3" stroke-linecap="round"/></svg>
-        <p>还没有时光胶囊 —— 写给未来的我们一封吧 ✉️</p>
+        <p>还没有时光胶囊 —— 写一封给未来的我们吧 ✉️</p>
         <button class="empty-cta" data-act="cap">＋ 写一封时光胶囊</button>
       </div>
       <button class="fab" id="addCapBtn" title="写一封给未来" aria-label="写一封时光胶囊">＋</button>
@@ -423,7 +423,7 @@
         <div class="dq-hist" id="dqHist"></div>
       </div>
 
-      <p class="quiz-stat" id="quizStat">已对答案 0 / 20</p>
+      <p class="quiz-stat" id="quizStat">已对答案 0 / 30</p>
       <div class="quiz-list" id="quizList"></div>
     </section>
 
@@ -529,10 +529,10 @@
           <p class="sh-entry"><button class="btn btn-ghost" id="btnSlim">🧹 给照片瘦身</button></p>
         </div>
         <div class="card st-panel">
-          <h3 class="st-h">🌐 对外展示页</h3>
+          <h3 class="st-h">🌍 给朋友看的一页</h3>
           <p class="hm-tip">给朋友看的只读小页面 —— 你自己勾哪几条才打包，
             不含悄悄话 / 情书 / 语音 / 定位，也没有暗号。</p>
-          <p class="sh-entry"><button class="btn btn-ghost" id="btnSharePage">🌐 生成对外展示页</button></p>
+          <p class="sh-entry"><button class="btn btn-ghost" id="btnSharePage">🌍 做一页给朋友看</button></p>
         </div>
       </div>
     </section>
@@ -689,7 +689,7 @@
       <button class="footer-link" id="btnGame" title="小小游戏"><svg class="ic" aria-hidden="true"><use href="#i-game"/></svg> 小游戏</button>
       <button class="footer-link" id="btnWeek" title="这一周的小结"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg> 周报</button>
     </div>
-    <p class="footer-ver">v2.0.1 · ccandxtyhome.info · <button id="secBadge" class="sec-badge">🔒 云端自检中…</button></p>
+    <p class="footer-ver">v2.0.2 · ccandxtyhome.info · <button id="secBadge" class="sec-badge">🔒 云端自检中…</button></p>
   </footer>
 </div>
 
@@ -709,7 +709,7 @@
 </div>
 
 <!-- 灯箱 -->
-<div class="lightbox" id="lightbox" hidden>
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="看大图" hidden>
   <button class="lb-close" id="lbClose" aria-label="关闭">✕</button>
   <button class="lb-prev" id="lbPrev" aria-label="上一张">‹</button>
   <figure class="lb-fig"><img id="lbImg" src="" alt=""><video id="lbVid" controls playsinline hidden></video><figcaption id="lbCap"></figcaption>
@@ -722,7 +722,7 @@
 </div>
 
 <!-- 情书阅读浮层（v1.5.2） -->
-<div class="letter-view" id="letterView" hidden>
+<div class="letter-view" id="letterView" role="dialog" aria-modal="true" aria-label="读信" hidden>
   <div class="lv-paper" id="lvPaper">
     <button class="lv-close" id="lvClose" aria-label="关闭">✕</button>
     <div class="lv-to" id="lvTo"></div>
@@ -738,7 +738,7 @@
 </div>
 
 <!-- 全局搜索浮层（v1.5.5） -->
-<div class="search-ov" id="searchOv" hidden>
+<div class="search-ov" id="searchOv" role="dialog" aria-modal="true" aria-label="搜索与快速前往" hidden>
   <div class="search-box">
     <div class="search-head">
       <span class="search-ico">🔍</span>
@@ -750,7 +750,7 @@
 </div>
 
 <!-- 我们的回忆小电影（v1.6.0） -->
-<div class="movie" id="movie" hidden>
+<div class="movie" id="movie" role="dialog" aria-modal="true" aria-label="我们的小电影" hidden>
   <div class="mv-bar mv-top">
     <span class="mv-title">🎬 我们的回忆小电影</span>
     <div class="mv-topbtns">
@@ -772,7 +772,7 @@
 <button class="to-top" id="toTop" aria-label="回到顶部" title="回到顶部">↑</button>
 
 <!-- 导出视频（v1.7.0） -->
-<div class="mvex" id="mvex" hidden>
+<div class="mvex" id="mvex" role="dialog" aria-modal="true" aria-label="导出小电影" hidden>
   <div class="mvex-box">
     <h3 class="mvex-title" id="mvexTitle">🎥 正在生成视频…</h3>
     <p class="mvex-tip" id="mvexTip">把我们的回忆一帧一帧画成视频（大约 30 秒，别关页面）</p>
@@ -789,11 +789,11 @@
 <!-- 小吐司提示 -->
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="js/data.js?v=2.0.1"></script>
-<script src="js/config.js?v=2.0.1"></script>
-<script src="js/sync.js?v=2.0.1"></script>
-<script src="js/lock.js?v=2.0.1"></script>
-<script src="js/festival.js?v=2.0.1"></script>
-<script src="js/app.js?v=2.0.1"></script>
+<script src="js/data.js?v=2.0.2"></script>
+<script src="js/config.js?v=2.0.2"></script>
+<script src="js/sync.js?v=2.0.2"></script>
+<script src="js/lock.js?v=2.0.2"></script>
+<script src="js/festival.js?v=2.0.2"></script>
+<script src="js/app.js?v=2.0.2"></script>
 </body>
 </html>

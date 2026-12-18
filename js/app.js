@@ -265,7 +265,7 @@ function renderHome() {
   };
   const qc1 = document.getElementById('quoteText').closest('.quote-card');
   const qc2 = document.getElementById('quoteText2').closest('.quote-card');
-  const dayIdx = Math.floor(Date.now() / 86400000) % CC_QUOTES.length;   // v1.5.3：今日一句
+  const dayIdx = dayIndexFor(todayStr(), CC_QUOTES.length);             // v2.0.2：按本地日期换（以前是 UTC 日，北京时间早 8 点才换）
   setQuote(qc1, CC_QUOTES[dayIdx]);
   qc1.querySelector('.qc-from').textContent = '— 今日一句 · ' + fmtDate(todayStr());
   qc1.title = '每天 0 点自动换一句';
@@ -447,7 +447,7 @@ function renderDaily() {
         ${r.vid ? `<video class="tl-vid" src="${escAttr(r.vid)}" controls preload="metadata" playsinline></video>` : ''}
         <div class="tl-foot">
           <span class="tl-daynum">相恋第 ${Math.max(1, loveDays(r.date))} 天</span>
-          <button class="tl-like${(r.likes || []).includes(meCode()) && meCode() ? ' on' : ''}" onclick="toggleLike('${escAttr(r.id)}', this)" aria-label="点赞" title="${escAttr((r.likes || []).length ? (r.likes || []).map(x => codeName(x)).filter(Boolean).join('、') + ' 点了心' : '给这条点个心')}">
+          <button class="tl-like${(r.likes || []).includes(meCode()) && meCode() ? ' on' : ''}" onclick="toggleLike('${escAttr(r.id)}', this)" aria-label="点赞" aria-pressed="${(r.likes || []).includes(meCode()) ? 'true' : 'false'}" title="${escAttr((r.likes || []).length ? (r.likes || []).map(x => codeName(x)).filter(Boolean).join('、') + ' 点了心' : '给这条点个心')}">
             ${(r.likes || []).length ? '❤️ ' + (r.likes || []).length : '🤍'}
           </button>
           <span class="tl-ops">
@@ -519,7 +519,7 @@ function openMoodPicker(date) {
     if (!safeStoreSet('cc_moods', arr)) return false;
     Sync.push('cc_moods', arr);
     renderMoodCalendar();
-    toast(modalState.mood ? '心情记下啦 ♡' : '已清除');
+    toast(modalState.mood ? '心情记下啦 ♡' : '心情已经清掉啦');
     return true;
   });
   document.querySelectorAll('#f_moods .f-emoji').forEach(b => b.onclick = () => {
@@ -1095,7 +1095,7 @@ function delVoice(id) {
   Store.set('cc_voice', list);
   Sync.push('cc_voice', list);
   renderVoice();
-  toast('已删除');
+  toast('删掉啦');
 }
 
 function abortVoice() {
@@ -1330,7 +1330,7 @@ function delFestWish(fid, id) {
   Store.set('cc_fest', all);
   Sync.push('cc_fest', all);
   renderFestWishes(fid);
-  toast('已删除');
+  toast('删掉啦');
 }
 
 function editFestGreet() {
@@ -1455,7 +1455,7 @@ function delRecord(key, id) {
   if (!safeStoreSet(key, arr)) return;
   Sync.push(key, arr);
   addGone(key, id);
-  toast('已删除');
+  toast('删掉啦');
   render(location.hash.replace('#', '') || 'home');
 }
 
@@ -2115,7 +2115,7 @@ function importBackupFile(file) {
       toast('这个文件不是本站的备份哦 ˃̣̣̥᷄⌓˂̣̣̥᷅');
     }
   };
-  reader.onerror = () => toast('文件读取失败');
+  reader.onerror = () => toast('文件读不出来，再试一次？');
   reader.readAsText(file);
 }
 
@@ -2444,6 +2444,7 @@ function toggleLike(id, el) {
   if (el) {
     const n = r.likes.length;
     el.classList.toggle('on', r.likes.includes(code));
+    el.setAttribute('aria-pressed', r.likes.includes(code) ? 'true' : 'false');   // v2.0.2：读屏知道点没点过
     el.textContent = n ? `❤️ ${n}` : '🤍';
     el.title = n ? r.likes.map(x => codeName(x)).filter(Boolean).join('、') + ' 点了心' : '给这条点个心';
     el.setAttribute('aria-label', n ? `已点 ${n} 个心` : '点赞');
@@ -2646,10 +2647,12 @@ function maybeNotify(force) {
 }
 
 /* ---------- 每日一题（v1.6.3） ---------- */
-function dqIndexOf(ds) {
+/* v2.0.2：按「本地日期」算当天序号 —— 每天 0 点（本地）换题 */
+function dayIndexFor(ds, n) {
   const d = new Date(ds + 'T00:00:00');
-  return Math.abs(Math.floor(d.getTime() / 86400000)) % CC_DQ.length;
+  return Math.abs(Math.floor(d.getTime() / 86400000)) % n;
 }
+function dqIndexOf(ds) { return dayIndexFor(ds, CC_DQ.length); }
 
 function renderDQ() {
   const q = document.getElementById('dqQ');
@@ -2828,7 +2831,7 @@ async function yearShareImage() {
   g.fillText(`今天是第 ${loveDays()} 天 · ccandxtyhome.info`, W / 2, H - 90);
 
   c.toBlob(blob => {
-    if (!blob) { toast('生成失败了，再试一次'); return; }
+    if (!blob) { toast('没生成出来，再试一次？'); return; }
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -3028,7 +3031,7 @@ const GG_QS = [
   ['更容易被可爱打动还是被帅气打动？', '可爱', '帅气'],
   ['更喜欢在家里吃还是出去吃？', '家里', '出去'],
   ['睡醒第一件事看手机还是继续赖床？', '看手机', '继续赖床'],
-  ['更想养猫还是养狗？', '猫', '狗'],
+  ['更想养一只还是养一对？', '一只', '一对'],
   ['难过的时候想被抱着还是想说话？', '被抱着', '想说话'],
   ['更喜欢吃辣还是不吃辣？', '吃辣', '不吃辣'],
 ];
@@ -3371,8 +3374,8 @@ function openShareBuilder() {
       <span class="sh-t">${esc(r.title || '（无标题）')}</span>
       <span class="sh-d">${esc(r.date || '')}</span>
     </label>`).join('');
-  openModal('🌐 生成对外展示页', `
-    <p class="hm-tip">勾选要打包的日常 —— 只导出你勾的这几条，
+  openModal('🌍 做一页给朋友看', `
+    <p class="hm-tip">挑几条给朋友看 —— 只导出你勾的这几条，
       不会带悄悄话 / 情书 / 语音 / 心愿 / 地点，也没有暗号。</p>
     <div class="sh-list">${rows}</div>
   `, () => {
@@ -3387,7 +3390,7 @@ async function makeSharePage(ids) {
   const daily = Store.get('cc_daily', []) || [];
   const picks = ids.map(id => daily.find(r => r.id === id)).filter(Boolean);
   if (!picks.length) return;
-  toast('正在生成对外展示页…');
+  toast('正在给朋友做那一页…');
   /* 图片内联成 base64，这样离线也能看 */
   const imgs = {};
   for (const r of picks) {
@@ -3413,7 +3416,7 @@ async function makeSharePage(ids) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
-  toast('对外展示页生成好啦 —— 发给朋友就能打开 📄');
+  toast('做好啦 —— 发给朋友就能打开 📄');
 }
 
 function sharePageHTML(picks, imgs) {
@@ -4458,7 +4461,7 @@ function delLetter() {
   Sync.push('cc_letters', arr);
   closeLetterView();
   renderLetters();
-  toast('已删除');
+  toast('删掉啦');
 }
 
 function openLetterModal(id = null) {
