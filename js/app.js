@@ -327,7 +327,7 @@ function renderTodayBanner() {
   const hit = annivList().find(a => a.date === today);
   if (!hit) { el.hidden = true; return; }
   el.hidden = false;
-  el.innerHTML = `<span class="tb-emoji">${hit.emoji || '🎉'}</span>
+  el.innerHTML = `<span class="tb-emoji">${esc(hit.emoji || '🎉')}</span>
     <span><b>今天是 ${esc(hit.name)}</b>${hit.note ? ' · ' + esc(hit.note) : ''}</span>`;
   const key = 'cc_celebrated_' + today;
   if (!sessionStorage.getItem(key)) {
@@ -378,7 +378,7 @@ function showRandomMemory() {  const body = document.getElementById('blindBody')
   const full = r.text || '';
   const txt = full.slice(0, 70);
   body.innerHTML = `
-    <div class="blind-emoji">${r.emoji || '✨'}</div>
+    <div class="blind-emoji">${esc(r.emoji || '✨')}</div>
     <div>
       <div class="blind-title-txt">${esc(r.title)}</div>
       <div class="blind-date">${fmtDate(r.date)} · 相恋第 ${Math.max(1, loveDays(r.date))} 天${r.author ? ' · ' + esc(r.author) : ''}</div>
@@ -436,7 +436,7 @@ function renderDaily() {
       <div class="tl-date"><div class="tl-day">${+d}</div><div class="tl-ym">${y}年${+m}月</div></div>
       <div class="tl-card card">
         <div class="tl-head">
-          <span class="tl-emoji">${r.emoji || '✨'}</span>
+          <span class="tl-emoji">${esc(r.emoji || '✨')}</span>
           <span class="tl-title">${esc(r.title)}</span>
           ${r.author ? `<span class="tl-author${authorIsMe(r.author) ? ' me' : ''}" title="${esc(r.author)}">${esc(authorLabel(r.author))}</span>` : ''}
           ${r.place ? `<span class="tl-place">📍 ${esc(r.place)}</span>` : ''}
@@ -447,7 +447,7 @@ function renderDaily() {
         ${r.vid ? `<video class="tl-vid" src="${escAttr(r.vid)}" controls preload="metadata" playsinline></video>` : ''}
         <div class="tl-foot">
           <span class="tl-daynum">相恋第 ${Math.max(1, loveDays(r.date))} 天</span>
-          <button class="tl-like${(r.likes || []).includes(meCode()) && meCode() ? ' on' : ''}" onclick="toggleLike('${escAttr(r.id)}', this)" aria-label="点赞" title="${(r.likes || []).length ? (r.likes || []).map(x => codeName(x)).filter(Boolean).join('、') + ' 点了心' : '给这条点个心'}">
+          <button class="tl-like${(r.likes || []).includes(meCode()) && meCode() ? ' on' : ''}" onclick="toggleLike('${escAttr(r.id)}', this)" aria-label="点赞" title="${escAttr((r.likes || []).length ? (r.likes || []).map(x => codeName(x)).filter(Boolean).join('、') + ' 点了心' : '给这条点个心')}">
             ${(r.likes || []).length ? '❤️ ' + (r.likes || []).length : '🤍'}
           </button>
           <span class="tl-ops">
@@ -484,7 +484,7 @@ function renderMoodCalendar() {
     const cls = ['mood-cell'];
     if (date === today) cls.push('mood-today');
     if (date > today) cls.push('mood-future');
-    html += `<button class="${cls.join(' ')}" data-d="${date}"><span class="mood-d">${d}</span>${em ? `<span class="mood-e">${em}</span>` : ''}</button>`;
+    html += `<button class="${cls.join(' ')}" data-d="${escAttr(date)}"><span class="mood-d">${d}</span>${em ? `<span class="mood-e">${em}</span>` : ''}</button>`;
   }
   grid.innerHTML = html;
   grid.querySelectorAll('.mood-cell').forEach(b => b.onclick = () => openMoodPicker(b.dataset.d));
@@ -565,7 +565,7 @@ function openDailyModal(id = null) {
   const emojis = ['✨','🎡','🍜','🎬','🌊','🎂','🧋','🌸','🎮','✈️','🛍️','⚽','🍰','🐼'];
   openModal(r ? '编辑记录' : '添加记录 ✏️', `
     <div class="f-field"><label class="f-label">日期</label>
-      <input class="f-input" id="f_date" type="date" value="${r ? r.date : todayStr()}"></div>
+      <input class="f-input" id="f_date" type="date" value="${escAttr(r ? r.date : todayStr())}"></div>
     <div class="f-field"><label class="f-label">今天的心情/主题</label>
       <div class="f-emoji-row" id="f_emojis">
         ${emojis.map(e => `<button class="f-emoji ${(r?r.emoji:'✨')===e?'on':''}" data-e="${e}">${e}</button>`).join('')}
@@ -586,7 +586,7 @@ function openDailyModal(id = null) {
       <textarea class="f-textarea" id="f_text" maxlength="600" placeholder="今天发生了什么开心的事呀…">${r ? esc(r.text || '') : ''}</textarea></div>
     <div class="f-field"><label class="f-label">配一张照片 / 一段视频（可以不填）</label>
       <label class="f-img-btn" for="f_img">📷 选照片 / 视频<input id="f_img" type="file" accept="image/*,video/*" hidden></label>
-      <img id="f_preview" class="f-preview" ${r && r.img ? `src="${r.img}"` : 'hidden'}>
+      <img id="f_preview" class="f-preview" ${r && r.img ? `src="${escAttr(r.img)}"` : 'hidden'}>
       <div class="f-vid-tip" id="f_vid_tip" ${r && r.vid ? '' : 'hidden'}>${r && r.vid ? '🎬 这段记录已带视频' : ''}</div>
     </div>
   `, async () => {
@@ -650,7 +650,7 @@ function allPhotos() {
     .map(r => ({
       id: r.id,
       src: r.img || '', vid: r.vid || '',
-      cap: `${r.emoji || '✨'} ${r.title} · ${fmtDate(r.date)}`,
+      cap: `${esc(r.emoji || '✨')} ${r.title} · ${fmtDate(r.date)}`,
       date: r.date,
     }));
 }
@@ -677,7 +677,7 @@ function renderAnniv() {
     return `
     <div class="anniv-item card reveal">
       <div class="ai-top">
-        <div class="ai-emoji">${a.emoji}</div>
+        <div class="ai-emoji">${esc(a.emoji)}</div>
         <div>
           <div class="ai-name">${esc(a.name)}</div>
           <div class="ai-when">${fmtDate(a.date)}</div>
@@ -707,7 +707,7 @@ function openCustomAnnivModal(id = null) {
     <div class="f-field"><label class="f-label">纪念日名字</label>
       <input class="f-input" id="f_title" maxlength="20" placeholder="比如：第一次见面" value="${c ? escAttr(c.name) : ''}"></div>
     <div class="f-field"><label class="f-label">那天的日期</label>
-      <input class="f-input" id="f_date" type="date" value="${c ? c.date : ''}" max="${todayStr()}"></div>
+      <input class="f-input" id="f_date" type="date" value="${escAttr(c ? c.date : '')}" max="${todayStr()}"></div>
     <div class="f-field"><label class="f-label">配个表情</label>
       <div class="f-emoji-row" id="f_an_emojis">
         ${emojis.map(e => `<button class="f-emoji ${modalState.annivEmoji === e ? 'on' : ''}" data-e="${e}">${e}</button>`).join('')}
@@ -906,7 +906,7 @@ function openCapsuleModal(id = null) {
     <div class="f-field"><label class="f-label">想说的话（到日子才能看到）</label>
       <textarea class="f-textarea" id="f_text" maxlength="2000" placeholder="写下想对未来的我们说…">${c ? esc(c.text || '') : ''}</textarea></div>
     <div class="f-field"><label class="f-label">哪一天才能拆开？</label>
-      <input class="f-input" id="f_unlock" type="date" value="${c ? c.unlock : ''}" min="${todayStr()}"></div>
+      <input class="f-input" id="f_unlock" type="date" value="${escAttr(c ? c.unlock : '')}" min="${todayStr()}"></div>
   `, () => {
     const title = document.getElementById('f_title').value.trim();
     const text = document.getElementById('f_text').value.trim();
@@ -1360,7 +1360,7 @@ function renderFestBanner() {
   const f = Festival.active();
   if (!f) { el.hidden = true; return; }
   el.hidden = false;
-  el.innerHTML = `<span style="font-size:22px">${f.emoji}</span>
+  el.innerHTML = `<span style="font-size:22px">${esc(f.emoji)}</span>
     <span>${f.remain === 0 ? `${esc(f.name)} 到啦！` : `${esc(f.name)} 还有 ${f.remain} 天`} · <b>去庆祝 →</b></span>`;
 }
 
@@ -1424,7 +1424,7 @@ function renderStory() {
       <div class="tl-date"><div class="tl-day">${+d}</div><div class="tl-ym">${y}年${+m}月</div></div>
       <div class="tl-card card">
         <div class="tl-head">
-          <span class="tl-emoji">${it.emoji || '✨'}</span>
+          <span class="tl-emoji">${esc(it.emoji || '✨')}</span>
           <span class="tl-title">${esc(it.title)}</span>
           ${chip}
           ${it.author ? `<span class="tl-author">${esc(it.author)}</span>` : ''}
@@ -1464,19 +1464,39 @@ const modalState = { emoji: null, img: null, vidFile: null, mood: null, noteFrom
 
 let modalPrevFocus = null;
 
+/* v2.0.0：弹窗「有没保存的内容？」守卫 —— 3000 字情书误点遮罩不再一秒清空 */
+let modalSnap = null;
+let modalSaved = false;
+function modalFormState() {
+  const b = document.getElementById('modalBody');
+  if (!b) return '';
+  return JSON.stringify([...b.querySelectorAll('input, textarea, select')]
+    .filter(el => el.type !== 'hidden')
+    .map(el => (el.type === 'checkbox' || el.type === 'radio') ? el.checked : el.value));
+}
+
 function openModal(title, bodyHTML, onOk) {
   document.getElementById('modalTitle').textContent = title;
   document.getElementById('modalBody').innerHTML = bodyHTML;
   document.getElementById('modalMask').hidden = false;
   modalPrevFocus = document.activeElement;          // v1.5.9：记住焦点，关掉后还回去
+  modalSnap = modalFormState();                     // v2.0.0：记住打开时的输入
+  modalSaved = false;
   document.getElementById('modalOk').onclick = async () => {
     const done = await onOk();
-    if (done) closeModal();
+    if (done) { modalSaved = true; closeModal(); }
   };
   setTimeout(() => document.getElementById('modalBody').querySelector('input,textarea')?.focus(), 60);
 }
 
-function closeModal() {
+function closeModal(force) {
+  /* v2.0.0：写了一半的内容（情书 / 胶囊 / 日常…）关掉前先问一句 */
+  if (!force && !modalSaved && modalSnap !== null && modalFormState() !== modalSnap) {
+    let dirty = false;
+    try { dirty = modalFormState() !== modalSnap; } catch (e) {}
+    if (dirty && !window.confirm('还有没保存的内容哦，真的要关掉吗？')) return false;
+  }
+  modalSnap = null;
   document.getElementById('modalMask').hidden = true;
   if (modalPrevFocus && typeof modalPrevFocus.focus === 'function') {
     try { modalPrevFocus.focus(); } catch (e) {}
@@ -1791,7 +1811,7 @@ function openReport() {
     <div class="badge-head">🎖 成就徽章<span class="badge-count">已解锁 ${unlocked} / ${badges.length}</span></div>
     <div class="badge-grid">
       ${badges.map(b => `<div class="badge ${b.on ? 'on' : 'off'}" title="${esc(b.desc)}">
-        <span class="badge-e">${b.emoji}</span><span class="badge-n">${esc(b.name)}</span></div>`).join('')}
+        <span class="badge-e">${esc(b.emoji)}</span><span class="badge-n">${esc(b.name)}</span></div>`).join('')}
     </div>
     <p class="rep-note">这些都是你们两个人的小记录，别人看不到 ♡</p>
   `, () => true);
@@ -1864,7 +1884,7 @@ async function openCardModal() {
   try { await document.fonts.ready; } catch {}
   const url = drawCard();
   openModal('我们的纪念卡 🖼', `
-    <img class="card-preview" src="${url}" alt="我们的纪念卡">
+    <img class="card-preview" src="${escAttr(url)}" alt="我们的纪念卡">
     <p class="card-tip">手机上长按图片 → 保存到相册<br>电脑上点下面的按钮直接下载 ⤵</p>
     <a class="btn btn-primary card-dl" href="${url}" download="cc-xty-${todayStr()}.png">保存图片 ♡</a>
   `, () => true);
@@ -2575,7 +2595,7 @@ function annivIcs() {
     out.push(`DTSTAMP:${dt}T000000Z`);
     out.push(`DTSTART;VALUE=DATE:${dt}`);
     out.push('RRULE:FREQ=YEARLY');
-    out.push(`SUMMARY:${a.emoji || '💗'} ${a.name}`);
+    out.push(`SUMMARY:${esc(a.emoji || '💗')} ${esc(a.name)}`);
     if (a.note) out.push(`DESCRIPTION:${a.note}`);
     out.push('BEGIN:VALARM', 'TRIGGER:-P1D', 'ACTION:DISPLAY', 'DESCRIPTION:明天就是纪念日啦', 'END:VALARM');
     out.push('END:VEVENT');
@@ -2873,7 +2893,7 @@ function renderWeek() {
       listEl.innerHTML = daily.slice().sort((a, b) => a.date.localeCompare(b.date)).map(r => `
         <div class="wk-item">
           <span class="wk-date">${r.date.slice(5)}</span>
-          <span class="wk-emoji">${r.emoji || '✨'}</span>
+          <span class="wk-emoji">${esc(r.emoji || '✨')}</span>
           <span class="wk-t">${esc(r.title || '')}</span>
           ${r.author ? `<span class="wk-au">${esc(authorLabel(r.author))}</span>` : ''}
         </div>`).join('');
@@ -2908,7 +2928,7 @@ function renderGame() {
   picks.slice(0, 6).forEach((r, i) => {
     const front = r.img
       ? `<img class="mg-img" src="${escAttr(r.img)}" alt="" loading="lazy" decoding="async">`
-      : `<span class="mg-emo">${r.emoji || '✨'}</span>`;
+      : `<span class="mg-emo">${esc(r.emoji || '✨')}</span>`;
     const label = r.img ? '' : `<span class="mg-lb">${esc(String(r.title || '').slice(0, 8))}</span>`;
     cards.push({ k: i, html: front + label });
     cards.push({ k: i, html: front + label });
@@ -3269,7 +3289,7 @@ function renderMap() {
       ? list.map(s => {
         const ok = !!geoOf(s.name);
         return `<div class="map-row">
-          <span class="map-row-e">${s.emoji}</span>
+          <span class="map-row-e">${esc(s.emoji)}</span>
           <span class="map-row-n">${esc(s.name)}</span>
           <span class="map-row-c">${s.count} 次</span>
           <span class="map-row-d">${esc(s.last || '')}</span>
@@ -3323,7 +3343,7 @@ function renderMap() {
         const g = geoOf(s.name);
         const ic = L.divIcon({
           className: 'cc-pin',
-          html: `<span>${s.emoji}</span><b>${s.count}</b>`,
+          html: `<span>${esc(s.emoji)}</span><b>${s.count}</b>`,
           iconSize: [36, 36], iconAnchor: [18, 34],
         });
         L.marker([g.lat, g.lng], { icon: ic }).addTo(ccMap.__pins)
@@ -3347,7 +3367,7 @@ function openShareBuilder() {
   const rows = daily.slice(0, 20).map((r, i) => `
     <label class="sh-row">
       <input type="checkbox" class="sh-ck" value="${escAttr(r.id)}" ${i < 6 ? 'checked' : ''}>
-      <span class="sh-e">${r.emoji || '✨'}</span>
+      <span class="sh-e">${esc(r.emoji || '✨')}</span>
       <span class="sh-t">${esc(r.title || '（无标题）')}</span>
       <span class="sh-d">${esc(r.date || '')}</span>
     </label>`).join('');
@@ -3399,9 +3419,9 @@ async function makeSharePage(ids) {
 function sharePageHTML(picks, imgs) {
   const cards = picks.map(r => `
     <article class="c">
-      ${imgs[r.id] ? `<img src="${imgs[r.id]}" alt="">` : ''}
+      ${imgs[r.id] ? `<img src="${escAttr(imgs[r.id])}" alt="">` : ''}
       <div class="cb">
-        <div class="h"><span class="e">${r.emoji || '✨'}</span><b>${esc(r.title || '')}</b><span class="d">${esc(r.date || '')}</span></div>
+        <div class="h"><span class="e">${esc(r.emoji || '✨')}</span><b>${esc(r.title || '')}</b><span class="d">${esc(r.date || '')}</span></div>
         ${r.text ? `<p>${esc(r.text)}</p>` : ''}
       </div>
     </article>`).join('');
@@ -3463,7 +3483,7 @@ function renderCalendar() {
     const hasAnniv = anniv.some(a => (a.date || '').slice(5) === ds.slice(5));
     cells.push(`<button class="cal-cell${ds === todayStr() ? ' is-today' : ''}${recs.length ? ' has-rec' : ''}" data-date="${ds}">
       <span class="cal-d">${d}</span>
-      <span class="cal-i">${mood || (recs.length ? (recs[0].emoji || '●') : '')}</span>
+      <span class="cal-i">${esc(mood || (recs.length ? (recs[0].emoji || '●') : ''))}</span>
       ${hasAnniv ? '<span class="cal-h">💗</span>' : ''}
     </button>`);
   }
@@ -3488,7 +3508,7 @@ function showCalDay(ds) {
     </div>
     ${recs.length ? recs.map(r => `
       <div class="cal-rec">
-        <div class="cal-rec-t">${r.emoji || '✨'} ${esc(r.title || '')}</div>
+        <div class="cal-rec-t">${esc(r.emoji || '✨')} ${esc(r.title || '')}</div>
         ${r.text ? `<div class="cal-rec-x">${esc(r.text).slice(0, 80)}</div>` : ''}
         ${r.place ? `<div class="cal-rec-p">📍 ${esc(r.place)}</div>` : ''}
       </div>`).join('')
@@ -3573,7 +3593,7 @@ function renderYear() {
     panel.hidden = false;
     document.getElementById('yrPhoto').innerHTML =
       `<div class="yr-photo"><img src="${escAttr(ph.img)}" alt="" loading="lazy" decoding="async"></div>
-       <div class="yr-photo-cap">${ph.emoji || '✨'} ${esc(ph.title)} · ${fmtDate(ph.date)}</div>`;
+       <div class="yr-photo-cap">${esc(ph.emoji || '✨')} ${esc(ph.title)} · ${fmtDate(ph.date)}</div>`;
   } else {
     panel.hidden = true;
   }
@@ -3647,7 +3667,7 @@ const Movie = (() => {
   const photoSlide = r => `<div class="mv-slide">
       <img class="mv-photo" src="${escAttr(r.img)}" alt="">
       <div class="mv-cap">
-        <div class="mv-cap-t">${r.emoji || '✨'} ${esc(r.title || '')}</div>
+        <div class="mv-cap-t">${esc(r.emoji || '✨')} ${esc(r.title || '')}</div>
         <div class="mv-cap-d">${fmtDate(r.date)}${r.place ? ' · 📍 ' + esc(r.place) : ''}</div>
         ${r.text ? `<div class="mv-cap-x">${esc(r.text).slice(0, 88)}</div>` : ''}
       </div>
@@ -4117,7 +4137,7 @@ function renderStats() {
   for (let i = 29; i >= 0; i--) {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
     const ds = todayStr(d);
-    cells.push(`<div class="st-mood${moods[ds] ? ' has' : ''}" title="${ds}">${moods[ds] || '·'}</div>`);
+    cells.push(`<div class="st-mood${moods[ds] ? ' has' : ''}" title="${escAttr(ds)}">${esc(moods[ds] || '·')}</div>`);
   }
   document.getElementById('stMoods').innerHTML = cells.join('');
 
@@ -4308,7 +4328,7 @@ function runSearch(q) {
         <div class="search-gt">${g.name}</div>
         <div class="nav-grid">
           ${g.items.map(it => `<button class="search-item nav-item" data-page="${it.page}">
-            <span class="ni-e">${it.emoji}</span>
+            <span class="ni-e">${esc(it.emoji)}</span>
             <span class="ni-t">${it.name}</span>
             <span class="ni-d">${it.desc}</span>
           </button>`).join('')}
@@ -4329,7 +4349,7 @@ function runSearch(q) {
     if (!hits.length) return;
     total += hits.length;
     html.push(`<div class="search-group">
-      <div class="search-gt">${k.emoji} ${k.label} · ${hits.length} 条</div>
+      <div class="search-gt">${esc(k.emoji)} ${esc(k.label)} · ${hits.length} 条</div>
       ${hits.slice(0, 8).map(r => `
         <button class="search-item" data-page="${k.page}">
           <span class="si-title">${esc(k.title(r) || '无题')}</span>

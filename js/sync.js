@@ -115,6 +115,8 @@ const Sync = (() => {
     const ok = await ready;
     if (!ok) return;
     try {
+      /* v2.0.0：数组类推送前给"改过的"记录盖上更新时间（元素级 LWW 的依据） */
+      if (ARRAY_KEYS.includes(key) && Array.isArray(value)) stampChanged(key, value);
       await db.from('cc_data')
         .upsert({ key, value, updated_at: new Date().toISOString() },
                 { onConflict: 'key' });
@@ -124,6 +126,28 @@ const Sync = (() => {
 
   /* 数组类数据：按 id 合并（避免两台设备互相覆盖） */
   const ARRAY_KEYS = ['cc_daily', 'cc_wishes', 'cc_capsules', 'cc_notes', 'cc_anniv', 'cc_letters', 'cc_guess', 'cc_say'];
+
+  /* ---------- v2.0.0：元素级 LWW（更不会被对方覆盖） ---------- */
+  /* 每条记录的时间：优先 updatedAt，其次老数据里的 ts */
+  function recTime(x) { return Number((x && (x.updatedAt || x.ts)) || 0) || 0; }
+
+  /* 推送前：和"上次推过的快照"比，谁的内容变了就给谁盖上 updatedAt
+     （快照只存本机 localStorage，不额外占云端；换设备/清缓存后只是退化成"最后推的赢"） */
+  function stampChanged(key, list) {
+    try {
+      const raw = localStorage.getItem('cc_pushsnap_' + key);
+      const snap = raw ? JSON.parse(raw) : [];
+      const m = new Map();
+      (Array.isArray(snap) ? snap : []).forEach(x => { if (x && x.id) m.set(x.id, JSON.stringify(x)); });
+      const now = Date.now();
+      list.forEach(x => {
+        if (!x || !x.id) return;
+        if (m.get(x.id) !== JSON.stringify(x)) x.updatedAt = now;
+      });
+      localStorage.setItem('cc_pushsnap_' + key, JSON.stringify(list));
+    } catch (e) { /* 快照失败不影响推送 */ }
+    return list;
+  }
 
   /* 已删清单（删过的 id）合并：{ key: [id, ...] } 取并集 */
   function mergeGone(a, b) {
@@ -176,17 +200,38 @@ const Sync = (() => {
         const remoteTime = row.updated_at ? Date.parse(row.updated_at) : 0;
 
         if (ARRAY_KEYS.includes(key) && Array.isArray(row.value)) {
+          /* v2.0.0：元素级 LWW
+             · 只在一端有的 → 直接要
+             · 两端都有且内容一样 → 不动
+             · 两端都有但内容不同 → 比 updatedAt（没时间戳就看"谁最后推过"）
+             · 删过的（cc_gone）→ 不要
+             · 合并结果 ≠ 远端 → 回写云端（修掉 old sameIds 只比 id 不比内容的漏推 bug） */
           const remoteArr = row.value;
-          const map = new Map();
-          remoteArr.forEach(x => { if (x && x.id) map.set(x.id, x); });
-          if (Array.isArray(local)) local.forEach(x => { if (x && x.id && !map.has(x.id)) map.set(x.id, x); });
+          const localArr = Array.isArray(local) ? local : [];
+          const rmap = new Map(), lmap = new Map();
+          remoteArr.forEach(x => { if (x && x.id) rmap.set(x.id, x); });
+          localArr.forEach(x => { if (x && x.id) lmap.set(x.id, x); });
           const dead = new Set(gone[key] || []);
-          const merged = [...map.values()].filter(x => x && x.id && !dead.has(x.id));
+          const localWins = localTime > remoteTime;
+          const order = [];
+          rmap.forEach((_, id) => order.push(id));
+          lmap.forEach((_, id) => { if (!rmap.has(id)) order.push(id); });
 
-          const sameIds = merged.length === remoteArr.length &&
-            merged.every(x => remoteArr.some(y => y.id === x.id));
+          const merged = [];
+          order.forEach(id => {
+            if (dead.has(id)) return;
+            const r = rmap.get(id), l = lmap.get(id);
+            if (!r) { merged.push(l); return; }
+            if (!l) { merged.push(r); return; }
+            const same = JSON.stringify(r) === JSON.stringify(l);
+            if (same) { merged.push(r); return; }
+            const rt = recTime(r), lt = recTime(l);
+            if (rt && lt && rt !== lt) { merged.push(rt > lt ? r : l); return; }
+            merged.push(localWins ? l : r);
+          });
+
           Store.set(key, merged);
-          if (!sameIds) push(key, merged);      // 本地有多的 / 有删掉的 → 回写云端
+          if (JSON.stringify(merged) !== JSON.stringify(remoteArr)) push(key, merged);
         } else if (isObj(row.value)) {
           const merged = deepMerge(local, row.value);
           const changed = JSON.stringify(merged) !== JSON.stringify(row.value);

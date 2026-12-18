@@ -184,5 +184,23 @@ console.log('\n=== 13. 性能预算 ===');
   if (lazyImgs < 4 || asyncDec < 4) wa(`图片懒加载/异步解码偏少：lazy ${lazyImgs} · async ${asyncDec}`);
   else ok(`图片 loading=lazy ${lazyImgs} 处 · decoding=async ${asyncDec} 处`);
 }
+
+console.log('\n=== 14. 未转义插值哨兵（XSS）===');
+{
+  const lines = app.split(/\r?\n/);
+  const allow = /todayStr\(|startDate\(|fmtDate\(|\.length|Math\.|\burl\b|^[a-z]\.i$|^\s*\d+\s*$/;
+  const hits = [];
+  lines.forEach((l, i) => {
+    if (l.includes('fillText')) return;                       // canvas 文本，非 HTML
+    for (const m of l.matchAll(/\$\{([^{}]*\.emoji[^{}]*)\}/g)) {
+      if (/esc\(/.test(m[1]) || /===|!==|\?|:/.test(m[1])) continue;   // 只是比较式，不是输出
+      hits.push((i + 1) + ' emoji → ' + m[0].slice(0, 46));
+    }
+    const am = l.match(/(?:src|href|value|title|alt|data-i|data-d)="\$\{([^{}"]+)\}"/);
+    if (am && !/escAttr\(|esc\(/.test(l) && !allow.test(am[1])) hits.push((i + 1) + ' attr → ' + l.trim().slice(0, 70));
+  });
+  if (hits.length) bad(`${hits.length} 处插值没转义：\n      ` + hits.slice(0, 8).join('\n      '));
+  else ok('模板里的 emoji 插值 / 属性插值都走了 esc() / escAttr()');
+}
 console.log(`\n${fail ? '❌' : '✅'} 结果：${fail} 个错误 · ${warn} 个提醒`);
 process.exit(fail ? 1 : 0);
