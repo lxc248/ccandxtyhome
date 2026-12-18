@@ -1,6 +1,6 @@
 # Supabase 一次性设置（贴一次就够）
 
-> ⚠️ 先做一件事：把下面 SQL 里所有的 `<PASSCODE>` 换成**你们自己的暗号**（6 位数字）。
+> ⚠️ 先做一件事：把下面 SQL 里所有的 `<PASSCODE>` 换成**你们自己的暗号**。
 > 这个文件是公开的，所以暗号绝不能写进来。
 
 > 打开：https://supabase.com/dashboard/project/gpgfzfujmwkohuzjypdv/sql/new
@@ -75,7 +75,7 @@ curl "https://gpgfzfujmwkohuzjypdv.supabase.co/rest/v1/cc_data?select=key" \
 
 # 可选加固（v2.0.3 审计建议）
 
-> 现状：暗号是 6 位数字，RLS 只做字符串相等比较 → 理论上有人可以拿 publishable key 直接对着
+> 现状：RLS 只做字符串相等比较 → 理论上有人可以拿 publishable key 直接对着
 > `rest/v1/cc_data?select=key&key=eq.__check` **无限次猜**（页面上那个「5 次锁 10 分钟」只在本机，拦不住脚本）。
 > 下面两件事能把这条路堵死，二选一或都做都行。
 
