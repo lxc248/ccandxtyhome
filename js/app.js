@@ -220,15 +220,21 @@ function startHeroTimer() {
   const el = document.getElementById('heroTimer');
   if (!el) return;
   const p = n => String(n).padStart(2, '0');
+  /* v2.1.0：不再每秒 innerHTML 重建 4 个节点（读屏也可能重读）—— 一次建好，只改数字 */
+  if (!el.dataset.built) {
+    el.innerHTML = `已相伴 <b id="htD"></b> 天 <b id="htH"></b> 时 <b id="htM"></b> 分 <b id="htS"></b> 秒`;
+    el.dataset.built = '1';
+  }
+  const bD = document.getElementById('htD'), bH = document.getElementById('htH'),
+        bM = document.getElementById('htM'), bS = document.getElementById('htS');
   const tick = () => {
     const start = new Date(startDate() + 'T00:00:00').getTime();
     let diff = Date.now() - start;
     if (diff < 0) diff = 0;
-    const d = Math.floor(diff / 86400000);
-    const h = Math.floor(diff / 3600000) % 24;
-    const m = Math.floor(diff / 60000) % 60;
-    const s = Math.floor(diff / 1000) % 60;
-    el.innerHTML = `已相伴 <b>${d}</b> 天 <b>${p(h)}</b> 时 <b>${p(m)}</b> 分 <b>${p(s)}</b> 秒`;
+    if (bD.textContent !== String(Math.floor(diff / 86400000))) bD.textContent = Math.floor(diff / 86400000);
+    bH.textContent = p(Math.floor(diff / 3600000) % 24);
+    bM.textContent = p(Math.floor(diff / 60000) % 60);
+    bS.textContent = p(Math.floor(diff / 1000) % 60);
   };
   tick();
   if (heroTimerId) clearInterval(heroTimerId);
@@ -309,6 +315,8 @@ function editStartDate() {
 
 /* ---------- 撒花 + 今日庆祝横幅（v1.3.2） ---------- */
 function celebrate(n = 26) {
+  /* v2.1.0：用户开了「减少动效」就直接不撒（以前照建 26 个节点靠 CSS 熄火） */
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const layer = document.createElement('div');
   layer.className = 'confetti-layer';
   const emojis = ['🎉', '💗', '✨', '🌸', '🎈', '⭐'];
@@ -435,10 +443,11 @@ function renderDaily() {
     .sort((a, b) => b.date.localeCompare(a.date));
 
   const tl = document.getElementById('dailyTimeline');
+  let idx = 0;
   tl.innerHTML = show.map(r => {
     const [y, m, d] = r.date.split('-');
     return `
-    <div class="tl-item reveal">
+    <div class="tl-item reveal" style="--i:${idx++ % 8}">
       <div class="tl-date"><div class="tl-day">${+d}</div><div class="tl-ym">${y}年${+m}月</div></div>
       <div class="tl-card card">
         <div class="tl-head">
@@ -669,7 +678,7 @@ function renderAnniv() {
   if (mainDateEl) mainDateEl.textContent = fmtDate(firstAnnivDate());
   if (d === null) {
     // 一周年已过：改文案庆祝
-    document.getElementById('annivDays').textContent = '🎉';
+    document.getElementById('annivDays').textContent = '🎉';   /* v2.1.0：天由 CSS ::after 提供 */
     mainLabel.textContent = '我们的一周年 · 已经过啦';
     document.querySelector('#annivMain .ab-note').textContent = '一周年快乐！接下来还有 10 周年等着我们 ♡';
   } else {
@@ -677,11 +686,12 @@ function renderAnniv() {
     mainLabel.textContent = '我们的一周年';
   }
   const box = document.getElementById('annivList');
+  let idx = 0;
   box.innerHTML = annivList().map(a => {
     const remain = daysUntil(a.date);
     const passed = remain === null;
     return `
-    <div class="anniv-item card reveal">
+    <div class="anniv-item card reveal" style="--i:${idx++ % 8}">
       <div class="ai-top">
         <div class="ai-emoji">${esc(a.emoji)}</div>
         <div>
@@ -764,9 +774,10 @@ function renderWishes() {
     wishFilter === 'all' ? true : wishFilter === 'done' ? w.done : !w.done)
     .sort((a, b) => (a.done - b.done) || b.created.localeCompare(a.created));
 
+  let idx = 0;
   document.getElementById('wishList').innerHTML = show.map(w => `
-    <div class="wish-item card reveal ${w.done ? 'done' : ''}">
-      <button class="wish-check" onclick="toggleWish('${escAttr(w.id)}')" title="${w.done ? '点一下标记为未完成' : '实现啦？点一下！'}">${w.done ? '✓' : ''}</button>
+    <div class="wish-item card reveal ${w.done ? 'done' : ''}" style="--i:${idx++ % 8}">
+      <button class="wish-check" onclick="toggleWish('${escAttr(w.id)}')" aria-pressed="${w.done ? 'true' : 'false'}" title="${w.done ? '点一下标记为未完成' : '实现啦？点一下！'}">${w.done ? '✓' : ''}</button>
       <div class="wish-body">
         <div class="wish-title">${esc(w.title)}</div>
         ${w.note ? `<div class="wish-note">${esc(w.note)}</div>` : ''}
@@ -844,11 +855,12 @@ function renderMemories() {
     const [y, m] = ym.split('-');
     return (y && m) ? `${y} 年 ${+m} 月` : ym;
   };
+  let idx = 0;
   grid.innerHTML = groups.map(g => `
     <div class="mem-month"><span>${esc(ymLabel(g.ym))}</span><em>${g.list.length} ${g.list.some(x => x.vid) ? '个' : '张'}</em></div>
     <div class="mem-grid-inner">
       ${g.list.map(p => `
-        <div class="mem-item reveal${p.vid ? ' mem-video' : ''}" data-i="${p.i}">
+        <div class="mem-item reveal${p.vid ? ' mem-video' : ''}" data-i="${p.i}" style="--i:${idx++ % 8}">
           ${p.vid
             ? `<video src="${escAttr(p.vid)}" preload="metadata" muted playsinline></video><span class="mem-play">▶</span>`
             : `<img src="${escAttr(p.src)}" alt="${escAttr(p.cap)}" loading="lazy" decoding="async">`}
@@ -876,11 +888,12 @@ function renderCapsules() {
   const list = Store.get('cc_capsules', []).slice().sort((a, b) => a.unlock.localeCompare(b.unlock));
   const box = document.getElementById('capList');
   const today = todayStr();
+  let idx = 0;
   box.innerHTML = list.map(c => {
     const open = c.unlock <= today;
     const left = daysUntil(c.unlock);
     return `
-    <div class="cap-item card ${open ? 'cap-open' : 'cap-locked'} reveal">
+    <div class="cap-item card ${open ? 'cap-open' : 'cap-locked'} reveal" style="--i:${idx++ % 8}">
       <div class="cap-head">
         <span class="cap-emoji">${open ? '💌' : '🔒'}</span>
         <span class="cap-title">${esc(c.title)}</span>
@@ -958,8 +971,9 @@ function renderNotes() {
   }
   list = list.slice().sort((a, b) => (b.created || '').localeCompare(a.created || ''));
   const box = document.getElementById('noteList');
+  let idx = 0;
   box.innerHTML = list.map(n => `
-    <div class="note-item reveal">
+    <div class="note-item reveal" style="--i:${idx++ % 8}">
       <div class="note-text">${esc(n.text || '').replace(/\n/g, '<br>')}</div>
       <div class="note-foot">
         <span class="note-from">${esc(n.from || '我')}<span class="note-arrow">→</span>${esc(n.to || 'TA')}</span>
@@ -1216,11 +1230,12 @@ function renderQuiz() {
   document.getElementById('quizStat').textContent = `已对答案 ${done} / ${CC_QA.length}`;
 
   const WHO = { cc: CC.BOY.name, girl: CC.GIRL.name };
+  let idx = 0;
   box.innerHTML = CC_QA.map((q, i) => {
     const a = ans[i] || {};
     const both = a.cc && a.girl;
     return `
-    <div class="quiz-item card reveal ${both ? 'quiz-done' : ''}">
+    <div class="quiz-item card reveal ${both ? 'quiz-done' : ''}" style="--i:${idx++ % 8}">
       <div class="quiz-q"><span class="quiz-num">${i + 1}</span><span>${esc(q)}</span></div>
       <div class="quiz-a">
         <div class="quiz-ans"><span class="quiz-who">${esc(WHO.cc)}</span><span>${a.cc ? esc(a.cc) : '还没答'}</span></div>
@@ -1422,11 +1437,12 @@ function renderStory() {
   document.getElementById('storyCount').textContent =
     `一共 ${list.length} 件事 · 从 ${fmtDate(startDate())} 到现在`;
   const KIND = { start: '开始', milestone: '里程碑', wish: '心愿', wishdone: '实现了', capsule: '时光胶囊', note: '悄悄话', voice: '语音', letter: '情书' };
+  let idx = 0;
   box.innerHTML = list.map(it => {
     const [y, m, d] = it.date.split('-');
     const chip = it.kind === 'daily' ? '' : `<span class="story-chip k-${it.kind}">${KIND[it.kind] || it.kind}</span>`;
     return `
-    <div class="tl-item reveal">
+    <div class="tl-item reveal" style="--i:${idx++ % 8}">
       <div class="tl-date"><div class="tl-day">${+d}</div><div class="tl-ym">${y}年${+m}月</div></div>
       <div class="tl-card card">
         <div class="tl-head">
@@ -4455,8 +4471,9 @@ function renderLetters() {
   const cnt = document.getElementById('letterCount');
   if (cnt) cnt.textContent = list.length ? `共 ${list.length} 封情书 · 写给彼此的话` : '';
   document.getElementById('letterEmpty').hidden = list.length > 0;
+  let idx = 0;
   box.innerHTML = list.slice().sort((a, b) => (b.created || '').localeCompare(a.created || '')).map(l => `
-    <div class="letter-item reveal" onclick="openLetterView('${escAttr(l.id)}')">
+    <div class="letter-item reveal" style="--i:${idx++ % 8}" onclick="openLetterView('${escAttr(l.id)}')">
       <div class="letter-cap">致 ${esc(l.to || 'TA')}</div>
       <div class="letter-title">${esc(l.title || '无题')}</div>
       <div class="letter-ex">${esc((l.text || '').replace(/\n/g, ' ')).slice(0, 80)}</div>
@@ -4544,19 +4561,24 @@ function openLetterModal(id = null) {
   bind('#f_lt_from', 'letterFrom');
 }
 
-/* ---------- 开屏动画（v1.5.1） ---------- */
+/* ---------- 开屏动画（v1.5.1 · v2.1.0：可点击跳过 + 减少动效时直接不演） ---------- */
 function showSplash() {
   const el = document.getElementById('splash');
   if (!el) return;
   if (sessionStorage.getItem('cc_splash_done') === '1') return;
   sessionStorage.setItem('cc_splash_done', '1');
+  /* 减少动效：闪屏对前庭/认知敏感用户最伤 → 直接跳过 */
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const line = document.getElementById('splashLine');
   if (line) line.textContent = `从 ${fmtDate(startDate())} 开始`;
   el.hidden = false;
-  setTimeout(() => {
+  const close = () => {
+    clearTimeout(t);
     el.classList.add('out');
     setTimeout(() => { el.hidden = true; el.classList.remove('out'); }, 520);
-  }, 1250);
+  };
+  const t = setTimeout(close, 1250);
+  el.addEventListener('click', close, { once: true });   /* v2.1.0：点一下就进 */
 }
 
 /* ---------- 首页：我们的封面（v1.5.1） ---------- */

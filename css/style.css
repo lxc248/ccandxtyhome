@@ -163,15 +163,20 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .main{max-width:980px;margin:0 auto;padding:30px clamp(14px,4vw,28px) 60px;position:relative}
 .page{display:none}
 .page.active{display:block}
-@keyframes pageIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+/* v2.1.0：删掉与 1218 行重复的旧 pageIn（死代码） */
 
 .page-head{text-align:center;margin-bottom:26px}
 .page-title{font-size:clamp(24px,4.5vw,32px);letter-spacing:1px}
 .page-sub{color:var(--ink-soft);margin-top:6px;font-size:15px}
 
 /* 滚动淡入 */
-.reveal{opacity:0;transform:translateY(22px);transition:all var(--dur-4) var(--ease-out) var(--bounce)}
-.reveal.in{opacity:1;transform:none}
+.reveal{opacity:0;transform:translateY(22px);
+    transition:opacity var(--dur-4) var(--ease-out), transform var(--dur-4) var(--ease-out);
+    transition-delay:calc(var(--i,0)*45ms)}
+  .reveal.in{opacity:1;transform:none}
+  /* v2.1.0 兜底：Observer 没扫到也不许永远隐身 */
+  .reveal:not(.in){animation:revealFallback .01s 1.2s forwards}
+  @keyframes revealFallback{to{opacity:1;transform:none}}
 
 /* ============================================================
    卡片通用
@@ -326,7 +331,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
   background:repeating-linear-gradient(180deg,var(--line) 0 10px,transparent 10px 18px);
 }
 @media(max-width:640px){.timeline::before{left:34px}}
-.tl-item{position:relative;margin-bottom:26px;animation:pageIn .5s var(--bounce)}
+.tl-item{position:relative;margin-bottom:26px}   /* v2.1.0：入场交给 .reveal 体系，不再和页面转场叠两层 */
 .tl-date{
   position:absolute;left:-86px;top:0;width:58px;text-align:right;
 }
@@ -1583,3 +1588,22 @@ html[data-theme="dark"] .tl-author.me { background:#B8883B; color:#241A16; }
 @font-face{font-family:"ZCOOL KuaiLe";src:url("../fonts/zcool-kuaile.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:"Baloo 2";src:url("../fonts/baloo2.woff2") format("woff2");font-weight:400 800;font-style:normal;font-display:swap}
 @font-face{font-family:"Caveat";src:url("../fonts/caveat.woff2") format("woff2");font-weight:400 700;font-style:normal;font-display:swap}
+/* ============================================================
+   v2.1.0：深色模式补漏 —— 两条最常出现的横幅（审计 H2）
+   （奶油渐变在深色下变成暗棕渐变，不再横一条亮色）
+   ============================================================ */
+html[data-theme="dark"] .fest-banner{
+  background:linear-gradient(135deg,#2A2320,#332825);
+}
+html[data-theme="dark"] .today-banner{
+  background:linear-gradient(135deg,#332825,#2A2320);
+}
+/* ============================================================
+   v2.1.0：手机端贴纸收敛（审计 H3 —— 云朵压在头像脸上）
+   390px 下：云退到页面更上方避开 hero，星星/爱心缩小透明化
+   ============================================================ */
+@media(max-width:640px){
+  .s-cloud{top:74px;left:auto;right:10%;width:40px;height:16px}
+  .s-heart{width:22px;height:20px;top:150px;right:3%;opacity:.7}
+  .s-star{width:18px;height:18px;bottom:80px;opacity:.6}
+}

@@ -132,6 +132,11 @@ const Lock = (() => {
   }
 
   function shake(msg) {
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      /* v2.1.0：减少动效 → 不摇晃，提示文字已足够（audit：连续输错连续 ±12px 摇晃） */
+      if (msg) els.hint.textContent = msg;
+      return;
+    }
     if (msg) els.hint.textContent = msg;
     els.card.classList.remove('shake');
     void els.card.offsetWidth;           // 重置动画
