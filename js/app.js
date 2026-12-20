@@ -266,7 +266,9 @@ function renderHome() {
     document.getElementById('naCount').innerHTML = `还有 <b>${na.remain}</b> 天`;
     const bar = annivProgress(na);
     progEl.style.display = bar === null ? 'none' : 'block';
-    document.getElementById('naBar').style.width = (bar ?? 0) + '%';
+    /* v2.1.1：进度条改走 transform:scaleX（原来 width 动画每帧重排） */
+    const nb = document.getElementById('naBar');
+    if (nb) nb.style.transform = 'scaleX(' + (Math.max(0, Math.min(100, bar ?? 0)) / 100) + ')';
   } else {
     progEl.style.display = 'none';
   }
@@ -2385,7 +2387,8 @@ function renderPet() {
   const next = PET_LV[lv];
   const pct = next === undefined ? 100 : Math.round((p.exp - base) / (next - base) * 100);
   const bar = document.getElementById('petExpBar');
-  if (bar) bar.style.width = Math.max(2, Math.min(100, pct)) + '%';
+  /* v2.1.1：同上，scaleX 代替 width */
+  if (bar) bar.style.transform = 'scaleX(' + (Math.max(2, Math.min(100, pct)) / 100) + ')';
   document.getElementById('petExpTxt').textContent = next === undefined
     ? '已经长到最大啦 ♡'
     : `${p.exp} / ${next} 经验`;
@@ -3967,7 +3970,7 @@ const MovieExport = (() => {
   function setBar(p, txt) {
     const bar = document.getElementById('mvexBar');
     const stat = document.getElementById('mvexStat');
-    if (bar) bar.style.width = Math.round(p * 100) + '%';
+    if (bar) bar.style.transform = 'scaleX(' + Math.max(0, Math.min(1, p)) + ')';   /* v2.1.1：scaleX 代替 width */
     if (stat) stat.textContent = (txt || Math.round(p * 100) + '%');
   }
 
@@ -4715,7 +4718,7 @@ document.addEventListener('DOMContentLoaded', () => {
       ticking = false;
       const h = document.documentElement.scrollHeight - window.innerHeight;
       const p = h > 0 ? Math.min(100, Math.max(0, window.scrollY / h * 100)) : 0;
-      if (prog) prog.style.width = p + '%';
+      if (prog) prog.style.transform = 'scaleX(' + (p / 100) + ')';   /* v2.1.1：scaleX 代替 width（滚动时不再每帧重排） */
       if (toTop) toTop.classList.toggle('on', window.scrollY > 480);
     });
   }, { passive: true });

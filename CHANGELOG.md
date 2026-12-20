@@ -1,6 +1,36 @@
 # 更新记录 · CC & 小汤圆 · 我们的小家
 
-> 最新在最上面 · 当前版本：**v2.1.0**
+> 最新在最上面 · 当前版本：**v2.1.1**
+
+## v2.1.1 (2026-12-21) —— 🎬 动画/视觉审计 · 第二批「观感专业化」+ 第三批
+
+### 1) hover 不再弹（审计说这是「从业余到专业」差最大的一处）
+- 26 处 hover 类（导航 / 按钮 / chip / 卡片 / 表情选择 / 日历格…）的 `transition` 从 `--bounce` → `--ease-out`
+- `--bounce` 只留给「入场 / 成功」这类一次性弹性（lockIn / pop / toastIn / splashIn / 锁屏卡）
+- 顺手把 `.18s` 这个漏网秒数换成了 `--dur-2`
+
+### 2) 进度条改 `transform:scaleX()`（4 处）
+- `.na-progress-bar`（1s bounce → `--dur-4 --ease-out`）· `.pet-exp i` · `.scroll-prog` · `.mvex-bar i`
+- 以前 `transition:width` 每帧重排；现在纯合成层（滚动进度条尤其明显）
+- JS 侧跟着改：`style.width = …%` → `style.transform = scaleX(…)`
+
+### 3) `transition:all` ×13 全部点名属性
+`transform, background-color, border-color, color, box-shadow, opacity`
+（不再让浏览器 diff 全部属性）
+
+### 4) 阴影 / 圆角令牌化（视觉审计 I1–I4）
+- 新增 `--shadow-hover: 6px 6px 0 rgba(93,64,55,.15)`：hover 抬起统一一档（原 6px 7px / 6px 6px 混用）
+- 三种墨色（rgba(93,64,55) / rgba(60,40,30) / rgba(0,0,0)）统一到令牌
+- `.fab` 旁路 → `var(--shadow)`；toast 的软阴影 → 硬投影（回归贴纸语言）
+- 新增 `--r-sm/--r-md/--r-lg`（12/16/18），`border-radius` 38 处走令牌
+
+### 5) 主题切换有过渡了
+`html,body{transition:background-color .28s, color .28s}`（以前是硬闪；reduce 下全局规则压成瞬时）
+
+### 6) 第三批（动效语言）
+- `floaty` 五档时长（3 / 3.2 / 3.6 / 4 / 5 / 6s）**收敛成一档 3.6s**，靠 delay 错相
+- 页脚那颗 `♥` 不再常驻跳动（原来全站每页都在跳）
+- `mgWin` 曲线删掉 → 通关改用 `heartbeat`（**成功时刻统一播一次「心跳」**，全站签名动效）
 
 ## v2.1.0 (2026-12-21) —— 🎬 动画/视觉审计 · 第一批「真硬伤」
 

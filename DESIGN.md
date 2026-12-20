@@ -97,3 +97,17 @@
 - 用到的地方：`.btn-primary .fab .nav-link.active .chip.active .tl-author .story-chip .quiz-who
   .game-tab.active .me-card.on .mem-bar-btn:not(.mem-bar-cancel) .hm-chip.on .mem-item.sel::after .skip-link`
 - 深色块 `html[data-theme="dark"] .chip{…}` 会盖掉 `.chip.active` 的橙底 → 末尾显式补回
+## 阴影 / 圆角 / 动效令牌（v2.1.1 补齐）
+
+| 令牌 | 值 | 用在哪 |
+|---|---|---|
+| `--shadow` | 4px 4px 0 rgba(93,64,55,.15) | 卡片默认 |
+| `--shadow-sm` | 2px 2px 0 rgba(93,64,55,.12) | 小件（chip / 按钮）|
+| `--shadow-hover` | 6px 6px 0 rgba(93,64,55,.15) | **hover 抬起统一这一档**（原来 6px 7px / 6px 6px 混用）|
+| `--r-sm` / `--r-md` / `--r-lg` | 12 / 16 / 18 px | 圆角三档（小元素 / 中卡 / 大容器）|
+
+- 全站 hover 不再用 `--bounce`（弹性只留给「入场/成功」）；hover 用 `--ease-out`
+- 进度条一律 `transform:scaleX()`（width 动画每帧重排 → 现在纯合成）
+- `transition:all` 已全部点名属性（transform / background-color / border-color / color / box-shadow / opacity）
+- 主题切换有 `html,body{transition:background-color .28s}`（减少动效时全局规则压成瞬时）
+- floaty 只留一档 3.6s（靠 delay 错相）；页脚心跳不再常驻；`mgWin` 并入 `heartbeat`（成功时刻签名动效）
