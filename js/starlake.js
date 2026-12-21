@@ -7,7 +7,7 @@ const Lake = (() => {
   const binKey = 'cc_device_daily_bin_v3';
   const shelfKey = 'cc_lake_shelf';
   const icons = ['手记','相机','星星瓶','来信','小团子','礼盒'];
-  const icon = n => '<i aria-hidden="true" style="--x:'+(n%3*50)+'%;--y:'+(n>2?100:0)+'%"></i>';
+  const icon = n => '<i class="lake-piece-'+n+'" aria-hidden="true" style="--x:'+(n%3*50)+'%;--y:'+(n>2?100:0)+'%"></i>';
   const keep = () => {
     const exp = Date.now()-30*86400000, all = Store.get(binKey,[]) || [];
     const current = all.filter(x=>x.when>exp);
@@ -36,7 +36,7 @@ const Lake = (() => {
   }
   function compactEditor(){
     const body=by('modalBody'),details=document.createElement('details');
-    details.innerHTML='<summary>更多选项 · 日期、标题、心情、署名、地点和标签</summary>';
+    details.innerHTML='<summary>更多选项 · 标题、地点、心情等</summary>';
     for(const id of ['f_date','f_title','f_emojis','f_authors','f_place','f_tags'])details.append(by(id).closest('.f-field'));
     body.append(details);
     by('f_text').setAttribute('aria-label','写点什么');

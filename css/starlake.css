@@ -206,3 +206,20 @@ html[data-theme] .theme-toggle{width:39px;height:39px;padding:0;display:grid;pla
  #lockCard{margin-left:0;max-width:43vw}
 }
 @media print{body:not(.lake-print) .lake-dock{display:none!important}}
+
+/* Soft silhouettes for the six illustrated keepsakes. */
+.qi-pink .qi-icon, .lake-piece-0 {--edge:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath d='M41 393 Q33 373 52 335 L136 104 Q150 60 186 63 L426 86 Q445 87 447 105 Q469 131 453 164 L431 227 L444 220 Q470 213 482 239 Q486 255 455 302 L402 395 Q399 420 374 454 Q364 467 342 469 L145 440 133 461 116 450 95 460 108 429 71 421 Q46 416 41 393Z'/%3E%3C/svg%3E")}
+.qi-orange .qi-icon, .lake-piece-1 {--edge:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath d='M19 280 L33 254 33 236 Q30 212 56 207 L92 202 94 181 130 181 115 111 Q108 87 137 79 L257 48 Q279 44 287 81 L360 100 L438 116 Q459 119 453 145 L428 249 Q449 246 451 271 L451 289 440 298 444 395 Q445 421 418 428 L99 452 Q66 454 56 432 Q6 469 13 407 L31 338 33 282 Z'/%3E%3C/svg%3E")}
+.qi-mint .qi-icon, .lake-piece-2 {--edge:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath d='M146 80 Q151 54 238 53 L299 55 Q346 59 345 99 L343 116 Q372 90 407 108 Q440 121 436 158 L467 262 442 260 429 282 394 232 410 268 405 278 Q423 350 407 395 Q399 457 283 461 Q204 469 140 452 Q84 441 81 373 L75 272 88 254 87 213 Q90 197 135 171 L139 131 147 123Z'/%3E%3C/svg%3E")}
+.qi-letter .qi-icon, .lake-piece-3 {--edge:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath d='M31 176 Q26 150 52 139 L273 98 Q326 59 338 78 L357 75 377 65 387 80 412 72 Q438 72 446 104 L491 342 Q496 364 472 369 L397 384 403 412 378 400 348 419 343 395 137 425 Q94 432 86 403Z'/%3E%3C/svg%3E")}
+.lake-icon, .lake-piece-4 {--edge:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath d='M136 114 Q150 84 207 75 Q177 43 186 29 Q233 16 261 60 Q294 12 343 31 Q350 70 293 89 Q399 124 421 209 L441 242 427 280 Q498 322 445 400 Q421 460 345 442 Q313 461 267 453 L205 445 Q124 452 84 405 Q34 323 87 274 L97 236 94 220 Q92 163 136 114Z'/%3E%3C/svg%3E")}
+.qi-butter .qi-icon, .lake-piece-5 {--edge:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath d='M212 41 Q224 22 242 28 L424 84 Q440 88 447 107 L485 218 Q491 239 463 248 L462 367 484 382 Q446 379 380 421 L290 451 Q270 458 241 449 L112 413 57 385 63 355 16 361 Q28 322 72 304 L88 210 47 190 64 168 68 141 48 96 100 152 121 141 143 151 156 103 185 90 194 57Z'/%3E%3C/svg%3E")}
+#page-home .qi-icon,.lake-shelf i,#lakeKeepsakes i,.lake-icon{-webkit-mask:var(--edge) center/contain no-repeat;mask:var(--edge) center/contain no-repeat}
+@media(min-width:1101px){html[data-theme] #nav{background:transparent}}
+#page-home .lake-blank,.lake-blank span{min-width:0}
+#app .lake-actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.lake-miss{background-color:#1827495c!important}
+#modal summary{font-size:14px}
+@media(max-width:670px){.lake:after{background:linear-gradient(#26376577,#13204342 44%,transparent 65%)}}
+html[data-theme=dark] #app .mood-btn{background:var(--card-cream)}
+html[data-theme=dark] #app .mood-cell.today{border-color:var(--primary)}

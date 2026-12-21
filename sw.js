@@ -5,10 +5,10 @@
      先用缓存秒开（弱网再也不白屏 10 秒），后台悄悄更新
    · 只缓存本站资源；Supabase / jsDelivr 不接管
    ============================================================ */
-const CACHE = 'cc-home-v3.0.0';
+const CACHE = 'cc-home-v3.0.0.2';
 const CORE = [
   './', './index.html', './manifest.webmanifest',
-  './css/style.css?v=3.0.0', './css/starlake.css?v=3.0.0', './js/starlake.js?v=3.0.0',
+  './css/style.css?v=3.0.0', './css/starlake.css?v=3.0.0.2', './js/starlake.js?v=3.0.0.2',
   './img/starlake.webp', './img/keepsakes.webp',
   './js/data.js?v=3.0.0', './js/config.js?v=3.0.0', './js/sync.js?v=3.0.0', './js/lock.js?v=3.0.0', './js/festival.js?v=3.0.0', './js/app.js?v=3.0.0',
   './img/favicon.svg', './img/avatar-cc.svg', './img/avatar-xty.svg',
