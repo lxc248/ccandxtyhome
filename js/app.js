@@ -81,7 +81,7 @@ async function onUnlocked() {
     if (typeof renderSecurityBadge === 'function') renderSecurityBadge();
     if (typeof showSplash === 'function') showSplash();
     if (typeof applyMe === 'function') applyMe();
-    setTimeout(() => { if (!meCode()) { try { openMePicker(true); } catch (e) {} } }, 2200);
+    setTimeout(() => { if (!meCode() && document.getElementById("modalMask").hidden) { try { openMePicker(true); } catch (e) {} } }, 2200);
     setTimeout(() => { if (typeof maybeNotify === 'function') maybeNotify(); }, 1500);
 
     if (Sync.enabled() && Sync.dataKey()) {
@@ -138,6 +138,7 @@ function route() {
     if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
   document.getElementById('nav').classList.remove('open');
+  document.getElementById('navToggle').setAttribute('aria-expanded','false');
 
   render(page);
   window.scrollTo({ top: 0 });
@@ -171,6 +172,7 @@ function render(page) {
   if (page === 'game') { renderGame(); renderGameTabs(gameTab); }
   if (page === 'map')         renderMap();
   if (typeof renderBadges === 'function') renderBadges();
+  Lake.refresh(page);
   observeReveal();
 }
 
@@ -255,7 +257,7 @@ function renderHome() {
   // 在一起的日子（可点 ✎ 修改）
   const sb = document.getElementById('sinceLine');
   if (sb) {
-    sb.innerHTML = `从 ${fmtDate(startDate())} 开始 <span class="pencil" id="editStartBtn" title="点这里可以改在一起的日子">✎</span>`;
+    sb.innerHTML = `从 ${fmtDate(startDate())} 开始 <button class="pencil" id="editStartBtn" aria-label="修改在一起的日期">✎</button>`;
     document.getElementById('editStartBtn').onclick = editStartDate;
   }
   const na = nextAnniv();
@@ -607,10 +609,13 @@ function openDailyModal(id = null) {
       <div class="f-vid-tip" id="f_vid_tip" ${r && r.vid ? '' : 'hidden'}>${r && r.vid ? '🎬 这段记录已带视频' : ''}</div>
     </div>
   `, async () => {
-    const title = document.getElementById('f_title').value.trim();
-    if (!title) { toast('给今天起个标题吧 ˙ᗜ˙'); return false; }
+    const words = document.getElementById('f_text').value.trim();
+    const title = document.getElementById('f_title').value.trim() ||
+      Array.from(words.split('\n')[0]).slice(0, 20).join('') ||
+      (modalState.img || modalState.vidFile || (r && r.vid) ? '今天的瞬间' : '');
+    if (!title) { toast('写一句话，或者选一张照片吧'); return false; }
     const rec = {
-      id: r ? r.id : uid(),
+      ...(r || {}), id: r ? r.id : uid(),
       date: document.getElementById('f_date').value || todayStr(),
       emoji: modalState.emoji || '✨',
       author: modalState.author || '我们',
@@ -640,7 +645,11 @@ function openDailyModal(id = null) {
     if (i >= 0) arr[i] = rec; else arr.unshift(rec);
     if (!safeStoreSet('cc_daily', arr)) return false;
     Sync.push('cc_daily', arr);
-    renderDaily();
+    const current = document.querySelector('.page.active').id.slice(5);
+    if (current === 'daily') {
+      if (!r) { dailyKeyword = ''; dailyFilterYM = dailyFilterTag = 'all'; document.getElementById('dailySearch').value = ''; }
+      renderDaily();
+    } else if (current === 'home' || current === 'memories') render(current);
     toast(r ? '改好啦 ♡' : '记录成功 ♡');
     return true;
   });
@@ -656,6 +665,7 @@ function openDailyModal(id = null) {
   bindEmojiPicker();
   bindImgPicker();
   bindTagSuggest();
+  if (!r) Lake.compactEditor();
 }
 function editDaily(id) { openDailyModal(id); }
 
@@ -1476,7 +1486,10 @@ function addGone(key, id) {
 
 function delRecord(key, id) {
   const src = Store.get(key, []) || [];
-  if (!confirm('确定删除这一条吗？（删掉就找不回来啦）')) return;
+  if (key === 'cc_daily') {
+    if (!confirm('将这篇日常移入本机回收站？可在本机恢复，最长保留 30 天。')) return;
+    if (!Lake.archive(src.find(x => x.id === id))) return;
+  } else if (!confirm('确定删除这一条吗？（删掉就找不回来啦）')) return;
   let arr = src.filter(x => x.id !== id);
   if (!safeStoreSet(key, arr)) return;
   Sync.push(key, arr);
@@ -1511,8 +1524,13 @@ function openModal(title, bodyHTML, onOk) {
   const modalEl = document.querySelector('#modalMask .modal');
   if (modalEl && !modalEl.hasAttribute('tabindex')) modalEl.setAttribute('tabindex', '-1');   // v2.0.6：给弹窗自己一个可聚焦点
   document.getElementById('modalOk').onclick = async () => {
-    const done = await onOk();
-    if (done) { modalSaved = true; closeModal(); }
+    const button = document.getElementById('modalOk');
+    if (button.disabled) return;
+    button.disabled = true;
+    try {
+      const done = await onOk();
+      if (done) { modalSaved = true; closeModal(); }
+    } finally { button.disabled = false; }
   };
   setTimeout(() => {                                          /* v2.0.6：没输入框也要把焦点收进弹窗 */
     const body = document.getElementById('modalBody');
@@ -1755,7 +1773,7 @@ document.getElementById('navToggle').onclick = function () {
   this.setAttribute('aria-expanded', open ? 'true' : 'false');   /* v2.1.2 */
 };
 document.querySelectorAll('.nav-link').forEach(a =>
-  a.addEventListener('click', () => document.getElementById('nav').classList.remove('open')));
+  a.addEventListener('click', () => {document.getElementById('nav').classList.remove('open'); document.getElementById('navToggle').setAttribute('aria-expanded','false')}));
 document.getElementById('modalClose').onclick = closeModal;
 document.getElementById('modalCancel').onclick = closeModal;
 document.getElementById('modalMask').addEventListener('click', e => {
@@ -2333,6 +2351,7 @@ function setDot(el, n) {
 function renderBadges() {
   setDot(document.querySelector('.nav-link[data-nav="notes"]'), unreadCount('notes'));
   setDot(document.querySelector('.quick-item.qi-letter'), unreadCount('letters'));
+  setDot(document.querySelector('.nav-link[data-nav="letter"]'), unreadCount('letters'));
   const due = (Store.get('cc_capsules', []) || []).filter(c => c.unlock <= todayStr()).length;
   setDot(document.querySelector('.nav-link[data-nav="capsules"]'), due);
 }
@@ -2568,6 +2587,9 @@ function openMePicker(first) {
     Store.set(ME_KEY, b.dataset.me);
     applyMe();
     greetLine();
+    renderSay();
+    if(document.getElementById('page-quiz').classList.contains('active')) renderDQ();
+    Lake.refresh(location.hash.slice(1)||'home');
     document.querySelectorAll('.me-card').forEach(x => x.classList.toggle('on', x === b));
     toast(`你好，${meName()} ♡`);
     setTimeout(() => { try { closeModal(); } catch (e) {} }, 420);
@@ -2624,6 +2646,7 @@ function openHomeSettings() {
     if (set.has(b.dataset.id)) set.delete(b.dataset.id); else set.add(b.dataset.id);
     Store.set('cc_home_hide', Array.from(set));
     b.classList.toggle('on', !set.has(b.dataset.id));
+    renderCover();
     applyHomeModules();
   });
 }
@@ -2709,11 +2732,10 @@ function renderDQ() {
 
   const all = Store.get('cc_dq', {}) || {};
   const cur = all[ds] || {};
-  document.getElementById('dqCc').value = cur.cc || '';
-  document.getElementById('dqGirl').value = cur.girl || '';
+  Lake.question(cur, ds);
 
   const hist = Object.keys(all).filter(k => k !== ds).sort().reverse().slice(0, 5);
-  const totalDQ = Object.keys(all).length;
+  const totalDQ = Object.keys(all).filter(d => d !== ds || (cur.cc && cur.girl)).length;
   document.getElementById('dqHist').innerHTML =
     (hist.length
       ? `<div class="dq-hist-t">前几天的题目</div>` + hist.map(k => {
@@ -2731,7 +2753,7 @@ function renderDQ() {
 /* v1.8.6：每日一题 · 全部归档 */
 function openDQArchive() {
   const all = Store.get('cc_dq', {}) || {};
-  const keys = Object.keys(all).sort().reverse();
+  const keys = Object.keys(all).filter(d => d !== todayStr() || (all[d]?.cc && all[d]?.girl)).sort().reverse();
   const html = keys.length
     ? keys.map(k => {
       const v = all[k] || {};
@@ -2743,17 +2765,25 @@ function openDQArchive() {
   openModal(`📚 每日一题 · 全部 ${keys.length} 天`, `<div class="dq-arch">${html}</div>`, () => true);
 }
 
-function saveDQ() {
-  const ds = todayStr();
-  const all = Store.get('cc_dq', {}) || {};
-  const cc = document.getElementById('dqCc').value.trim();
-  const girl = document.getElementById('dqGirl').value.trim();
-  if (!cc && !girl) { toast('至少写一个人的回答呀 ˙ᗜ˙'); return; }
-  all[ds] = { qi: dqIndexOf(ds), cc, girl, ts: Date.now() };
-  Store.set('cc_dq', all);
-  Sync.push('cc_dq', all);
-  renderDQ();
-  toast(cc && girl ? '今天的答案都存好啦 ♡' : '存好了 —— 等 TA 来答 ♡');
+async function saveDQ() {
+  const who = meCode();
+  if (!who) { openMePicker(false); return; }
+  const ds = todayStr(), button = document.getElementById('dqSave');
+  if (button.dataset.day !== ds) { renderDQ(); toast('新的一天，换题啦'); return; }
+  const answer = document.getElementById(who === 'cc' ? 'dqCc' : 'dqGirl').value.trim();
+  if (!answer) { toast('先写下你的回答吧'); return; }
+  button.disabled = true;
+  try {
+    if (Sync.enabled() && Sync.dataKey()) await Sync.pullAll(['cc_dq']);
+    const all = {...Store.get('cc_dq', {})};
+    const rec = {...all[ds], qi:dqIndexOf(ds), [who]:answer, ts:Date.now()};
+    all[ds] = rec;
+    if (!safeStoreSet('cc_dq', all)) return;
+    await Sync.push('cc_dq',all);
+    renderDQ();
+    toast(rec.cc && rec.girl ? '两份答案都到了 ♡' : '已记下，等另一份回答 ♡');
+  } finally { button.disabled = false; }
+
 }
 
 /* ---------- 年度报告 → 分享长图（v1.6.10） ---------- */
@@ -4695,7 +4725,7 @@ function applyTheme(t) {
   const btn = document.getElementById('themeToggle');
   if (btn) btn.textContent = dark ? '☀️' : '🌙';
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', dark ? '#1C1614' : '#FF8A65');
+  if (meta) meta.setAttribute('content', dark ? '#111529' : '#FAF7F2');
 }
 
 (function initTheme() {

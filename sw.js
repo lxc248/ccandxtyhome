@@ -1,15 +1,16 @@
 /* ============================================================
-   sw.js · Service Worker（v2.0.1）
+   sw.js · Service Worker（v3.0.0）
    · 页面（HTML）→ network-first + 3 秒超时：拿最新，网慢/断网就用缓存
    · 静态资源（css / js / img / fonts）→ stale-while-revalidate：
      先用缓存秒开（弱网再也不白屏 10 秒），后台悄悄更新
    · 只缓存本站资源；Supabase / jsDelivr 不接管
    ============================================================ */
-const CACHE = 'cc-home-v2.1.3';
+const CACHE = 'cc-home-v3.0.0';
 const CORE = [
   './', './index.html', './manifest.webmanifest',
-  './css/style.css',
-  './js/data.js', './js/config.js', './js/sync.js', './js/lock.js', './js/festival.js', './js/app.js',
+  './css/style.css?v=3.0.0', './css/starlake.css?v=3.0.0', './js/starlake.js?v=3.0.0',
+  './img/starlake.webp', './img/keepsakes.webp',
+  './js/data.js?v=3.0.0', './js/config.js?v=3.0.0', './js/sync.js?v=3.0.0', './js/lock.js?v=3.0.0', './js/festival.js?v=3.0.0', './js/app.js?v=3.0.0',
   './img/favicon.svg', './img/avatar-cc.svg', './img/avatar-xty.svg',
   './fonts/zcool-kuaile.woff2', './fonts/baloo2.woff2', './fonts/caveat.woff2',
 ];
@@ -36,7 +37,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(ks => Promise.all(ks.filter(k => k.startsWith('cc-home-') && k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -55,6 +56,7 @@ self.addEventListener('fetch', e => {
     e.respondWith(
       withTimeout(fetch(req), NET_TIMEOUT)
         .then(res => {
+          if (!res.ok) return caches.match(req).then(r => r || res);
           const copy = res.clone();
           caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
           return res;

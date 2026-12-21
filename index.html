@@ -12,7 +12,7 @@
 <meta property="og:image" content="https://ccandxtyhome.info/img/icon-512.png">
 <meta property="og:url" content="https://ccandxtyhome.info/">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#FF8A65">
+<meta name="theme-color" content="#17264b">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="img/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -22,7 +22,9 @@
 <link rel="preload" href="fonts/zcool-kuaile.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="dns-prefetch" href="https://gpgfzfujmwkohuzjypdv.supabase.co">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=2.1.3">
+<link rel="stylesheet" href="css/style.css?v=3.0.0">
+<link rel="preload" as="image" href="img/starlake.webp">
+<link rel="stylesheet" href="css/starlake.css?v=3.0.0">
 </head>
 <body>
   <!-- v1.9.3：手绘 SVG 图标集（24×24，线条 + currentColor） -->
@@ -66,12 +68,12 @@
       <svg viewBox="0 0 48 40" class="lock-hsvg"><path d="M14 12c3-4.5 9-3 9 2.2C23 18 18 21 14 24c-4-3-9-6-9-9.8C5 9 11 7.5 14 12z" fill="#FF8FAB" stroke="#5D4037" stroke-width="2.5" stroke-linejoin="round"/><path d="M32 18c3-4.5 9-3 9 2.2C41 24 36 27 32 30c-4-3-9-6-9-9.8C23 15 29 13.5 32 18z" fill="#FFB5C2" stroke="#5D4037" stroke-width="2.5" stroke-linejoin="round"/></svg>
     </div>
     <h1 class="lock-title">欢迎回家 ♡</h1>
-    <p class="lock-sub">这是 CC 和 小汤圆 的小窝<br>输入我们的暗号才能进来哦</p>
+    <p class="lock-sub">CC 和小汤圆的小家</p>
     <div class="lock-input-wrap">
-      <input id="lock-input" type="password" inputmode="numeric" maxlength="12" placeholder="我们的暗号…" autocomplete="off">
+      <input id="lock-input" aria-label="我们的暗号" aria-describedby="lock-hint" type="password" inputmode="numeric" maxlength="12" placeholder="我们的暗号…" autocomplete="off">
     </div>
     <button id="lock-btn" class="btn btn-primary btn-big">开门啦 ❤</button>
-    <p class="lock-hint" id="lock-hint">提示：只有我们俩知道的那串暗号 ˶ᵔ ᵕ ᵔ˶</p>
+    <p class="lock-hint" id="lock-hint">输入我们俩的暗号，点亮小屋的灯。</p>
   </div>
   <div class="lock-deco lock-d1"></div>
   <div class="lock-deco lock-d2"></div>
@@ -97,6 +99,7 @@
       <a href="#memories" data-nav="memories" class="nav-link">回忆</a>
       <a href="#capsules" data-nav="capsules" class="nav-link">胶囊</a>
       <a href="#notes" data-nav="notes" class="nav-link">悄悄话</a>
+      <a href="#letter" data-nav="letter" class="nav-link">情书</a>
       <a href="#quiz" data-nav="quiz" class="nav-link">问答</a>
     </nav>
     <div class="top-days" id="topDays" title="在一起的天数">♡ <b id="daysBadge">…</b> 天</div>
@@ -117,39 +120,20 @@
       <a class="cap-banner" id="capBanner" href="#capsules" hidden></a>
 
       <!-- 我们的封面（v1.5.1） -->
-      <div class="home-cover" id="homeCover" hidden>
-        <img id="homeCoverImg" alt="我们的封面">
-        <div class="home-cover-mask"></div>
-        <div class="home-cover-cap" id="homeCoverCap"></div>
-        <button class="cover-edit" id="coverEditBtn" title="换一张封面">✎ 换封面</button>
-        <button class="cover-del" id="coverDelBtn" title="移除封面" aria-label="移除封面">✕</button>
-      </div>
-      <button class="cover-empty" id="coverEmptyBtn" hidden>🖼 选一张我们最喜欢的照片当封面</button>
-
-      <div class="hero">
-        <div class="hero-avatars">
-          <div class="hero-avatar ha-left"><img src="img/avatar-cc.svg" alt="CC"><span class="hero-name">CC</span></div>
-          <div class="hero-heart">
-            <svg viewBox="0 0 60 54"><path d="M30 16c5-8 16-6 16 4 0 8-9 13-16 19-7-6-16-11-16-19 0-10 11-12 16-4z" fill="#FF8FAB" stroke="#5D4037" stroke-width="3" stroke-linejoin="round"/></svg>
+      <section class="lake" aria-label="我们的星光小家">
+        <div class="lake-lights" aria-hidden="true"><i style="left:6%;top:9%;animation-delay:-0.00s"></i><i style="left:43%;top:26%;animation-delay:-0.42s"></i><i style="left:80%;top:43%;animation-delay:-0.84s"></i><i style="left:23%;top:60%;animation-delay:-1.26s"></i><i style="left:60%;top:77%;animation-delay:-1.68s"></i><i style="left:3%;top:9%;animation-delay:-2.10s"></i><i style="left:40%;top:26%;animation-delay:-2.52s"></i><i style="left:77%;top:43%;animation-delay:-2.94s"></i><i style="left:20%;top:60%;animation-delay:-3.36s"></i><i style="left:57%;top:77%;animation-delay:-3.78s"></i><i style="left:94%;top:9%;animation-delay:-4.20s"></i><i style="left:37%;top:26%;animation-delay:-4.62s"></i><i style="left:74%;top:43%;animation-delay:-5.04s"></i><i style="left:17%;top:60%;animation-delay:-5.46s"></i><i style="left:54%;top:77%;animation-delay:-5.88s"></i></div>
+        <div class="lake-copy">
+          <button class="lake-names" type="button" id="lakeMe" aria-label="切换身份"><img src="img/avatar-cc.svg" alt="">CC <span>♥</span> 小汤圆<img src="img/avatar-xty.svg" alt=""></button>
+          <h1>相爱的第 <strong id="daysBig">…</strong> 天</h1>
+          <div class="hd-since" id="sinceLine"></div>
+          <div id="heroTimer" class="hd-timer"></div>
+          <div class="lake-actions">
+            <button class="lake-write" data-compose><svg class="ic" aria-hidden="true"><use href="#i-daily"/></svg> 记一笔</button>
+            <button class="lake-miss" id="lakeMiss" title="在悄悄话里留下一次想念">♡ 想你了</button>
           </div>
-          <div class="hero-avatar ha-right"><img src="img/avatar-xty.svg" alt="小汤圆"><span class="hero-name">小汤圆</span></div>
         </div>
-        <div class="hero-days">
-          <div class="hd-greet" id="greetLine" hidden></div>
-          <div class="hd-label">我们已经相爱</div>
-          <div class="hd-num"><span id="daysBig">…</span><span class="hd-unit">天</span></div>
-          <div class="hd-timer" id="heroTimer">—</div>
-          <div class="hd-since" id="sinceLine">从 2026 年 8 月 19 日开始 <span class="pencil" id="editStartBtn" title="点这里可以改在一起的日子">✎</span></div>
-        </div>
-        <!-- 即将到来的纪念日 -->
-        <div class="next-anniv card">
-          <div class="na-tag">即将到来 ♡</div>
-          <div class="na-name" id="naName">—</div>
-          <div class="na-date" id="naDate">—</div>
-          <div class="na-count" id="naCount">还有 — 天</div>
-          <div class="na-progress"><div class="na-progress-bar" id="naBar"></div></div>
-        </div>
-      </div>
+        <span id="greetLine" hidden></span>
+      </section>
 
       <!-- 快捷入口 -->
       <div class="quick-grid">
@@ -169,6 +153,29 @@
           <div class="qi-icon"><svg class="ic" aria-hidden="true"><use href="#i-letter"/></svg></div><div class="qi-t">情书</div><div class="qi-s">写一封长信</div>
         </a>
       </div>
+
+      <div class="lake-links">
+        <a href="#map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12ZM15 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>足迹地图</a><a href="#story"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2-6L3 8m0-5v5h5m4-1v5l3 2"/></svg>时间线</a><a href="#calendar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v15H4ZM8 3v5m8-5v5M4 11h16"/></svg>日历</a><button id="lakeRoom"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M6 9v12h12V9m-8 12v-7h4v7"/></svg>布置小屋</button><button id="lakePrint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>纪念册</button><button id="lakeBin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>回收站</button>
+      </div>
+      <section class="lake-new card" id="lakeNew"></section>
+        <!-- 即将到来的纪念日 -->
+        <div class="next-anniv card">
+          <div class="na-tag">即将到来 ♡</div>
+          <div class="na-name" id="naName">—</div>
+          <div class="na-date" id="naDate">—</div>
+          <div class="na-count" id="naCount">还有 — 天</div>
+          <div class="na-progress"><div class="na-progress-bar" id="naBar"></div></div>
+        </div>
+
+      <div class="home-cover" id="homeCover" hidden>
+        <img id="homeCoverImg" alt="我们的封面">
+        <div class="home-cover-mask"></div>
+        <div class="home-cover-cap" id="homeCoverCap"></div>
+        <button class="cover-edit" id="coverEditBtn" title="换一张封面">✎ 换封面</button>
+        <button class="cover-del" id="coverDelBtn" title="移除封面" aria-label="移除封面">✕</button>
+      </div>
+      <button class="cover-empty" id="coverEmptyBtn" hidden>🖼 选一张我们最喜欢的照片当封面</button>
+
 
       <!-- 我们的小团子（共同宠物 v1.5.8） -->
       <div class="card pet-card">
@@ -245,7 +252,7 @@
 
       <p class="hm-entry"><button class="hm-btn" id="homeCfgBtn" title="选择首页显示哪些模块">🧩 自定义首页</button></p>
 
-      <div class="cta-line">继续创造属于我们的故事 <a href="#daily" class="cta-arrow">去记录 →</a></div>
+      <div class="cta-line">继续创造属于我们的故事 <button data-compose class="cta-arrow">去记录 →</button></div>
 
       <!-- 贴纸装饰 -->
       <div class="sticker s-heart" aria-hidden="true"></div>
@@ -284,7 +291,7 @@
       <div class="timeline" id="dailyTimeline"></div>
       <div class="empty" id="dailyEmpty" hidden>
         <svg viewBox="0 0 120 96" class="empty-svg"><path d="M18 40h84v44a8 8 0 0 1-8 8H26a8 8 0 0 1-8-8z" fill="#FFF3E0" stroke="#5D4037" stroke-width="3" stroke-linejoin="round"/><path d="M14 40l8-18h76l8 18" fill="#FFE082" stroke="#5D4037" stroke-width="3" stroke-linejoin="round"/><path d="M50 58c0-6 8-8 10-2 2-6 10-4 10 2 0 6-7 9-10 12-3-3-10-6-10-12z" fill="#FFB5C2" stroke="#5D4037" stroke-width="2.5" stroke-linejoin="round"/></svg>
-        <p>还没有记录哦，快去写下第一条吧 ˙ᗜ˙</p>
+        <p>这里还没有记录</p><button data-compose class="empty-cta">记一笔 →</button>
       </div>
       <button class="fab" id="addDailyBtn" title="添加记录" aria-label="添加一条日常记录">＋</button>
     </section>
@@ -339,7 +346,7 @@
         <h2 class="page-title">📸 回忆相册</h2>
         <p class="page-sub">所有被快门抓住的瞬间，都在这里发光</p>
       </div>
-      <p class="mem-tools"><button class="hm-btn" id="memSelectBtn">☑ 多选照片</button></p>
+      <p class="mem-tools"><button class="hm-btn" data-compose>＋ 添加图文</button>　<button class="hm-btn" id="memSelectBtn">☑ 多选照片</button></p>
       <div class="mem-bar" id="memBar" hidden>
         <span class="mem-bar-txt" id="memBarTxt">已选 0 张</span>
         <button class="mem-bar-btn" id="memDel">删除选中</button>
@@ -353,7 +360,7 @@
       <div class="empty" id="memEmpty" hidden>
         <svg viewBox="0 0 120 96" class="empty-svg"><rect x="16" y="24" width="88" height="64" rx="10" fill="#FFF3E0" stroke="#5D4037" stroke-width="3"/><circle cx="60" cy="56" r="16" fill="#FFE082" stroke="#5D4037" stroke-width="3"/><path d="M16 40l30-22 20 16 20-16 18 22" fill="#fff" stroke="#5D4037" stroke-width="3" stroke-linejoin="round"/></svg>
         <p>相册还是空的，快去日常记录里添加带照片的记录吧 ✨</p>
-        <a class="empty-cta" href="#daily">去写一条日常 →</a>
+        <button class="empty-cta" data-compose>添加一条图文日常 →</button>
       </div>
     </section>
     <!-- ============ 时光胶囊 ============ -->
@@ -416,7 +423,7 @@
           <label class="dq-lb" for="dqGirl">小汤圆的回答</label>
           <textarea class="dq-in" id="dqGirl" maxlength="200" placeholder="写一句…"></textarea>
         </div>
-        <div class="dq-foot">
+        <button id="lakeWho" class="hm-btn">切换答题人</button><div class="dq-foot">
           <button class="btn btn-primary dq-save" id="dqSave">保存今天的答案 ♡</button>
           <span class="dq-tip" id="dqTip">两个人都写，才好看 ♡</span>
         </div>
@@ -664,6 +671,13 @@
     </section>
   </main>
 
+  <nav class="lake-dock" aria-label="常用功能">
+    <a href="#home"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3Z"/></svg>首页</a>
+    <a href="#daily"><svg class="ic" aria-hidden="true"><use href="#i-daily"/></svg>日常</a>
+    <button id="lakeAdd" aria-label="记一笔">＋</button>
+    <a href="#memories"><svg class="ic" aria-hidden="true"><use href="#i-memories"/></svg>相册</a>
+    <a href="#notes"><svg class="ic" aria-hidden="true"><use href="#i-letter"/></svg>悄悄话</a>
+  </nav>
   <footer class="footer">
     <p>Made with <span class="f-heart">♥</span> by CC &amp; 小汤圆 · <span id="footerDays"></span></p>
     <p class="footer-ops">
@@ -689,7 +703,7 @@
       <button class="footer-link" id="btnGame" title="小小游戏"><svg class="ic" aria-hidden="true"><use href="#i-game"/></svg> 小游戏</button>
       <button class="footer-link" id="btnWeek" title="这一周的小结"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg> 周报</button>
     </div>
-    <p class="footer-ver">v2.1.3 · ccandxtyhome.info · <button id="secBadge" class="sec-badge">🔒 云端自检中…</button></p>
+    <p class="footer-ver">v3.0.0 · ccandxtyhome.info · <button id="secBadge" class="sec-badge">🔒 云端自检中…</button></p>
   </footer>
 </div>
 
@@ -789,11 +803,12 @@
 <!-- 小吐司提示 -->
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="js/data.js?v=2.1.3"></script>
-<script src="js/config.js?v=2.1.3"></script>
-<script src="js/sync.js?v=2.1.3"></script>
-<script src="js/lock.js?v=2.1.3"></script>
-<script src="js/festival.js?v=2.1.3"></script>
-<script src="js/app.js?v=2.1.3"></script>
+<script src="js/data.js?v=3.0.0"></script>
+<script src="js/config.js?v=3.0.0"></script>
+<script src="js/sync.js?v=3.0.0"></script>
+<script src="js/lock.js?v=3.0.0"></script>
+<script src="js/festival.js?v=3.0.0"></script>
+<script src="js/app.js?v=3.0.0"></script>
+<script src="js/starlake.js?v=3.0.0"></script>
 </body>
 </html>
