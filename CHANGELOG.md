@@ -1,6 +1,31 @@
 # 更新记录 · CC & 小汤圆 · 我们的小家
 
-> 最新在最上面 · 当前版本：**v2.1.1**
+> 最新在最上面 · 当前版本：**v2.1.2**
+
+## v2.1.2 (2026-12-21) —— 🔧 动画/视觉复检回归修复
+
+> 4 位独立审计员复检 v2.1.0/v2.1.1 后发现的回归与残留，本批全部修掉。
+
+### 🔴 严重回归
+1. **时间线日期列整列不渲染**——`content-visibility:auto` 的 paint-containment 裁掉了盒外绘制
+   （`left:-86px` 的日期、`top:-10px` 的胶带全消失）→ **从 `.tl-item` 去掉 content-visibility**（实测日期列恢复）
+2. **时间线圆点跑到卡片里**（`left:50px` 在 padding-left:86px 的容器里 → x=136px，压住 emoji）→ 改 `left:-30px` 对齐虚线（手机 -24px）
+
+### 🟡 四方交叉印证的残留
+3. **`.reveal` 兜底反噬**（两个方向）：
+   - 1.2s CSS 定时动画把视口外条目提前剧透 → 改为 **JS 兜底**（1.5s 后只补显视口内/上方的漏网元素）
+   - reduce 模式下 `animation:none!important` 把兜底也杀死 → **永久隐身** → reduce 块加 `.reveal{opacity:1!important;transform:none!important}`
+4. **6 类卡片容器 transition 简写吞掉 stagger delay**（wish/anniv/mem/cap/note/letter 的 `transition:transform …` 覆盖了 `.reveal` 的 delay）→ 每个容器的 transition 拼上 `opacity … calc(var(--i,0)*45ms)`（hover 的 transform 不受影响）
+5. **纪念日 🎉 分支渲染「🎉 天」** → JS 加 `.ab-count.past` 类 + CSS `.ab-count.past::after{content:none}`
+6. **深色 cap-banner 漏迁移**（还是亮奶油渐变）→ 加暗棕渐变覆盖
+7. **fest/cap hover `--bounce` 漏网 2 处** → `--ease-out`（与其余 24 处对齐）
+
+### 收口
+8. 第 5 条进度条 `#mvProg` → `scaleX()`（CSS + JS 全改）
+9. `behavior:'smooth'` 滚动 ×2 加 reduce 门控（reduce 下 `'auto'`）
+10. `navToggle` 加 `aria-expanded`
+11. 浮层阴影新增 `--shadow-modal: 6px 6px 0 rgba(60,40,30,.28)`（3 处浮层从 `--shadow-hover` 还原，保留立体感）
+12. `celebrate` 默认 26 → 14 + 纸屑下落 112vh → 60vh（全屏下落太闹）
 
 ## v2.1.1 (2026-12-21) —— 🎬 动画/视觉审计 · 第二批「观感专业化」+ 第三批
 

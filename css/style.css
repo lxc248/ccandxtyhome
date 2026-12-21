@@ -176,9 +176,8 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
     transition:opacity var(--dur-4) var(--ease-out), transform var(--dur-4) var(--ease-out);
     transition-delay:calc(var(--i,0)*45ms)}
   .reveal.in{opacity:1;transform:none}
-  /* v2.1.0 兜底：Observer 没扫到也不许永远隐身 */
-  .reveal:not(.in){animation:revealFallback .01s 1.2s forwards}
-  @keyframes revealFallback{to{opacity:1;transform:none}}
+  /* v2.1.2 兜底改由 JS 做：1.5s 后只补显视口内/上方的未显元素（不再提前剧透视口外） */
+  /* reduce 模式下 .reveal 全部直接可见（见底部 reduce 块） */
 
 /* ============================================================
    卡片通用
@@ -336,11 +335,12 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .tl-date{
   position:absolute;left:-86px;top:0;width:58px;text-align:right;
 }
-@media(max-width:640px){.tl-date{left:-58px;width:40px}}
+@media(max-width:640px){.tl-date{left:-58px;width:40px}
+  .tl-item::before{left:-24px}}
 .tl-day{font-family:"Baloo 2",sans-serif;font-size:30px;color:var(--primary-text);line-height:1}
 .tl-ym{font-size:12px;color:var(--ink-soft)}
 .tl-item::before{ /* 时间线圆点 */
-  content:"";position:absolute;left:50px;top:34px;width:14px;height:14px;border-radius:50%;
+  content:"";position:absolute;left:-30px;top:34px;width:14px;height:14px;border-radius:50%;
   background:var(--pink);border:2.5px solid var(--ink);transform:translateX(-50%);z-index:1;
 }
 @media(max-width:640px){.tl-item::before{left:28px}}
@@ -379,9 +379,10 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .ab-count b{font-family:"Baloo 2",sans-serif;font-weight:800;font-size:58px;color:var(--primary-text);
   text-shadow:2.5px 2.5px 0 var(--pink)}
 .ab-count::after{content:"天";font-size:18px;color:var(--ink-soft);margin-left:8px}
+.ab-count.past::after{content:none}   /* v2.1.2：🎉 时不显示「天」 */
 .ab-note{font-size:14px;color:var(--ink-soft)}
 .anniv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
-.anniv-item{padding:20px 20px 18px;text-align:left;transition:transform var(--dur-3) var(--ease-out)}
+.anniv-item{padding:20px 20px 18px;text-align:left;transition:transform var(--dur-3) var(--ease-out), opacity var(--dur-4) var(--ease-out) calc(var(--i,0)*45ms)}
 .anniv-item:hover{transform:translateY(-4px) rotate(.4deg)}
 .ai-top{display:flex;align-items:center;gap:12px}
 .ai-emoji{width:48px;height:48px;border-radius:14px;border:2px solid var(--ink);
@@ -401,7 +402,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
    心愿清单
    ============================================================ */
 .wish-list{display:grid;gap:14px}
-.wish-item{display:flex;align-items:flex-start;gap:14px;padding:16px 18px;transition:transform var(--dur-3) var(--ease-out)}
+.wish-item{display:flex;align-items:flex-start;gap:14px;padding:16px 18px;transition:transform var(--dur-3) var(--ease-out), opacity var(--dur-4) var(--ease-out) calc(var(--i,0)*45ms)}
 .wish-item:hover{transform:translateX(4px)}
 .wish-check{
   flex:none;width:30px;height:30px;border:2.5px solid var(--ink);border-radius:10px;
@@ -425,7 +426,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .mem-item{
   break-inside:avoid;margin-bottom:14px;border:2px solid var(--ink);border-radius:var(--r-md);
   box-shadow:var(--shadow);overflow:hidden;background:#fff;cursor:zoom-in;
-  transition:transform var(--dur-3) var(--ease-out);
+  transition:transform var(--dur-3) var(--ease-out), opacity var(--dur-4) var(--ease-out) calc(var(--i,0)*45ms);
 }
 .mem-item:hover{transform:scale(1.02) rotate(.5deg)}
 .mem-item img{width:100%;display:block}
@@ -551,7 +552,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
    时光胶囊（v1.1.0）
    ============================================================ */
 .cap-list{display:grid;gap:16px}
-.cap-item{padding:20px 22px 16px;position:relative;transition:transform var(--dur-3) var(--ease-out)}
+.cap-item{padding:20px 22px 16px;position:relative;transition:transform var(--dur-3) var(--ease-out), opacity var(--dur-4) var(--ease-out) calc(var(--i,0)*45ms)}
 .cap-item:hover{transform:translateY(-3px)}
 .cap-item::before{ /* 胶带 */
   content:"";position:absolute;top:-11px;left:26px;width:64px;height:20px;
@@ -622,7 +623,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .note-item{
   position:relative;padding:20px 18px 14px;border:2px solid var(--ink);border-radius:14px;
   box-shadow:var(--shadow);transform:rotate(-.6deg);
-  transition:transform var(--dur-3) var(--ease-out), box-shadow var(--dur-3);
+  transition:transform var(--dur-3) var(--ease-out), box-shadow var(--dur-3), opacity var(--dur-4) var(--ease-out) calc(var(--i,0)*45ms);
 }
 .note-item:nth-child(3n+2){transform:rotate(.8deg)}
 .note-item:nth-child(4n+3){transform:rotate(-1.1deg)}
@@ -745,7 +746,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .search-ov{position:fixed;inset:0;z-index:140;display:flex;align-items:flex-start;justify-content:center;
   padding:9vh 16px;background:rgba(60,40,30,.45);backdrop-filter:blur(3px);overflow:auto}
 .search-box{width:min(660px,100%);background:var(--card-bg);border:2.5px solid var(--ink);border-radius:20px;
-  box-shadow:var(--shadow-hover);overflow:hidden;animation:searchIn .35s var(--bounce)}
+  box-shadow:var(--shadow-modal);overflow:hidden;animation:searchIn .35s var(--bounce)}
 @keyframes searchIn{from{transform:translateY(-16px) scale(.97);opacity:0}to{transform:none;opacity:1}}
 .search-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:2px dashed var(--line)}
 .search-ico{font-size:16px}
@@ -779,7 +780,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .letter-list{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));align-items:start}
 .letter-item{position:relative;background:linear-gradient(160deg,#fff,#FFF3E9);border:2px solid var(--ink);
   border-radius:14px;padding:20px 18px 14px;box-shadow:var(--shadow);cursor:pointer;overflow:hidden;
-  transition:transform var(--dur-3) var(--ease-out)}
+  transition:transform var(--dur-3) var(--ease-out), opacity var(--dur-4) var(--ease-out) calc(var(--i,0)*45ms)}
 .letter-item:hover{transform:translateY(-4px) rotate(-.6deg)}
 .letter-item::before{
   content:"";position:absolute;left:0;right:0;top:0;height:36px;pointer-events:none;
@@ -795,7 +796,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .lv-paper{position:relative;width:min(620px,94vw);max-height:88vh;overflow:auto;
   background:repeating-linear-gradient(#FFFDF6 0 30px, #F3E6D6 30px 31px);
   border:2.5px solid var(--ink);border-radius:var(--r-md);
-  box-shadow:var(--shadow-hover);padding:36px 30px 20px;
+  box-shadow:var(--shadow-modal);padding:36px 30px 20px;
   animation:letterOpen .55s var(--bounce)}
 @keyframes letterOpen{
   from{transform:rotateX(-72deg) translateY(26px);opacity:0;transform-origin:top center}
@@ -876,13 +877,13 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .fest-banner{display:flex;align-items:center;gap:10px;margin-bottom:16px;padding:13px 18px;
   background:linear-gradient(135deg,#EAF7F4,#FFF6E5);border:2.5px solid var(--ink);
   border-radius:var(--r-lg);box-shadow:var(--shadow);font-size:15px;color:var(--ink);
-  transition:transform var(--dur-2) var(--bounce)}
+  transition:transform var(--dur-2) var(--ease-out)}
 .fest-banner:hover{transform:translateY(-2px)}
 .fest-banner b{color:var(--primary-text)}
 /* 胶囊到期提醒 + 未读红点（v1.5.3） */
 .cap-banner{display:block;margin-bottom:16px;padding:13px 18px;font-size:15px;color:var(--ink);
   background:linear-gradient(135deg,#FFF6E5,#FFEFF7);border:2.5px solid var(--ink);
-  border-radius:var(--r-lg);box-shadow:var(--shadow);transition:transform var(--dur-2) var(--bounce)}
+  border-radius:var(--r-lg);box-shadow:var(--shadow);transition:transform var(--dur-2) var(--ease-out)}
 .cap-banner:hover{transform:translateY(-2px)}
 .cap-banner b{color:var(--primary-text)}
 .badge-dot{display:inline-block;min-width:18px;height:18px;padding:0 5px;margin-left:5px;
@@ -956,7 +957,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .confetti-layer{position:fixed;inset:0;pointer-events:none;z-index:9999;overflow:hidden}
 .confetti{position:absolute;top:-48px;will-change:transform;animation:confettiFall linear forwards}
 @keyframes confettiFall{
-  to{transform:translateY(112vh) rotate(560deg);opacity:.15}
+  to{transform:translateY(60vh) rotate(560deg);opacity:.15}
 }
 @keyframes pop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
 
@@ -992,12 +993,14 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 /* 减少动效偏好 */
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
+  .reveal{opacity:1!important;transform:none!important}   /* v2.1.2：reduce 下 reveal 直接可见，杜绝永久隐身 */
 }
 
 /* ============================================================
    v1.9.8：性能 —— 屏外内容延迟渲染（content-visibility）
    ============================================================ */
-.tl-item, .mem-item, .wish-item, .note-item, .cap-item,
+/* v2.1.2：.tl-item 不用 content-visibility（paint-containment 会裁掉盒外的日期列和胶带） */
+.mem-item, .wish-item, .note-item, .cap-item,
 .wk-item, .map-row, .mg-card {
   content-visibility: auto;
   contain-intrinsic-size: auto 130px;
@@ -1368,7 +1371,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .mvex{position:fixed;inset:0;z-index:220;display:flex;align-items:center;justify-content:center;padding:18px;
   background:rgba(20,14,10,.72);backdrop-filter:blur(4px)}
 .mvex-box{width:min(470px,94vw);background:var(--card-bg);border:2.5px solid var(--ink);border-radius:20px;
-  box-shadow:var(--shadow-hover);padding:22px 20px;text-align:center;max-height:92vh;overflow:auto}
+  box-shadow:var(--shadow-modal);padding:22px 20px;text-align:center;max-height:92vh;overflow:auto}
 .mvex-title{font-size:18px;margin-bottom:8px}
 .mvex-tip{font-size:13px;color:var(--ink-soft);line-height:1.7}
 .mvex-bar{height:12px;border:2px solid var(--ink);border-radius:999px;overflow:hidden;
@@ -1411,7 +1414,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .mv-bottom{align-items:center}
 .mv-prog{flex:1;height:4px;border-radius:4px;background:rgba(255,255,255,.18);
   overflow:hidden;margin:0 8px}
-.mv-prog i{display:block;height:100%;width:0;background:#FFB5C2}
+.mv-prog i{display:block;height:100%;width:100%;transform:scaleX(0);transform-origin:left;background:#FFB5C2}   /* v2.1.2：scaleX 代替 width */
 .mv-count{font-size:12px;opacity:.6;min-width:56px;text-align:right}
 
 /* ============================================================
@@ -1596,6 +1599,10 @@ html[data-theme="dark"] .fest-banner{
 html[data-theme="dark"] .today-banner{
   background:linear-gradient(135deg,#332825,#2A2320);
 }
+html[data-theme="dark"] .cap-banner{
+  background:linear-gradient(135deg,#332825,#2A2320);
+}   /* v2.1.2：深色下也改暗棕（审计漏了这条） */
+
 /* ============================================================
    v2.1.0：手机端贴纸收敛（审计 H3 —— 云朵压在头像脸上）
    390px 下：云退到页面更上方避开 hero，星星/爱心缩小透明化

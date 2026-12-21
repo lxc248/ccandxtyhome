@@ -316,7 +316,7 @@ function editStartDate() {
 }
 
 /* ---------- 撒花 + 今日庆祝横幅（v1.3.2） ---------- */
-function celebrate(n = 26) {
+function celebrate(n = 14) {   /* v2.1.2：数量减半（原来 26，审计：全屏下落太闹） */
   /* v2.1.0：用户开了「减少动效」就直接不撒（以前照建 26 个节点靠 CSS 熄火） */
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const layer = document.createElement('div');
@@ -680,11 +680,13 @@ function renderAnniv() {
   if (mainDateEl) mainDateEl.textContent = fmtDate(firstAnnivDate());
   if (d === null) {
     // 一周年已过：改文案庆祝
-    document.getElementById('annivDays').textContent = '🎉';   /* v2.1.0：天由 CSS ::after 提供 */
+    document.getElementById('annivDays').textContent = '🎉';
+    document.querySelector('.ab-count').classList.add('past');   /* v2.1.2：🎉 时不显示 CSS ::after 的「天」 */
     mainLabel.textContent = '我们的一周年 · 已经过啦';
     document.querySelector('#annivMain .ab-note').textContent = '一周年快乐！接下来还有 10 周年等着我们 ♡';
   } else {
     document.getElementById('annivDays').textContent = d;
+    document.querySelector('.ab-count').classList.remove('past');
     mainLabel.textContent = '我们的一周年';
   }
   const box = document.getElementById('annivList');
@@ -1736,11 +1738,22 @@ function observeReveal() {
     if (x.isIntersecting) { x.target.classList.add('in'); io.unobserve(x.target); }
   }), { threshold: .12 });
   document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+  /* v2.1.2：1.5s 后补显「视口内/上方」的漏网元素（锚点跳转等场景 Observer 可能没扫到）
+     —— 不碰视口下方的，避免提前剧透滚动渐显 */
+  setTimeout(() => {
+    document.querySelectorAll('.reveal:not(.in)').forEach(el => {
+      const r = el.getBoundingClientRect();
+      if (r.top < window.innerHeight * 1.1) el.classList.add('in');
+    });
+  }, 1500);
 }
 
 /* ---------- 顶栏交互 ---------- */
-document.getElementById('navToggle').onclick = () =>
-  document.getElementById('nav').classList.toggle('open');
+document.getElementById('navToggle').onclick = function () {
+  const nav = document.getElementById('nav');
+  const open = nav.classList.toggle('open');
+  this.setAttribute('aria-expanded', open ? 'true' : 'false');   /* v2.1.2 */
+};
 document.querySelectorAll('.nav-link').forEach(a =>
   a.addEventListener('click', () => document.getElementById('nav').classList.remove('open')));
 document.getElementById('modalClose').onclick = closeModal;
@@ -2198,7 +2211,7 @@ document.getElementById('btnCal').onclick = () => { location.hash = '#calendar';
     bmore.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
     const mt = document.getElementById('moreTxt') || bmore;
     mt.textContent = willOpen ? '收起' : '更多';
-    if (willOpen) box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (willOpen) box.scrollIntoView({ block: 'nearest', behavior: (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth' });
   };
   const bwk = document.getElementById('btnWeek');
   if (bwk) bwk.onclick = () => { weekOffset = 0; location.hash = '#week'; };
@@ -3737,10 +3750,10 @@ const Movie = (() => {
     const p = document.getElementById('mvProg');
     if (p) {
       p.style.transition = 'none';
-      p.style.width = '0%';
+      p.style.transform = 'scaleX(0)';
       void p.offsetWidth;
       p.style.transition = `width ${PER / 1000}s linear`;
-      p.style.width = '100%';
+      p.style.transform = 'scaleX(1)';
     }
   }
   function next() { idx = (idx + 1) % slides.length; show(); }
@@ -3754,7 +3767,7 @@ const Movie = (() => {
     const b = document.getElementById('mvPlay');
     if (b) b.textContent = playing ? '⏸' : '▶';
     schedule();
-    if (playing) { const p = document.getElementById('mvProg'); if (p) { p.style.transition = `width ${PER / 1000}s linear`; p.style.width = '100%'; } }
+    if (playing) { const p = document.getElementById('mvProg'); if (p) { p.style.transition = `transform ${PER / 1000}s linear`; p.style.transform = 'scaleX(1)'; } }
   }
 
   function open() {
@@ -4722,7 +4735,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (toTop) toTop.classList.toggle('on', window.scrollY > 480);
     });
   }, { passive: true });
-  if (toTop) toTop.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (toTop) toTop.onclick = () => window.scrollTo({ top: 0, behavior: (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth' });
 
   // 空状态里的「＋ 去写一条」按钮
   document.addEventListener('click', e => {
